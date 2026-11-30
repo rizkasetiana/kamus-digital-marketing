@@ -304,7 +304,7 @@
                             </label>
                             <div class="border-t border-slate-100 my-1"></div>
                             <button onclick="requireAdmin(() => mergeNewDefaultTerms())" class="w-full text-left px-4 py-2.5 text-sm text-indigo-600 font-semibold hover:bg-indigo-50 flex items-center gap-2.5 transition">
-                                <i class="fa-solid fa-wand-magic-sparkles w-4"></i> Tambah Istilah Bawaan Baru
+                                <i class="fa-solid fa-wand-magic-sparkles w-4"></i> Tambah Istilah & Artikel Baru
                             </button>
                             <button onclick="requireAdmin(() => openResetConfirmModal())" class="w-full text-left px-4 py-2.5 text-sm text-rose-600 font-semibold hover:bg-rose-50 flex items-center gap-2.5 transition">
                                 <i class="fa-solid fa-rotate-left w-4"></i> Reset ke Data Bawaan
@@ -338,7 +338,7 @@
                     <div class="relative flex-1">
                         <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
                         <input type="text" id="searchInput" oninput="handleSearchAndFilter()" 
-                            placeholder="Cari kata kunci di kamus (misal: CTR, SEO, GMV, ROAS, IFERROR, QUERY)..." 
+                            placeholder="Cari kata kunci di kamus (misal: CTR, SEO, GEO, ROAS, WhatsApp, IFERROR, QUERY)..." 
                             class="w-full pl-11 pr-10 py-3 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition">
                         <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
                             <i class="fa-solid fa-circle-xmark text-base"></i>
@@ -388,7 +388,7 @@
                 </div>
                 <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Mau Cari Istilah atau Rumus Apa Hari Ini?</h3>
                 <p class="text-sm text-slate-500 mb-7 leading-relaxed max-w-lg mx-auto">
-                    Tersedia <strong class="text-slate-800"><span id="welcomeTotalCount">240</span> istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas, pilih <strong>Bab / Modul</strong>, atau klik salah satu <strong>Rak Kategori</strong> untuk membuka referensinya.
+                    Tersedia <strong class="text-slate-800"><span id="welcomeTotalCount">265</span> istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas, pilih <strong>Bab / Modul</strong>, atau klik salah satu <strong>Rak Kategori</strong> untuk membuka referensinya.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button onclick="document.getElementById('searchInput').focus()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-500/20 transition flex items-center gap-2">
@@ -432,7 +432,7 @@
                         </div>
                         <div>
                             <h2 class="text-lg sm:text-xl font-bold text-slate-900">Artikel & Panduan Digital Marketing</h2>
-                            <p class="text-xs sm:text-sm text-slate-500">Kumpulan panduan praktis lengkap dengan sumber referensi resmi seputar SEO, Paid Ads, Analytics, Funnel, hingga Data.</p>
+                            <p class="text-xs sm:text-sm text-slate-500">Kumpulan panduan praktis lengkap dengan sumber referensi resmi seputar SEO, Paid Ads, Analytics, Funnel, AI Marketing, hingga Data.</p>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
@@ -460,7 +460,7 @@
                     <div class="relative w-full">
                         <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
                         <input type="text" id="articleSearchInput" oninput="renderArticles()" 
-                            placeholder="Cari judul, topik, atau sumber artikel (misal: SEO, Meta Ads, TikTok, GA4, Google, HubSpot)..." 
+                            placeholder="Cari judul, topik, atau sumber artikel (misal: SEO, GEO, AI, WhatsApp, Meta Ads, GA4, Google, HubSpot)..." 
                             class="w-full pl-11 pr-4 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition">
                     </div>
                     <div id="articleCategoryPills" class="flex flex-wrap items-center gap-2"></div>
@@ -1218,7 +1218,33 @@
             { id: 'ss-7', term: 'TRIM & LOWER', fullName: 'Data Cleaning Text Functions (Spreadsheet)', category: 'Data Analysis & Reporting', module: 'Modul 4 - Data & Reporting', definition: 'Fungsi pembersihan data teks di spreadsheet: TRIM() menghapus spasi berlebih di awal/akhir kata, sedangkan LOWER() menyeragamkan seluruh huruf menjadi huruf kecil agar kategori tidak terpecah saat di-Pivot.', formula: '=TRIM(LOWER(B2))', example: 'Menyeragamkan penulisan "Meta Ads ", "meta ads", dan "META ADS" menjadi satu kategori konsisten.' },
             { id: 'ss-8', term: 'Conditional Formatting', fullName: 'Visual Threshold Highlighting (Spreadsheet)', category: 'Data Analysis & Reporting', module: 'Modul 4 - Data & Reporting', definition: 'Fitur pewarnaan sel otomatis di spreadsheet berdasarkan aturan nilai angka (misal sel ROAS berwarna hijau jika ≥ 3.0 dan merah jika < 1.5) agar anomali kampanye langsung terlihat sekilas.', formula: 'Format > Conditional formatting (Highlight cells rules)', example: 'Memberi warna merah otomatis pada baris kampanye yang biaya CPA-nya melebihi batas maksimal profit.' },
             { id: 'ss-9', term: 'Ads Tracker Table Structure', fullName: 'Flat Table / 1 Row = 1 Daily Campaign Record', category: 'Data Analysis & Reporting', module: 'Modul 4 - Data & Reporting', definition: 'Standar penyusunan tabel laporan kampanye harian di spreadsheet di mana setiap baris mewakili satu data harian per kampanye (Date, Channel, Campaign, Spend, Impressions, Clicks, Conversions, Revenue) agar siap diolah ke Pivot Table dan Looker Studio.', formula: 'Date | Channel | Campaign | Spend | Impr | Clicks | Conv | Rev', example: 'Menghindari penggabungan sel (Merge Cells) pada tabel utama agar rumus SUMIFS dan QUERY berjalan tanpa error.' },
-            { id: 'ss-10', term: 'Weighted Average Metric (Total Row Rule)', fullName: 'Aggregate Ratio Calculation in Total Row', category: 'Data Analysis & Reporting', module: 'Modul 4 - Data & Reporting', definition: 'Aturan wajib menghitung metrik rasio (CTR, CVR, ROAS, CPA) pada baris Total spreadsheet dengan membagi total pembilang dan total penyebutnya, bukan menggunakan rumus rata-rata biasa (=AVERAGE) yang sering menyesatkan.', formula: 'Total ROAS = SUM(Revenue) / SUM(Spend) | Total CTR = SUM(Clicks) / SUM(Impressions)', example: 'Menghitung total ROAS bulanan dari jumlah seluruh omzet dibagi jumlah seluruh biaya iklan bulan tersebut.' }
+            { id: 'ss-10', term: 'Weighted Average Metric (Total Row Rule)', fullName: 'Aggregate Ratio Calculation in Total Row', category: 'Data Analysis & Reporting', module: 'Modul 4 - Data & Reporting', definition: 'Aturan wajib menghitung metrik rasio (CTR, CVR, ROAS, CPA) pada baris Total spreadsheet dengan membagi total pembilang dan total penyebutnya, bukan menggunakan rumus rata-rata biasa (=AVERAGE) yang sering menyesatkan.', formula: 'Total ROAS = SUM(Revenue) / SUM(Spend) | Total CTR = SUM(Clicks) / SUM(Impressions)', example: 'Menghitung total ROAS bulanan dari jumlah seluruh omzet dibagi jumlah seluruh biaya iklan bulan tersebut.' },
+
+            { id: 'ai-1', term: 'GEO', fullName: 'Generative Engine Optimization / AI SEO', category: 'SEO & Organic Content', module: 'Umum / Tambahan', definition: 'Strategi mengoptimasi konten dan otoritas merek agar direkomendasikan dan dikutip oleh mesin pencari berbasis AI generatif (seperti Google AI Overviews, ChatGPT Search, dan Perplexity).', formula: '', example: 'Menyajikan data riset orisinal, statistik jelas, dan struktur tanya-jawab agar merek dikutip oleh jawaban AI.' },
+            { id: 'ai-2', term: 'AEO', fullName: 'Answer Engine Optimization', category: 'SEO & Organic Content', module: 'Umum / Tambahan', definition: 'Praktik menyusun struktur konten langsung, ringkas, dan menggunakan Schema Markup agar mesin penjawab (voice assistant & AI answer engine) langsung memilih konten kita sebagai jawaban tunggal.', formula: '', example: 'Membuat paragraf definisi 45–60 kata tepat di bawah subjudul pertanyaan "Apa itu Break-Even ROAS?".' },
+            { id: 'ai-3', term: 'E-E-A-T', fullName: 'Experience, Expertise, Authoritativeness, Trustworthiness', category: 'SEO & Organic Content', module: 'Umum / Tambahan', definition: 'Kerangka penilaian kualitas konten Google Search Quality Rater yang menilai pengalaman nyata penulis, keahlian, otoritas situs, dan kredibilitas informasi.', formula: '', example: 'Menampilkan profil penulis berpengalaman, studi kasus foto asli, dan sumber referensi resmi pada artikel.' },
+            { id: 'ai-4', term: 'Topical Authority', fullName: 'Topical Map & Content Cluster', category: 'SEO & Organic Content', module: 'Umum / Tambahan', definition: 'Tingkat kredibilitas sebuah website di mata mesin pencari karena membahas satu topik secara menyeluruh melalui halaman pilar (Pillar Page) yang saling terhubung dengan puluhan artikel pendukung (Cluster).', formula: '', example: 'Membangun 1 panduan induk SEO dan 20 artikel turunan teknis SEO yang saling tertaut internal.' },
+            { id: 'ai-5', term: 'Zero-Click Search', fullName: '', category: 'SEO & Organic Content', module: 'Umum / Tambahan', definition: 'Pencarian di Google di mana pengguna langsung mendapatkan jawaban di halaman hasil pencarian (melalui AI Overview, Featured Snippet, atau Knowledge Panel) tanpa mengklik website mana pun.', formula: '', example: 'Pengguna mencari "kurs dollar hari ini" atau "rumus ROAS" dan langsung membaca jawabannya di bagian atas Google.' },
+            { id: 'ai-6', term: 'Performance Max (PMax)', fullName: 'Google Ads Performance Max', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Tipe kampanye otomatis berbasis AI dari Google Ads yang menayangkan iklan di seluruh jaringan Google (Search, YouTube, Display, Discover, Gmail, Maps) dari satu kampanye berdasarkan sinyal audiens dan aset kreatif.', formula: '', example: 'Mengunggah aset teks, gambar, dan video produk ke PMax agar AI Google mencari pembeli di semua kanal Google.' },
+            { id: 'ai-7', term: 'Advantage+ Shopping Campaign (ASC)', fullName: 'Meta Advantage+ Campaign', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Solusi kampanye otomatis berbasis AI dari Meta Ads yang menggabungkan penargetan prospek baru dan retargeting dalam satu kampanye untuk memaksimalkan volume pembelian e-commerce.', formula: '', example: 'Menjalankan kampanye Advantage+ dengan 10 variasi materi iklan video dan katalog produk otomatis.' },
+            { id: 'ai-8', term: 'Dynamic Creative Optimization (DCO)', fullName: 'DCO / Dynamic Product Ads (DPA)', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Teknologi iklan otomatis yang merakit kombinasi gambar, video, headline, dan harga produk secara real-time sesuai minat atau produk yang baru saja dilihat oleh masing-masing pengguna.', formula: '', example: 'Iklan katalog otomatis menampilkan sepatu yang baru saja dilihat pengunjung di website 1 jam lalu.' },
+            { id: 'ai-9', term: 'View-Through Conversion (VTC)', fullName: '', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Konversi yang terjadi ketika pengguna melihat tayangan iklan (tanpa mengkliknya), lalu beberapa jam atau hari kemudian membuka website secara langsung dan melakukan pembelian.', formula: '', example: 'Pengguna melihat video iklan Instagram di pagi hari, lalu malamnya mencari nama toko di Google dan membeli.' },
+            { id: 'ai-10', term: 'Incrementality Testing', fullName: 'Conversion Lift Study / Geo-Lift', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Metode eksperimen ilmiah (membagi kelompok yang melihat iklan vs kelompok kontrol yang tidak melihat iklan) untuk mengukur berapa banyak penjualan tambahan yang benar-benar tercipta berkat iklan.', formula: 'Incremental Lift (%) = ((CVR Grup Iklan - CVR Grup Kontrol) ÷ CVR Grup Kontrol) × 100%', example: 'Menjalankan uji Geo-Lift di 2 kota untuk membuktikan dampak riil iklan terhadap total penjualan toko.' },
+            { id: 'ai-11', term: 'Frequency Cap', fullName: 'Frequency Capping', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Pengaturan batas maksimal berapa kali iklan yang sama boleh ditampilkan kepada satu pengguna unik dalam jangka waktu tertentu agar anggaran tidak boros dan audiens tidak jenuh.', formula: '', example: 'Membatasi tayangan iklan Reach maksimal 2 kali per 7 hari untuk setiap pengguna.' },
+            { id: 'ai-12', term: 'Click-to-WhatsApp Ads (CTWA)', fullName: 'Click-to-Message Ads', category: 'Performance & Paid Ads', module: 'Umum / Tambahan', definition: 'Format iklan di Meta (Facebook/Instagram) atau TikTok yang saat diklik langsung membuka jendela percakapan WhatsApp bisnis sehingga calon pembeli bisa langsung berkonsultasi dan transaksi.', formula: 'Cost Per Messaging Conversation = Total Ad Spend ÷ Total Percakapan Dimulai', example: 'Iklan klinik kecantikan atau properti yang mengarahkan calon klien konsultasi langsung ke WhatsApp CS.' },
+            { id: 'ai-13', term: 'WhatsApp Flows & Broadcast API', fullName: 'Conversational Commerce', category: 'Email & CRM Retention', module: 'Umum / Tambahan', definition: 'Fitur interaktif resmi di WhatsApp Business Platform yang memungkinkan pelanggan mengisi formulir, memilih jadwal, atau melihat katalog langsung di dalam aplikasi WhatsApp tanpa keluar ke browser.', formula: '', example: 'Mengirim pengingat jadwal booking dokter lengkap dengan tombol konfirmasi "Hadir / Ubah Jadwal" di WhatsApp.' },
+            { id: 'ai-14', term: 'Zero-Party Data', fullName: '', category: 'Email & CRM Retention', module: 'Umum / Tambahan', definition: 'Data yang secara sadar dan sukarela dibagikan langsung oleh pelanggan kepada brand mengenai preferensi, kebutuhan, atau profil mereka (misalnya lewat kuis interaktif atau survei).', formula: '', example: 'Kuis "Kenali Jenis Kulitmu" di website skincare yang merekomendasikan produk sesuai jawaban pengunjung.' },
+            { id: 'ai-15', term: 'CDP', fullName: 'Customer Data Platform', category: 'Email & CRM Retention', module: 'Umum / Tambahan', definition: 'Sistem perangkat lunak terpusat yang menyatukan seluruh data perilaku dan transaksi pelanggan dari website, aplikasi, kasir toko, email, dan WhatsApp menjadi satu profil pelanggan tunggal (Single Customer View).', formula: '', example: 'Menyatukan riwayat belanja offline dan online satu pelanggan agar tidak dikirimi promo produk yang baru saja dibeli.' },
+            { id: 'ai-16', term: 'AARRR Pirate Metrics', fullName: 'Acquisition, Activation, Retention, Referral, Revenue', category: 'Fundamental & Strategi', module: 'Umum / Tambahan', definition: 'Kerangka kerja Growth Marketing yang memetakan 5 tahap pertumbuhan produk digital: mendatangkan pengguna, memberi pengalaman pertama yang memuaskan, membuat mereka kembali, mengajak teman, dan menghasilkan pendapatan.', formula: 'Acquisition → Activation → Retention → Referral → Revenue', example: 'Menganalisis di tahap mana pengguna aplikasi paling banyak berhenti setelah mendaftar akun.' },
+            { id: 'ai-17', term: 'North Star Metric (NSM)', fullName: '', category: 'Fundamental & Strategi', module: 'Umum / Tambahan', definition: 'Satu metrik utama yang paling mencerminkan nilai inti yang diberikan produk kepada pelanggan dan menjadi kompas kesuksesan jangka panjang seluruh tim marketing dan produk.', formula: '', example: 'North Star Metric Spotify: "Total waktu mendengarkan musik per minggu"; Airbnb: "Jumlah malam pemesanan".' },
+            { id: 'ai-18', term: 'Product-Led Growth (PLG)', fullName: '', category: 'Fundamental & Strategi', module: 'Umum / Tambahan', definition: 'Strategi pertumbuhan di mana produk itu sendiri menjadi mesin utama akuisisi, konversi, dan ekspansi pelanggan (umumnya lewat model Freemium atau Free Trial).', formula: '', example: 'Pengguna mencoba Canva atau Notion versi gratis, lalu mengundang rekan timnya dan berlangganan paket Pro.' },
+            { id: 'ai-19', term: 'Go-To-Market (GTM) Strategy', fullName: 'Launch Strategy', category: 'Fundamental & Strategi', module: 'Umum / Tambahan', definition: 'Rencana komprehensif untuk meluncurkan produk baru atau memasuki segmen pasar baru, mencakup penentuan target pasar, positioning nilai, harga, saluran distribusi, dan kampanye peluncuran.', formula: '', example: 'Menyusun rencana peluncuran aplikasi baru mulai dari fase waitlist, beta user, hingga kampanye PR & KOL.' },
+            { id: 'ai-20', term: 'Brand Equity & Share of Voice (SOV)', fullName: 'SOV', category: 'Metrik & Rumus Bisnis', module: 'Umum / Tambahan', definition: 'Share of Voice adalah persentase porsi visibilitas iklan, pencarian merek, atau percakapan yang dikuasai oleh brand Anda dibandingkan seluruh kompetitor di industri yang sama.', formula: 'SOV (%) = (Visibilitas / Impresi Brand Anda ÷ Total Visibilitas Pasar) × 100%', example: 'Brand Anda menguasai 35% dari total impresi iklan pencarian pada kategori kopi siap minum.' },
+            { id: 'ai-21', term: 'Heatmap & Session Recording', fullName: 'Behavioral Analytics (Hotjar / Microsoft Clarity)', category: 'Analytics & Tag Tracking', module: 'Umum / Tambahan', definition: 'Alat analitik perilaku visual yang menampilkan peta panas area mana yang paling sering diklik/digulir pengunjung (Heatmap) serta rekaman layar pergerakan kursor pengunjung di website.', formula: '', example: 'Menemukan bahwa 60% pengunjung mengklik gambar produk yang ternyata bukan tautan aktif di halaman landing page.' },
+            { id: 'ai-22', term: 'Server-Side Tagging (sGTM)', fullName: 'Server-Side Google Tag Manager', category: 'Analytics & Tag Tracking', module: 'Umum / Tambahan', definition: 'Menjalankan container Google Tag Manager di server cloud milik sendiri (bukan hanya di browser pengunjung) untuk meningkatkan kecepatan loading website, keamanan data, dan akurasi pelacakan konversi.', formula: '', example: 'Mengirim data event dari website ke server sGTM terlebih dahulu sebelum diteruskan ke GA4 dan Meta CAPI.' },
+            { id: 'ai-23', term: 'Data Layer', fullName: 'window.dataLayer', category: 'Analytics & Tag Tracking', module: 'Umum / Tambahan', definition: 'Objek array JavaScript di website yang berfungsi sebagai jembatan penampung data terstruktur (seperti ID produk, harga transaksi, kategori user) agar mudah dibaca oleh Google Tag Manager.', formula: 'dataLayer.push({ event: "purchase", value: 250000, currency: "IDR" })', example: 'Developer mengirimkan nilai total keranjang belanja ke Data Layer saat halaman terima kasih dimuat.' },
+            { id: 'ai-24', term: 'Consent Mode v2', fullName: 'Google Consent Mode v2', category: 'Analytics & Tag Tracking', module: 'Umum / Tambahan', definition: 'Mekanisme standar dari Google yang menyesuaikan perilaku tag GA4 dan Google Ads berdasarkan pilihan persetujuan cookie pengunjung (ad_storage, analytics_storage, ad_user_data, ad_personalization).', formula: '', example: 'Tetap memodelkan data konversi secara anonim di GA4 ketika pengunjung memilih menolak cookie pelacakan iklan.' },
+            { id: 'ai-25', term: 'Marketing Mix Modeling (MMM)', fullName: 'Media Mix Modeling', category: 'Data Analysis & Reporting', module: 'Umum / Tambahan', definition: 'Metode analisis statistik tingkat lanjut yang menggunakan data historis agregat (tanpa melacak individu/cookie) untuk mengukur kontribusi penjualan dari seluruh saluran iklan online maupun offline.', formula: '', example: 'Mengukur seberapa besar kontribusi iklan TV, billboard, Meta Ads, dan promo diskon terhadap total penjualan nasional.' }
         ];
 
         const DEFAULT_ARTICLES = [
@@ -1315,6 +1341,113 @@
 </tbody>
 </table>
 <blockquote><strong>Penting:</strong> Selalu gunakan fungsi agregasi <code>SUM(...)</code> di dalam rumus Calculated Field (contoh: <code>SUM(Revenue) / SUM(Ad Spend)</code>). Jika ditulis tanpa <code>SUM</code>, Looker Studio akan menghitung rasio per baris terlebih dahulu lalu menjumlahkannya sehingga hasilnya salah besar!</blockquote>`
+            },
+            {
+                id: 'art-21',
+                title: 'Generative Engine Optimization (GEO): Cara Agar Brand Dikutip oleh AI Search',
+                category: 'SEO & Konten',
+                source: 'Princeton University GEO Research Paper & Google Search Central AI Overviews',
+                readTime: '6 menit baca',
+                summary: 'Perilaku pencarian bergeser ke ChatGPT, Perplexity, dan Google AI Overviews. Pelajari teknik GEO & AEO agar konten website Anda menjadi rujukan utama AI.',
+                content: `<h4>1. Dari SEO Tradisional Menuju GEO (Generative Engine Optimization)</h4>
+<p>Jika <strong>SEO</strong> bertujuan menempatkan link website di peringkat teratas hasil pencarian Google, maka <strong>GEO (Generative Engine Optimization)</strong> bertujuan agar konten, data, dan nama brand Anda <strong>dikutip langsung di dalam jawaban mesin AI</strong> seperti Google AI Overviews, ChatGPT Search, dan Perplexity.</p>
+
+<h4>2. Lima Strategi Utama Mengoptimasi Konten untuk AI Search</h4>
+<ol>
+<li><strong>Sertakan Data Statistik & Kutipan Otoritatif:</strong> Riset menunjukkan konten yang memuat angka statistik terverifikasi dan kutipan ahli memiliki peluang hingga 30–40% lebih tinggi untuk dikutip oleh model bahasa AI.</li>
+<li><strong>Gunakan Format Jawaban Langsung (Answer-First Structure):</strong> Tepat di bawah subjudul berbentuk pertanyaan (<code>H2</code>), berikan definisi atau jawaban inti dalam 40–60 kata sebelum masuk ke penjelasan detail.</li>
+<li><strong>Bangun Topical Authority & Brand Mentions:</strong> AI menilai kredibilitas brand dari seberapa sering nama brand Anda disebut secara positif di berbagai situs otoritatif, forum diskusi, dan ulasan pihak ketiga.</li>
+<li><strong>Terapkan Schema Markup (JSON-LD):</strong> Gunakan struktur data <code>Article</code>, <code>FAQPage</code>, <code>Product</code>, dan <code>Organization</code> agar mesin pencari memahami entitas dan fakta bisnis Anda tanpa ambiguitas.</li>
+<li><strong>Izinkan Bot AI Merayapi Konten Publik:</strong> Pastikan file <code>robots.txt</code> Anda tidak memblokir bot mesin pencari AI utama (seperti <code>OAI-SearchBot</code> atau <code>Google-Extended</code>) pada halaman artikel edukasi.</li>
+</ol>`
+            },
+            {
+                id: 'art-22',
+                title: 'Panduan WhatsApp Marketing & Click-to-WhatsApp Ads untuk Konversi Tinggi',
+                category: 'Performance & Paid Ads',
+                source: 'Meta Business Messaging Playbook & WhatsApp Business Platform Docs',
+                readTime: '5 menit baca',
+                summary: 'Di Indonesia, banyak pembeli lebih nyaman bertanya lewat chat sebelum transfer. Pelajari strategi iklan Click-to-WhatsApp dan alur closing CS yang efektif.',
+                content: `<h4>1. Mengapa Click-to-WhatsApp Ads Sangat Efektif di Pasar Indonesia?</h4>
+<p>Untuk produk dengan harga menengah-tinggi, produk custom, jasa, atau kesehatan/kecantikan, calon pembeli sering ragu langsung checkout di website. Iklan <strong>Click-to-WhatsApp (CTWA)</strong> memangkas hambatan tersebut dengan menghubungkan klik iklan langsung ke ruang obrolan pribadi.</p>
+
+<h4>2. Formula Pesan Pembuka (Ice Breaker) & Skrip CS</h4>
+<ul>
+<li><strong>Gunakan Pesan Otomatis Spesifik per Kampanye:</strong> Bedakan teks pesan otomatis untuk setiap iklan (misal: <em>"Halo admin, saya mau klaim voucher promo paket A dari Instagram"</em>) agar tim CS langsung tahu asal kampanye pembeli.</li>
+<li><strong>Kecepatan Balas di Bawah 5 Menit:</strong> Peluang closing turun drastis jika calon pembeli menunggu balasan lebih dari 15 menit. Gunakan fitur <em>Quick Replies</em> atau chatbot resmi untuk sapaan pertama.</li>
+<li><strong>Kirim Sinyal Konversi Kembali ke Meta (Conversions API):</strong> Gunakan CRM atau WhatsApp Business API yang terintegrasi dengan <strong>Meta CAPI</strong> agar algoritma iklan belajar mencari orang-orang yang benar-benar melakukan pembelian (<em>Purchase</em>), bukan sekadar orang yang iseng bertanya harga.</li>
+</ul>`
+            },
+            {
+                id: 'art-23',
+                title: 'Panduan Iklan Berbasis AI: Google Performance Max & Meta Advantage+',
+                category: 'Performance & Paid Ads',
+                source: 'Google Ads Best Practices Guide & Meta Advantage+ Suite Documentation',
+                readTime: '6 menit baca',
+                summary: 'Cara mengendalikan kampanye otomatis berbasis AI (PMax & Advantage+) melalui kualitas aset kreatif, sinyal audiens, dan data konversi bernilai tinggi.',
+                content: `<h4>1. Pergeseran Peran Advertiser di Era AI Ads</h4>
+<p>Pada kampanye modern seperti <strong>Google Performance Max (PMax)</strong> dan <strong>Meta Advantage+ Shopping Campaign (ASC)</strong>, pengaturan penargetan mikro manual semakin digantikan oleh otomatisasi AI. Tugas utama marketer kini berfokus pada tiga tuas kendali:</p>
+<ol>
+<li><strong>Kualitas & Variasi Aset Kreatif (Creative is the New Targeting):</strong> Algoritma AI membaca isi gambar, video, dan teks iklan Anda untuk mencocokkannya dengan audiens yang tepat. Sediakan beragam sudut pandang pesan (edukasi, testimoni UGC, perbandingan produk, dan promo).</li>
+<li><strong>Kualitas Sinyal Data Konversi (Conversion Value):</strong> Jangan hanya mengoptimasi iklan untuk jumlah klik atau lead mentah. Kirimkan nilai transaksi aktual (<em>Conversion Value</em>) agar AI memprioritaskan pembeli dengan nilai keranjang besar.</li>
+<li><strong>Audience Signals & Exclusion:</strong> Berikan data pelanggan terbaik (<em>Customer Match / Custom Audience</em>) sebagai pemandu awal bagi AI, serta kecualikan daftar pelanggan lama jika tujuan kampanye Anda khusus akuisisi pelanggan baru (<em>New Customer Acquisition</em>).</li>
+</ol>`
+            },
+            {
+                id: 'art-24',
+                title: 'Kerangka Growth Marketing AARRR (Pirate Metrics) & North Star Metric',
+                category: 'Strategi & Funnel',
+                source: 'Dave McClure Pirate Metrics Framework & Amplitude North Star Playbook',
+                readTime: '5 menit baca',
+                summary: 'Evaluasi pertumbuhan bisnis secara menyeluruh dari akuisisi hingga retensi menggunakan 5 tahap AARRR dan tentukan satu North Star Metric untuk tim Anda.',
+                content: `<h4>1. Membedah 5 Tahap AARRR Pirate Metrics</h4>
+<p>Kerangka <strong>AARRR</strong> membantu tim marketing dan produk menemukan titik kebocoran terbesar dalam perjalanan pengguna:</p>
+<table>
+<thead><tr><th>Tahap</th><th>Pertanyaan Kunci</th><th>Contoh Metrik Utama</th></tr></thead>
+<tbody>
+<tr><td><strong>1. Acquisition</strong></td><td>Dari mana calon pengguna datang?</td><td>Traffic, Reach, CTR, CPC, CAC</td></tr>
+<tr><td><strong>2. Activation</strong></td><td>Apakah mereka merasakan manfaat pertama produk?</td><td>Signup selesai, penggunaan fitur inti pertama</td></tr>
+<tr><td><strong>3. Retention</strong></td><td>Apakah mereka kembali menggunakan/membeli?</td><td>Repeat Purchase Rate, DAU/MAU, Churn Rate</td></tr>
+<tr><td><strong>4. Referral</strong></td><td>Apakah mereka merekomendasikan ke orang lain?</td><td>Net Promoter Score (NPS), Viral Coefficient</td></tr>
+<tr><td><strong>5. Revenue</strong></td><td>Bagaimana bisnis menghasilkan keuntungan?</td><td>AOV, ARPU, CLTV, Gross Margin</td></tr>
+</tbody>
+</table>
+
+<h4>2. Menentukan North Star Metric (NSM)</h4>
+<p><strong>North Star Metric</strong> adalah satu metrik tunggal yang mencerminkan nilai yang diterima pelanggan sekaligus mendorong pertumbuhan pendapatan jangka panjang. Contohnya, daripada sekadar mengejar jumlah pendaftaran akun baru, platform kursus online menjadikan <em>"Jumlah pelajar yang menyelesaikan minimal 1 modul per minggu"</em> sebagai North Star Metric mereka.</p>`
+            },
+            {
+                id: 'art-25',
+                title: 'Analitik Perilaku Pengunjung: Membaca Heatmap & Session Recording untuk CRO',
+                category: 'Analytics & Tracking',
+                source: 'Microsoft Clarity Documentation & Hotjar CRO Academy',
+                readTime: '5 menit baca',
+                summary: 'GA4 memberi tahu di halaman mana pengunjung keluar, sedangkan Heatmap & Session Recording memperlihatkan alasan visual mengapa mereka tidak mengklik tombol beli.',
+                content: `<h4>1. Tiga Jenis Heatmap yang Wajib Dianalisis</h4>
+<ul>
+<li><strong>Click Map (Peta Klik):</strong> Menampilkan titik mana saja yang paling banyak diklik atau disentuh jari pengunjung. Sering kali ditemukan pengunjung mengklik gambar non-aktif (<em>Dead Clicks</em>) atau mengklik berulang kali elemen yang lambat merespons (<em>Rage Clicks</em>).</li>
+<li><strong>Scroll Map (Peta Gulir):</strong> Menunjukkan seberapa jauh pengunjung menggulir halaman ke bawah. Jika 70% pengunjung berhenti sebelum melihat tombol CTA utama, artinya posisi penawaran Anda terlalu jauh di bawah.</li>
+<li><strong>Move / Attention Map:</strong> Memperlihatkan bagian teks atau gambar mana yang paling lama diperhatikan pengunjung di layar.</li>
+</ul>
+
+<h4>2. Tips Praktis Audit Halaman dengan Session Recording</h4>
+<p>Filter rekaman sesi pengunjung khusus untuk mereka yang <strong>sudah menambahkan produk ke keranjang namun gagal checkout</strong>. Tonton 15–20 rekaman tersebut untuk menemukan hambatan nyata seperti formulir alamat yang error di layar HP, ongkos kirim yang mengejutkan di akhir, atau tombol pembayaran yang tertutup banner chat.</p>`
+            },
+            {
+                id: 'art-26',
+                title: 'Panduan Menyusun Content Calendar & Sistem Produksi Konten Efisien',
+                category: 'SEO & Konten',
+                source: 'Notion Content Marketing Playbook & CoSchedule Editorial Guide',
+                readTime: '5 menit baca',
+                summary: 'Cara membangun alur kerja produksi konten bulanan dari riset ide, batching produksi, hingga repurposing satu konten panjang menjadi 10 konten mikro.',
+                content: `<h4>1. Teknik Content Repurposing (1 Konten Utama &rarr; 10 Aset Distribusi)</h4>
+<p>Tim konten yang efisien tidak selalu membuat ide baru dari nol setiap hari. Gunakan model piramida konten:</p>
+<ol>
+<li><strong>Buat 1 Konten Pilar Mendalam:</strong> Misalnya 1 video YouTube berdurasi 10 menit atau 1 artikel panduan blog lengkap.</li>
+<li><strong>Pecah Menjadi 4–5 Video Pendek:</strong> Potong poin-poin terbaik dari video utama menjadi video vertikal 30–45 detik untuk TikTok, Instagram Reels, dan YouTube Shorts.</li>
+<li><strong>Ubah Menjadi 2 Carousel Edukasi:</strong> Rangkum langkah-langkah utamanya menjadi slide grafis untuk Instagram dan LinkedIn.</li>
+<li><strong>Kirimkan ke Newsletter & WhatsApp Channel:</strong> Bagikan ringkasan insight beserta tautan menuju panduan lengkapnya kepada pelanggan setia Anda.</li>
+</ol>`
             },
             {
                 id: 'art-2',
@@ -1678,7 +1811,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         const DEFAULT_ADMIN_PIN = '05050201';
 
         const STORAGE_KEY = 'kamus_digital_marketing_data_v2_revou';
-        const ARTICLES_STORAGE_KEY = 'kamus_dm_articles_v3';
+        const ARTICLES_STORAGE_KEY = 'kamus_dm_articles_v4';
         const CONFIG_KEY = 'kamus_dm_cloud_config_v1';
         const ADMIN_SESSION_KEY = 'kamus_dm_admin_unlocked';
 
@@ -3379,27 +3512,46 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             const existingNames = new Set(termsData.map(t => t.term.toLowerCase().trim()));
             const newDefaults = DEFAULT_TERMS.filter(t => !existingIds.has(t.id) && !existingNames.has(t.term.toLowerCase().trim()));
 
-            if (newDefaults.length === 0) {
-                showToast('Semua istilah bawaan terbaru sudah ada di kamus Anda!', 'info');
+            const existingArtIds = new Set(articlesData.map(a => a.id));
+            const existingArtTitles = new Set(articlesData.map(a => a.title.toLowerCase().trim()));
+            const newDefaultArticles = DEFAULT_ARTICLES.filter(a => !existingArtIds.has(a.id) && !existingArtTitles.has(a.title.toLowerCase().trim())).map(a => ({
+                ...a,
+                status: 'approved',
+                author: 'Tim Redaksi'
+            }));
+
+            if (newDefaults.length === 0 && newDefaultArticles.length === 0) {
+                showToast('Semua istilah & artikel bawaan terbaru sudah ada di perpustakaan Anda!', 'info');
                 return;
             }
 
             openConfirmModal(
-                'Tambahkan Istilah Bawaan Baru?',
-                `Ditemukan ${newDefaults.length} istilah baru (SEO, E-Commerce, CRM, Social Media & Spreadsheet) yang belum ada di daftar Anda. Tambahkan sekarang tanpa menghapus catatan pribadi Anda?`,
+                'Tambahkan Istilah & Artikel Baru?',
+                `Ditemukan ${newDefaults.length} istilah baru dan ${newDefaultArticles.length} artikel panduan baru (AI SEO/GEO, WhatsApp Marketing, Performance Max, AARRR, Heatmap) yang belum ada di daftar Anda. Tambahkan sekarang?`,
                 async () => {
-                    termsData = [...termsData, ...newDefaults];
-                    forceShowAll = true;
-                    saveDataToLocalOnly();
-                    renderModulePills();
-                    renderCategoryPills();
-                    handleSearchAndFilter();
-                    showToast(`Berhasil menambahkan ${newDefaults.length} istilah baru!`, 'success');
+                    if (newDefaults.length > 0) {
+                        termsData = [...termsData, ...newDefaults];
+                        forceShowAll = true;
+                        saveDataToLocalOnly();
+                        renderModulePills();
+                        renderCategoryPills();
+                        handleSearchAndFilter();
+                    }
+                    if (newDefaultArticles.length > 0) {
+                        articlesData = [...articlesData, ...newDefaultArticles];
+                        saveArticlesToLocal();
+                        renderArticleCategoryPills();
+                        renderArticles();
+                    }
+                    showToast(`Berhasil menambahkan ${newDefaults.length} istilah & ${newDefaultArticles.length} artikel baru!`, 'success');
 
                     if (cloudConfig.sheetUrl) {
                         setSyncLoadingState(true);
                         for (const item of newDefaults) {
                             await postActionToGoogleSheets({ action: 'create', item });
+                        }
+                        for (const article of newDefaultArticles) {
+                            await postActionToGoogleSheets({ action: 'create_article', article });
                         }
                         setSyncLoadingState(false);
                     }
@@ -3411,14 +3563,18 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             document.getElementById('dataMenuDropdown').classList.add('hidden');
             openConfirmModal(
                 'Reset ke Data Bawaan?',
-                'Reset seluruh data ke istilah & 20 artikel bawaan awal? Istilah tambahan lokal yang belum di-export akan terhapus.',
+                'Reset seluruh data ke 245+ istilah & 26 artikel bawaan awal? Istilah tambahan lokal yang belum di-export akan terhapus.',
                 () => {
                     termsData = [...DEFAULT_TERMS];
-                    articlesData = [...DEFAULT_ARTICLES];
+                    articlesData = DEFAULT_ARTICLES.map(art => ({
+                        ...art,
+                        status: 'approved',
+                        author: 'Tim Redaksi'
+                    }));
                     saveDataToLocalOnly();
                     saveArticlesToLocal();
                     resetFilters();
-                    showToast('Kamus & 20 artikel berhasil di-reset ke data bawaan.', 'info');
+                    showToast('Kamus & 26 artikel berhasil di-reset ke data bawaan.', 'info');
                 }
             );
         }
