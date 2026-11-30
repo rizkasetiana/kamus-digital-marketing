@@ -435,8 +435,24 @@
                             <p class="text-xs sm:text-sm text-slate-500">Kumpulan panduan praktis lengkap dengan sumber referensi resmi seputar SEO, Paid Ads, Analytics, Funnel, hingga Data.</p>
                         </div>
                     </div>
-                    <button onclick="requireAdmin(() => openArticleEditorModal())" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs self-start sm:self-auto flex items-center gap-2 shrink-0">
-                        <i class="fa-solid fa-pen-to-square"></i> Tulis Artikel Baru
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                        <button id="btnPendingArticlesQueue" onclick="togglePendingArticlesView()" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold cartoon-btn items-center gap-2">
+                            <i class="fa-solid fa-inbox text-amber-600"></i>
+                            <span>Antrean Approval (<span id="pendingArticleCountBadge">0</span>)</span>
+                        </button>
+                        <button onclick="openArticleEditorModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square"></i> <span id="btnWriteArticleLabel">Tulis Artikel / Kontribusi</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="pendingArticlesBanner" class="hidden mt-4 bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-user-check text-amber-600 text-sm"></i>
+                        <span><strong>Mode Antrean Approval Admin:</strong> Tinjau artikel kiriman pengunjung di bawah ini sebelum diterbitkan ke publik.</span>
+                    </div>
+                    <button onclick="togglePendingArticlesView(false)" class="px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 font-semibold hover:bg-amber-100 transition self-start sm:self-auto">
+                        Kembali ke Artikel Terbit
                     </button>
                 </div>
 
@@ -459,6 +475,9 @@
                         <i class="fa-solid fa-arrow-left text-slate-500"></i> Kembali ke Daftar Artikel
                     </button>
                     <div id="readerAdminActions" class="hidden flex items-center gap-2">
+                        <button id="btnApproveCurrentArticle" class="hidden px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i> Setujui & Terbitkan
+                        </button>
                         <button id="btnEditCurrentArticle" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-600 text-xs font-semibold cartoon-btn flex items-center gap-1.5">
                             <i class="fa-solid fa-pen"></i> Edit Artikel
                         </button>
@@ -470,14 +489,20 @@
                 <article class="p-6 sm:p-10 max-w-4xl mx-auto">
                     <div class="flex flex-wrap items-center gap-2.5 mb-3">
                         <span id="readerCategoryBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700">Kategori</span>
+                        <span id="readerPendingBadge" class="hidden text-xs font-bold px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800"><i class="fa-solid fa-hourglass-half mr-1"></i> Menunggu Approval Admin</span>
                         <span id="readerReadTime" class="text-xs font-medium text-slate-500"><i class="fa-regular fa-clock mr-1"></i> 5 menit baca</span>
                     </div>
                     <h1 id="readerTitle" class="text-xl sm:text-3xl font-bold text-slate-900 leading-snug mb-3">Judul Artikel</h1>
-                    <div id="readerSourceBox" class="mb-4 flex items-center gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50/70 border border-indigo-100 px-3.5 py-2 rounded-xl">
-                        <i class="fa-solid fa-book-bookmark text-indigo-600 shrink-0"></i>
-                        <span>Sumber Referensi: <span id="readerSourceText" class="font-bold">-</span></span>
+                    <div id="readerSourceBox" class="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50/70 border border-indigo-100 px-3.5 py-2 rounded-xl">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-book-bookmark text-indigo-600 shrink-0"></i>
+                            <span>Sumber Referensi: <span id="readerSourceText" class="font-bold">-</span></span>
+                        </div>
+                        <div id="readerAuthorWrap" class="hidden text-slate-600">
+                            <i class="fa-solid fa-user-pen text-indigo-500 mr-1"></i> Kontributor: <span id="readerAuthorText" class="font-bold text-slate-800">-</span>
+                        </div>
                     </div>
-                    <p id="readerSummary" class="text-sm sm:text-base text-slate-600 font-medium bg-slate-50 border border-slate-200/80 rounded-xl p-4 mb-6">Ringkasan artikel...</p>
+                    <p id="readerSummary" class="text-sm sm:text-base font-medium text-slate-600 bg-slate-50 border-l-4 border-indigo-500 p-4 rounded-r-xl mb-6 leading-relaxed"></p>
                     <div id="readerBody" class="article-prose text-sm sm:text-base"></div>
                 </article>
             </div>
@@ -485,15 +510,15 @@
 
         <!-- VIEW 3: KALKULATOR METRIK DIGITAL MARKETING -->
         <div id="viewCalculator" class="hidden space-y-6 animate-fade-in">
-            <div class="bg-white rounded-2xl cartoon-box p-5 sm:p-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div class="bg-white rounded-2xl cartoon-box p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div class="flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 text-lg shrink-0">
+                        <div class="w-11 h-11 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 text-lg shrink-0">
                             <i class="fa-solid fa-calculator"></i>
                         </div>
                         <div>
-                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Kalkulator Simulasi Metrik Digital Marketing</h2>
-                            <p class="text-xs sm:text-sm text-slate-500">Pilih menu rumus di bawah atau isi angka kampanye untuk menghitung semua metrik secara instan.</p>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Kalkulator Metrik Digital Marketing</h2>
+                            <p class="text-xs sm:text-sm text-slate-500">Pilih menu rumus di bawah atau masukkan angka kampanye untuk menghitung CTR, CPC, CPM, CVR, CPA, ROAS, AOV, CIR, Bounce Rate & CLTV/CAC.</p>
                         </div>
                     </div>
                     <button onclick="fillSampleCalculator()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold cartoon-btn self-start sm:self-auto flex items-center gap-1.5 shrink-0">
@@ -640,9 +665,22 @@
 
             <form onsubmit="saveArticle(event)" class="p-6 space-y-4 max-h-[85vh] overflow-y-auto">
                 <input type="hidden" id="articleId">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Judul Artikel *</label>
-                    <input type="text" id="inputArticleTitle" required placeholder="Contoh: Panduan Lengkap Google Tag Manager untuk Pemula" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                <div id="contributorNoticeBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
+                    <i class="fa-solid fa-shield-halved text-amber-600 text-base mt-0.5 shrink-0"></i>
+                    <div>
+                        <p class="font-bold">Mode Kontribusi Pengunjung (Moderasi Aktif)</p>
+                        <p class="text-amber-800 mt-0.5 leading-relaxed">Terima kasih ingin berbagi ilmu! Artikel yang Anda kirim akan masuk ke <strong>antrean peninjauan Admin</strong> terlebih dahulu dan otomatis tampil di kamus setelah disetujui.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Judul Artikel *</label>
+                        <input type="text" id="inputArticleTitle" required placeholder="Contoh: Panduan Lengkap Google Tag Manager untuk Pemula" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Nama Penulis / Kontributor *</label>
+                        <input type="text" id="inputArticleAuthor" required placeholder="Contoh: Budi Santoso / Admin" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                    </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
@@ -720,8 +758,8 @@
                     <button type="button" onclick="closeArticleEditorModal()" class="px-4 py-2.5 rounded-xl bg-white text-slate-600 text-sm font-semibold cartoon-btn">
                         Batal
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs flex items-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i> Simpan Artikel
+                    <button type="submit" id="btnSubmitArticleForm" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> <span>Simpan Artikel</span>
                     </button>
                 </div>
             </form>
@@ -1649,19 +1687,20 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         let selectedCategory = 'Semua';
         let selectedModule = 'Semua Modul';
         let selectedArticleCategory = 'Semua';
+        let viewingPendingArticles = false;
         let onlyWithFormula = false;
         let searchQuery = '';
         let forceShowAll = false;
         let activeCalcMenu = 'all';
+        let isAdminUnlocked = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+        let pendingAdminCallback = null;
+        let pendingConfirmCallback = null;
         let deferredInstallPrompt = null;
 
         let cloudConfig = {
             sheetUrl: DEFAULT_SHEET_URL,
             adminPin: DEFAULT_ADMIN_PIN
         };
-        let isAdminUnlocked = false;
-        let pendingAdminAction = null;
-        let pendingConfirmAction = null;
 
         const MODULES = [
             'Semua Modul',
@@ -1695,24 +1734,23 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         ];
 
         const CATEGORY_BADGES = {
-            'Fundamental & Strategi': 'bg-indigo-50 text-indigo-700 border-indigo-100',
-            'Performance & Paid Ads': 'bg-blue-50 text-blue-700 border-blue-100',
-            'Metrik & Rumus Bisnis': 'bg-emerald-50 text-emerald-700 border-emerald-100',
-            'SEO & Organic Content': 'bg-teal-50 text-teal-700 border-teal-100',
-            'E-Commerce & Marketplace': 'bg-amber-50 text-amber-700 border-amber-100',
-            'Social Media Marketing': 'bg-pink-50 text-pink-700 border-pink-100',
-            'Email & CRM Retention': 'bg-rose-50 text-rose-700 border-rose-100',
-            'Analytics & Tag Tracking': 'bg-sky-50 text-sky-700 border-sky-100',
-            'Data Analysis & Reporting': 'bg-violet-50 text-violet-700 border-violet-100'
+            'Fundamental & Strategi': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+            'Performance & Paid Ads': 'bg-sky-50 text-sky-700 border-sky-200',
+            'Metrik & Rumus Bisnis': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            'SEO & Organic Content': 'bg-teal-50 text-teal-700 border-teal-200',
+            'E-Commerce & Marketplace': 'bg-amber-50 text-amber-800 border-amber-200',
+            'Social Media Marketing': 'bg-pink-50 text-pink-700 border-pink-200',
+            'Email & CRM Retention': 'bg-purple-50 text-purple-700 border-purple-200',
+            'Analytics & Tag Tracking': 'bg-blue-50 text-blue-700 border-blue-200',
+            'Data Analysis & Reporting': 'bg-slate-100 text-slate-700 border-slate-200'
         };
 
         const BOOK_SPINE_COLORS = [
             'bg-gradient-to-r from-indigo-500 to-blue-500',
             'bg-gradient-to-r from-sky-500 to-cyan-500',
-            'bg-gradient-to-r from-violet-500 to-purple-500',
+            'bg-gradient-to-r from-violet-500 to-indigo-500',
             'bg-gradient-to-r from-emerald-500 to-teal-500',
-            'bg-gradient-to-r from-blue-600 to-indigo-600',
-            'bg-gradient-to-r from-slate-700 to-slate-900'
+            'bg-gradient-to-r from-blue-600 to-indigo-600'
         ];
 
         const CALC_FORMULA_CONFIG = {
@@ -1721,98 +1759,110 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 inputs: ['Spend', 'Impressions', 'Clicks', 'Conversions', 'Revenue', 'Sessions', 'Bounces', 'Cltv'],
                 cards: ['Ctr', 'Cpc', 'Cpm', 'Cvr', 'Cpa', 'Roas', 'Aov', 'Cir', 'Bounce', 'Ltvcac']
             },
-            roas: { hint: 'ROAS = Gross Revenue ÷ Ad Spend', inputs: ['Revenue', 'Spend'], cards: ['Roas'] },
-            ctr: { hint: 'CTR = (Clicks ÷ Impressions) × 100%', inputs: ['Clicks', 'Impressions'], cards: ['Ctr'] },
-            cpc: { hint: 'CPC = Ad Spend ÷ Clicks', inputs: ['Spend', 'Clicks'], cards: ['Cpc'] },
-            cpm: { hint: 'CPM = (Ad Spend ÷ Impressions) × 1.000', inputs: ['Spend', 'Impressions'], cards: ['Cpm'] },
-            cvr: { hint: 'CVR = (Conversions ÷ Clicks) × 100%', inputs: ['Conversions', 'Clicks'], cards: ['Cvr'] },
-            cpa: { hint: 'CPA / CAC = Ad Spend ÷ Conversions', inputs: ['Spend', 'Conversions'], cards: ['Cpa'] },
-            aov: { hint: 'AOV = Gross Revenue ÷ Orders', inputs: ['Revenue', 'Conversions'], cards: ['Aov'] },
-            cir: { hint: 'CIR = (Ad Spend ÷ Revenue) × 100%', inputs: ['Spend', 'Revenue'], cards: ['Cir'] },
-            bounce: { hint: 'Bounce Rate = (Bounces ÷ Sessions) × 100%', inputs: ['Bounces', 'Sessions'], cards: ['Bounce'] },
-            ltvcac: { hint: 'CLTV / CAC Ratio = CLTV ÷ CAC (CPA)', inputs: ['Cltv', 'Spend', 'Conversions'], cards: ['Ltvcac', 'Cpa'] }
+            roas: {
+                hint: 'ROAS = Gross Revenue ÷ Ad Spend',
+                inputs: ['Revenue', 'Spend'],
+                cards: ['Roas']
+            },
+            ctr: {
+                hint: 'CTR = (Clicks ÷ Impressions) × 100%',
+                inputs: ['Clicks', 'Impressions'],
+                cards: ['Ctr']
+            },
+            cpc: {
+                hint: 'CPC = Ad Spend ÷ Clicks',
+                inputs: ['Spend', 'Clicks'],
+                cards: ['Cpc']
+            },
+            cpm: {
+                hint: 'CPM = (Ad Spend ÷ Impressions) × 1.000',
+                inputs: ['Spend', 'Impressions'],
+                cards: ['Cpm']
+            },
+            cvr: {
+                hint: 'CVR = (Conversions ÷ Clicks) × 100%',
+                inputs: ['Conversions', 'Clicks'],
+                cards: ['Cvr']
+            },
+            cpa: {
+                hint: 'CPA / CAC = Ad Spend ÷ Conversions',
+                inputs: ['Spend', 'Conversions'],
+                cards: ['Cpa']
+            },
+            aov: {
+                hint: 'AOV = Gross Revenue ÷ Orders',
+                inputs: ['Revenue', 'Conversions'],
+                cards: ['Aov']
+            },
+            cir: {
+                hint: 'CIR = (Ad Spend ÷ Gross Revenue) × 100%',
+                inputs: ['Spend', 'Revenue'],
+                cards: ['Cir']
+            },
+            bounce: {
+                hint: 'Bounce Rate = (Bounced Sessions ÷ Total Sessions) × 100%',
+                inputs: ['Bounces', 'Sessions'],
+                cards: ['Bounce']
+            },
+            ltvcac: {
+                hint: 'CLTV / CAC = CLTV ÷ CAC (Ad Spend ÷ Conversions)',
+                inputs: ['Cltv', 'Spend', 'Conversions'],
+                cards: ['Ltvcac', 'Cpa']
+            }
         };
 
+        // ==================== PWA SETUP ====================
         function setupPWA() {
-            const manifestObj = {
-                name: 'Perpustakaan Digital Marketing',
-                short_name: 'Kamus DM',
-                start_url: './',
-                scope: './',
-                display: 'standalone',
-                background_color: '#ffffff',
-                theme_color: '#4f46e5',
-                icons: [
-                    {
-                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Crect x='36' y='36' width='120' height='120' rx='20' fill='%23ffffff'/%3E%3Cpath d='M96 48V144' stroke='%234f46e5' stroke-width='9' stroke-linecap='round'/%3E%3C/svg%3E",
-                        sizes: '192x192',
-                        type: 'image/svg+xml',
-                        purpose: 'any maskable'
-                    }
-                ]
-            };
-            try {
-                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                const linkEl = document.getElementById('pwaManifestLink');
-                if (linkEl) linkEl.setAttribute('href', manifestUrl);
-            } catch (e) {}
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const installBtn = document.getElementById('installAppBtn');
+                if (installBtn) {
+                    installBtn.classList.remove('hidden');
+                    installBtn.classList.add('flex');
+                }
+            });
 
-            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                const swCode = `
-                    self.addEventListener('install', (event) => { self.skipWaiting(); });
-                    self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
-                    self.addEventListener('fetch', (event) => {
-                        event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
-                    });
-                `;
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
                 try {
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(swBlob);
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => self.clients.claim());
+                        self.addEventListener('fetch', (e) => {
+                            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                        });
+                    `;
+                    const blob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
                     navigator.serviceWorker.register(swUrl).catch(() => {});
                 } catch (e) {}
             }
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            const installBtn = document.getElementById('installAppBtn');
-            if (installBtn) {
-                installBtn.classList.remove('hidden');
-                installBtn.classList.add('flex');
-            }
-        });
-
         async function installPWAApp() {
             if (!deferredInstallPrompt) {
-                showToast('Buka lewat link HTTPS GitHub Pages lalu pilih "Install app / Add to Home Screen" di menu browser.', 'info');
+                showToast('Gunakan menu browser (Install page as app / Add to Home Screen).', 'info');
                 return;
             }
             deferredInstallPrompt.prompt();
-            const choiceResult = await deferredInstallPrompt.userChoice;
-            if (choiceResult.outcome === 'accepted') {
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
                 showToast('Aplikasi berhasil di-install!', 'success');
             }
             deferredInstallPrompt = null;
             const installBtn = document.getElementById('installAppBtn');
-            if (installBtn) {
-                installBtn.classList.add('hidden');
-                installBtn.classList.remove('flex');
-            }
+            if (installBtn) installBtn.classList.add('hidden');
         }
 
+        // ==================== CLOUD & PIN ADMIN ====================
         function loadCloudConfig() {
-            const savedCfg = localStorage.getItem(CONFIG_KEY);
-            if (savedCfg) {
+            const saved = localStorage.getItem(CONFIG_KEY);
+            if (saved) {
                 try {
-                    const parsed = JSON.parse(savedCfg);
+                    const parsed = JSON.parse(saved);
                     cloudConfig.sheetUrl = parsed.sheetUrl || DEFAULT_SHEET_URL;
                     cloudConfig.adminPin = parsed.adminPin || DEFAULT_ADMIN_PIN;
                 } catch (e) {}
-            }
-            if (sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true') {
-                isAdminUnlocked = true;
             }
             updateCloudStatusUI();
             updateAdminUI();
@@ -1821,7 +1871,8 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         function updateCloudStatusUI() {
             const dot = document.getElementById('cloudStatusDot');
             const text = document.getElementById('cloudStatusText');
-            if (cloudConfig.sheetUrl && cloudConfig.sheetUrl.trim() !== '') {
+            if (!dot || !text) return;
+            if (cloudConfig.sheetUrl) {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 text.textContent = 'Sheets Aktif';
             } else {
@@ -1833,9 +1884,9 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         function setSyncLoadingState(isLoading) {
             const dot = document.getElementById('cloudStatusDot');
             const text = document.getElementById('cloudStatusText');
-            if (!cloudConfig.sheetUrl) return;
+            if (!dot || !text) return;
             if (isLoading) {
-                dot.className = 'w-2 h-2 rounded-full bg-indigo-500 animate-ping';
+                dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
                 text.textContent = 'Sinkronisasi...';
             } else {
                 updateCloudStatusUI();
@@ -1843,23 +1894,27 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         }
 
         function updateAdminUI() {
-            const btn = document.getElementById('adminToggleBtn');
             const icon = document.getElementById('adminLockIcon');
             const text = document.getElementById('adminLockText');
-            if (isAdminUnlocked) {
-                btn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5';
-                icon.className = 'fa-solid fa-lock-open text-emerald-600';
-                text.textContent = 'Admin Aktif';
-            } else {
-                btn.className = 'bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5';
-                icon.className = 'fa-solid fa-lock text-slate-500';
-                text.textContent = 'Mode Baca';
+            const btn = document.getElementById('adminToggleBtn');
+            if (icon && text && btn) {
+                if (isAdminUnlocked) {
+                    icon.className = 'fa-solid fa-lock-open text-emerald-600';
+                    text.textContent = 'Mode Admin';
+                    btn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5';
+                } else {
+                    icon.className = 'fa-solid fa-lock text-slate-500';
+                    text.textContent = 'Mode Baca';
+                    btn.className = 'bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5';
+                }
             }
+
             const readerActions = document.getElementById('readerAdminActions');
             if (readerActions && !document.getElementById('articleReaderView').classList.contains('hidden')) {
                 if (isAdminUnlocked) readerActions.classList.remove('hidden');
                 else readerActions.classList.add('hidden');
             }
+            updatePendingArticlesUI();
         }
 
         function toggleAdminMode() {
@@ -1867,9 +1922,10 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 isAdminUnlocked = false;
                 sessionStorage.removeItem(ADMIN_SESSION_KEY);
                 updateAdminUI();
-                showToast('Mode Admin dikunci (Mode Baca).', 'info');
+                renderArticles();
+                showToast('Mode Admin dikunci kembali (Mode Baca).', 'info');
             } else {
-                openPinModal(null);
+                openPinModal();
             }
         }
 
@@ -1877,12 +1933,12 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             if (isAdminUnlocked) {
                 callback();
             } else {
-                openPinModal(callback);
+                pendingAdminCallback = callback;
+                openPinModal();
             }
         }
 
-        function openPinModal(callback) {
-            pendingAdminAction = callback;
+        function openPinModal() {
             document.getElementById('pinVerifyInput').value = '';
             document.getElementById('pinErrorMsg').classList.add('hidden');
             document.getElementById('pinModal').classList.remove('hidden');
@@ -1891,7 +1947,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
         function closePinModal() {
             document.getElementById('pinModal').classList.add('hidden');
-            pendingAdminAction = null;
+            pendingAdminCallback = null;
         }
 
         function verifyAdminPin(e) {
@@ -1901,76 +1957,66 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 isAdminUnlocked = true;
                 sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
                 updateAdminUI();
-                const actionToRun = pendingAdminAction;
+                renderArticles();
+                const cb = pendingAdminCallback;
                 closePinModal();
                 showToast('Mode Admin berhasil dibuka!', 'success');
-                if (typeof actionToRun === 'function') {
-                    actionToRun();
-                }
+                if (cb) cb();
             } else {
                 document.getElementById('pinErrorMsg').classList.remove('hidden');
-                document.getElementById('pinVerifyInput').value = '';
-                document.getElementById('pinVerifyInput').focus();
+                document.getElementById('pinVerifyInput').select();
             }
         }
 
         function openCloudSettingsModal() {
             document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || '';
-            const pinInput = document.getElementById('inputAdminPin');
-            pinInput.value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
-            pinInput.type = 'password';
-            const eyeIcon = document.getElementById('settingsPinEyeIcon');
-            if (eyeIcon) eyeIcon.className = 'fa-solid fa-eye';
+            document.getElementById('inputAdminPin').value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
             document.getElementById('localCountForSync').textContent = termsData.length;
             document.getElementById('cloudSettingsModal').classList.remove('hidden');
-        }
-
-        function toggleSettingsPinVisibility() {
-            const pinInput = document.getElementById('inputAdminPin');
-            const eyeIcon = document.getElementById('settingsPinEyeIcon');
-            if (pinInput.type === 'password') {
-                pinInput.type = 'text';
-                eyeIcon.className = 'fa-solid fa-eye-slash';
-            } else {
-                pinInput.type = 'password';
-                eyeIcon.className = 'fa-solid fa-eye';
-            }
         }
 
         function closeCloudSettingsModal() {
             document.getElementById('cloudSettingsModal').classList.add('hidden');
         }
 
+        function toggleSettingsPinVisibility() {
+            const input = document.getElementById('inputAdminPin');
+            const icon = document.getElementById('settingsPinEyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
         async function saveCloudSettings(e) {
             e.preventDefault();
             const newUrl = document.getElementById('inputSheetUrl').value.trim();
             const newPin = document.getElementById('inputAdminPin').value.trim() || DEFAULT_ADMIN_PIN;
-
             cloudConfig.sheetUrl = newUrl;
             cloudConfig.adminPin = newPin;
             localStorage.setItem(CONFIG_KEY, JSON.stringify(cloudConfig));
             updateCloudStatusUI();
             closeCloudSettingsModal();
-
+            showToast('Pengaturan Google Sheets & PIN berhasil disimpan!', 'success');
             if (newUrl) {
-                showToast('Menghubungkan ke Google Sheets...', 'info');
                 await syncFromGoogleSheets(true);
-            } else {
-                showToast('Pengaturan disimpan (Mode Penyimpanan Lokal).', 'success');
             }
         }
 
         async function syncFromGoogleSheets(showNotification = false) {
             if (!cloudConfig.sheetUrl) {
-                if (showNotification) showToast('URL Google Sheets belum diatur. Membuka mode lokal.', 'info');
+                if (showNotification) showToast('Belum ada URL Google Sheets yang terhubung.', 'info');
                 return;
             }
             setSyncLoadingState(true);
             try {
                 const res = await fetch(cloudConfig.sheetUrl);
                 const json = await res.json();
-                if (json.status === 'success' && Array.isArray(json.data)) {
-                    if (json.data.length > 0) {
+                if (json && json.status === 'success') {
+                    if (Array.isArray(json.data) && json.data.length > 0) {
                         termsData = json.data.map(item => ({
                             id: String(item.id),
                             term: String(item.term || ''),
@@ -1986,14 +2032,32 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                         renderModulePills();
                         renderCategoryPills();
                         handleSearchAndFilter();
-                        if (showNotification) showToast(`Berhasil menarik ${termsData.length} istilah dari Google Sheets!`, 'success');
-                    } else if (showNotification) {
-                        showToast('Google Sheets terhubung, namun tabel masih kosong. Gunakan tombol migrasi jika ingin mengisi data awal.', 'info');
+                    }
+                    if (Array.isArray(json.articles) && json.articles.length > 0) {
+                        articlesData = json.articles.map(art => ({
+                            id: String(art.id),
+                            title: String(art.title || ''),
+                            category: String(art.category || 'Spreadsheet & Data'),
+                            source: String(art.source || 'Referensi Digital Marketing'),
+                            author: String(art.author || 'Tim Redaksi'),
+                            readTime: String(art.readTime || '5 menit baca'),
+                            summary: String(art.summary || ''),
+                            content: String(art.content || ''),
+                            status: String(art.status || 'approved')
+                        }));
+                        saveArticlesToLocal();
+                        renderArticles();
+                    }
+                    if (showNotification) {
+                        if (json.data.length > 0 || (Array.isArray(json.articles) && json.articles.length > 0)) {
+                            showToast(`Berhasil menarik ${termsData.length} istilah & ${articlesData.length} artikel dari Google Sheets!`, 'success');
+                        } else {
+                            showToast('Google Sheets terhubung, namun tabel masih kosong. Gunakan tombol migrasi jika ingin mengisi data awal.', 'info');
+                        }
                     }
                 }
             } catch (err) {
-                console.error('Sync error:', err);
-                if (showNotification) showToast('Gagal terhubung ke Google Sheets. Periksa URL / akses Anyone.', 'error');
+                if (showNotification) showToast('Gagal terhubung ke Google Sheets. Periksa URL Web App Anda.', 'error');
             } finally {
                 setSyncLoadingState(false);
             }
@@ -2001,87 +2065,59 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
         async function postActionToGoogleSheets(payload) {
             if (!cloudConfig.sheetUrl) return;
-            setSyncLoadingState(true);
             try {
                 await fetch(cloudConfig.sheetUrl, {
                     method: 'POST',
+                    mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
-            } catch (err) {
-                console.error('POST sync error:', err);
-                showToast('Tersimpan lokal, namun gagal sinkron ke Google Sheets.', 'error');
+            } catch (e) {}
+        }
+
+        async function pushAllLocalToGoogleSheets() {
+            if (!cloudConfig.sheetUrl) {
+                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
+                return;
+            }
+            const btn = document.getElementById('btnPushAll');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim data...';
+            setSyncLoadingState(true);
+            try {
+                for (const item of termsData) {
+                    await postActionToGoogleSheets({ action: 'create', item });
+                }
+                showToast(`Selesai mengirim ${termsData.length} istilah ke Google Sheets!`, 'success');
+            } catch (e) {
+                showToast('Terjadi kendala saat mengirim data.', 'error');
             } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Kirim Semua Istilah Lokal ke Google Sheets Sekarang';
                 setSyncLoadingState(false);
             }
         }
 
-        function pushAllLocalToGoogleSheets() {
-            if (!cloudConfig.sheetUrl) {
-                const tempUrl = document.getElementById('inputSheetUrl').value.trim();
-                if (!tempUrl) {
-                    showToast('Masukkan Google Apps Script Web App URL terlebih dahulu!', 'error');
-                    return;
-                }
-                cloudConfig.sheetUrl = tempUrl;
-                localStorage.setItem(CONFIG_KEY, JSON.stringify(cloudConfig));
-                updateCloudStatusUI();
-            }
-
-            openConfirmModal(
-                'Kirim Semua Data ke Google Sheets?',
-                `Kirim seluruh ${termsData.length} istilah saat ini ke Google Sheets? Pastikan baris 1 di Google Sheets Anda sudah memiliki header kolom (id, term, fullName, category, module, definition, formula, example, createdAt).`,
-                async () => {
-                    const btn = document.getElementById('btnPushAll');
-                    if (btn) {
-                        btn.disabled = true;
-                        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sedang mengirim data...';
-                    }
-
-                    setSyncLoadingState(true);
-                    try {
-                        for (let i = 0; i < termsData.length; i++) {
-                            await fetch(cloudConfig.sheetUrl, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                body: JSON.stringify({ action: 'create', item: termsData[i] })
-                            });
-                        }
-                        showToast(`Sukses mengirim ${termsData.length} istilah ke Google Sheets!`, 'success');
-                        closeCloudSettingsModal();
-                    } catch (err) {
-                        showToast('Terjadi kendala saat mengirim data ke Google Sheets.', 'error');
-                    } finally {
-                        setSyncLoadingState(false);
-                        if (btn) {
-                            btn.disabled = false;
-                            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Kirim Semua Istilah Lokal ke Google Sheets Sekarang';
-                        }
-                    }
-                }
-            );
-        }
-
-        function openConfirmModal(title, message, onConfirmCallback) {
+        // ==================== CONFIRM MODAL ====================
+        function openConfirmModal(title, message, callback) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
-            pendingConfirmAction = onConfirmCallback;
+            pendingConfirmCallback = callback;
             document.getElementById('confirmModal').classList.remove('hidden');
         }
 
         function closeConfirmModal() {
             document.getElementById('confirmModal').classList.add('hidden');
-            pendingConfirmAction = null;
+            pendingConfirmCallback = null;
         }
 
-        function executePendingConfirm() {
-            const fn = pendingConfirmAction;
+        async function executePendingConfirm() {
+            const cb = pendingConfirmCallback;
             closeConfirmModal();
-            if (typeof fn === 'function') {
-                fn();
-            }
+            if (cb) await cb();
         }
 
+        // ==================== TERMS DATA ====================
         function loadData() {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
@@ -2091,9 +2127,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                         termsData = parsed;
                         return;
                     }
-                } catch (e) {
-                    console.error('Gagal memuat data lokal:', e);
-                }
+                } catch (e) {}
             }
             termsData = [...DEFAULT_TERMS];
             saveDataToLocalOnly();
@@ -2106,9 +2140,9 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
         function updateTermCountBadge() {
             const badge = document.getElementById('termCountBadge');
+            const welcomeBadge = document.getElementById('welcomeTotalCount');
             if (badge) badge.textContent = termsData.length;
-            const welcomeCount = document.getElementById('welcomeTotalCount');
-            if (welcomeCount) welcomeCount.textContent = termsData.length;
+            if (welcomeBadge) welcomeBadge.textContent = termsData.length;
         }
 
         // ==================== ARTICLES LOGIC ====================
@@ -2118,24 +2152,75 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 try {
                     const parsed = JSON.parse(saved);
                     if (Array.isArray(parsed) && parsed.length > 0) {
-                        articlesData = parsed;
+                        articlesData = parsed.map(art => ({
+                            ...art,
+                            status: art.status || 'approved',
+                            author: art.author || 'Tim Redaksi'
+                        }));
                         updateArticleCountBadge();
+                        updatePendingArticlesUI();
                         return;
                     }
                 } catch (e) {}
             }
-            articlesData = [...DEFAULT_ARTICLES];
+            articlesData = DEFAULT_ARTICLES.map(art => ({
+                ...art,
+                status: 'approved',
+                author: 'Tim Redaksi'
+            }));
             saveArticlesToLocal();
         }
 
         function saveArticlesToLocal() {
             localStorage.setItem(ARTICLES_STORAGE_KEY, JSON.stringify(articlesData));
             updateArticleCountBadge();
+            updatePendingArticlesUI();
         }
 
         function updateArticleCountBadge() {
             const badge = document.getElementById('articleCountBadge');
-            if (badge) badge.textContent = articlesData.length;
+            const approvedCount = articlesData.filter(a => (a.status || 'approved') === 'approved').length;
+            if (badge) badge.textContent = approvedCount;
+        }
+
+        function updatePendingArticlesUI() {
+            const pendingCount = articlesData.filter(a => a.status === 'pending').length;
+            const queueBtn = document.getElementById('btnPendingArticlesQueue');
+            const pendingBadge = document.getElementById('pendingArticleCountBadge');
+            const banner = document.getElementById('pendingArticlesBanner');
+            const writeLabel = document.getElementById('btnWriteArticleLabel');
+
+            if (pendingBadge) pendingBadge.textContent = pendingCount;
+            if (writeLabel) {
+                writeLabel.textContent = isAdminUnlocked ? 'Tulis Artikel Baru' : 'Tulis Artikel / Kontribusi';
+            }
+
+            if (queueBtn) {
+                if (isAdminUnlocked) {
+                    queueBtn.classList.remove('hidden');
+                    queueBtn.classList.add('flex');
+                } else {
+                    queueBtn.classList.add('hidden');
+                    queueBtn.classList.remove('flex');
+                    viewingPendingArticles = false;
+                }
+            }
+
+            if (banner) {
+                if (isAdminUnlocked && viewingPendingArticles) {
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+        }
+
+        function togglePendingArticlesView(forceState = null) {
+            if (!isAdminUnlocked) return;
+            viewingPendingArticles = forceState !== null ? forceState : !viewingPendingArticles;
+            closeArticleReader();
+            updatePendingArticlesUI();
+            renderArticles();
         }
 
         function renderArticleCategoryPills() {
@@ -2143,13 +2228,19 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             if (!container) return;
             container.innerHTML = ARTICLE_CATEGORIES.map(cat => {
                 const isActive = selectedArticleCategory === cat;
+                const count = cat === 'Semua'
+                    ? articlesData.filter(a => (a.status || 'approved') === 'approved').length
+                    : articlesData.filter(a => (a.status || 'approved') === 'approved' && a.category === cat).length;
+
                 const activeStyle = isActive
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
+
                 return `
-                    <button type="button" onclick="selectArticleCategory('${cat.replace(/'/g, "\\'")}')" 
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${activeStyle}">
-                        ${cat}
+                    <button type="button" onclick="selectArticleCategory('${cat.replace(/'/g, "\\'")}')"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${activeStyle}">
+                        <span>${cat}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
                     </button>
                 `;
             }).join('');
@@ -2169,38 +2260,56 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
             reader.classList.add('hidden');
             grid.classList.remove('hidden');
+            updatePendingArticlesUI();
 
             const query = (document.getElementById('articleSearchInput')?.value || '').trim().toLowerCase();
             const filtered = articlesData.filter(art => {
+                const status = art.status || 'approved';
+                const matchStatus = (isAdminUnlocked && viewingPendingArticles)
+                    ? status === 'pending'
+                    : status === 'approved';
                 const matchCat = selectedArticleCategory === 'Semua' || art.category === selectedArticleCategory;
                 const matchQuery = !query || 
                     art.title.toLowerCase().includes(query) || 
                     art.summary.toLowerCase().includes(query) ||
                     art.category.toLowerCase().includes(query) ||
+                    (art.author && art.author.toLowerCase().includes(query)) ||
                     (art.source && art.source.toLowerCase().includes(query));
-                return matchCat && matchQuery;
+                return matchStatus && matchCat && matchQuery;
             });
 
             if (filtered.length === 0) {
+                const emptyTitle = (isAdminUnlocked && viewingPendingArticles)
+                    ? 'Tidak ada artikel yang menunggu approval'
+                    : 'Artikel tidak ditemukan';
+                const emptySub = (isAdminUnlocked && viewingPendingArticles)
+                    ? 'Semua kiriman kontributor sudah ditinjau atau belum ada kiriman baru.'
+                    : 'Coba kata kunci lain atau pilih kategori Semua.';
                 grid.innerHTML = `
                     <div class="col-span-full bg-paper rounded-2xl cartoon-box p-8 text-center">
-                        <p class="text-base font-bold text-slate-800 mb-1">Artikel tidak ditemukan</p>
-                        <p class="text-xs text-slate-600">Coba kata kunci lain atau pilih kategori Semua.</p>
+                        <p class="text-base font-bold text-slate-800 mb-1">${emptyTitle}</p>
+                        <p class="text-xs text-slate-600">${emptySub}</p>
                     </div>
                 `;
                 return;
             }
 
             grid.innerHTML = filtered.map((art, idx) => {
-                const spineColor = BOOK_SPINE_COLORS[idx % BOOK_SPINE_COLORS.length];
+                const spineColor = art.status === 'pending'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                    : BOOK_SPINE_COLORS[idx % BOOK_SPINE_COLORS.length];
                 const sourceText = art.source || 'Referensi Digital Marketing';
+                const isPending = art.status === 'pending';
                 return `
-                    <article onclick="openArticleReader('${art.id}')" class="cartoon-card rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer group">
+                    <article onclick="openArticleReader('${art.id}')" class="cartoon-card rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer group ${isPending ? 'border-amber-300 ring-2 ring-amber-400/20' : ''}">
                         <div>
                             <div class="h-1.5 ${spineColor}"></div>
                             <div class="p-5">
-                                <div class="flex items-center justify-between gap-2 mb-3">
-                                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700">${escapeHTML(art.category)}</span>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700">${escapeHTML(art.category)}</span>
+                                        ${isPending ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800"><i class="fa-solid fa-clock mr-1"></i>Perlu Approval</span>' : ''}
+                                    </div>
                                     <span class="text-[11px] font-medium text-slate-400"><i class="fa-regular fa-clock mr-1"></i>${escapeHTML(art.readTime || '5 menit baca')}</span>
                                 </div>
                                 <h3 class="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition leading-snug mb-2">
@@ -2209,17 +2318,38 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                                 <p class="text-xs sm:text-sm text-slate-500 leading-relaxed line-clamp-3">
                                     ${escapeHTML(art.summary)}
                                 </p>
-                                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-slate-500">
-                                    <i class="fa-solid fa-book-bookmark text-indigo-500 shrink-0"></i>
-                                    <span class="truncate">Sumber: <strong class="text-slate-700">${escapeHTML(sourceText)}</strong></span>
+                                <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
+                                    <div class="flex items-center gap-1.5">
+                                        <i class="fa-solid fa-book-bookmark text-indigo-500 shrink-0"></i>
+                                        <span class="truncate">Sumber: <strong class="text-slate-700">${escapeHTML(sourceText)}</strong></span>
+                                    </div>
+                                    ${art.author ? `
+                                    <div class="flex items-center gap-1.5">
+                                        <i class="fa-solid fa-user-pen text-sky-500 shrink-0"></i>
+                                        <span class="truncate">Penulis: <strong class="text-slate-700">${escapeHTML(art.author)}</strong></span>
+                                    </div>` : ''}
                                 </div>
                             </div>
                         </div>
-                        <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between">
-                            <span class="text-xs font-semibold text-indigo-600 group-hover:underline flex items-center gap-1.5">
-                                <i class="fa-solid fa-book-open-reader"></i> Baca Selengkapnya
-                            </span>
-                            <i class="fa-solid fa-arrow-right text-xs text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition"></i>
+                        <div class="px-5 py-3 ${isPending ? 'bg-amber-50/80 border-t border-amber-200/70' : 'bg-slate-50/70 border-t border-slate-100'} flex items-center justify-between gap-2">
+                            ${isPending && isAdminUnlocked ? `
+                                <div class="flex items-center gap-2 w-full" onclick="event.stopPropagation()">
+                                    <button type="button" onclick="approveArticle('${art.id}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-check"></i> Setujui
+                                    </button>
+                                    <button type="button" onclick="openArticleReader('${art.id}')" class="py-1.5 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">
+                                        Tinjau
+                                    </button>
+                                    <button type="button" onclick="deleteArticle('${art.id}')" class="py-1.5 px-2.5 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition" title="Tolak & Hapus">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            ` : `
+                                <span class="text-xs font-semibold text-indigo-600 group-hover:underline flex items-center gap-1.5">
+                                    <i class="fa-solid fa-book-open-reader"></i> Baca Selengkapnya
+                                </span>
+                                <i class="fa-solid fa-arrow-right text-xs text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition"></i>
+                            `}
                         </div>
                     </article>
                 `;
@@ -2241,9 +2371,40 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             document.getElementById('readerSummary').textContent = art.summary;
             document.getElementById('readerBody').innerHTML = art.content;
 
+            const pendingBadge = document.getElementById('readerPendingBadge');
+            if (pendingBadge) {
+                if (art.status === 'pending') pendingBadge.classList.remove('hidden');
+                else pendingBadge.classList.add('hidden');
+            }
+
+            const authorWrap = document.getElementById('readerAuthorWrap');
+            const authorText = document.getElementById('readerAuthorText');
+            if (authorWrap && authorText) {
+                if (art.author) {
+                    authorText.textContent = art.author;
+                    authorWrap.classList.remove('hidden');
+                } else {
+                    authorWrap.classList.add('hidden');
+                }
+            }
+
             const adminActions = document.getElementById('readerAdminActions');
-            if (isAdminUnlocked) adminActions.classList.remove('hidden');
-            else adminActions.classList.add('hidden');
+            const approveBtn = document.getElementById('btnApproveCurrentArticle');
+            if (isAdminUnlocked) {
+                adminActions.classList.remove('hidden');
+                if (approveBtn) {
+                    if (art.status === 'pending') {
+                        approveBtn.classList.remove('hidden');
+                        approveBtn.classList.add('flex');
+                        approveBtn.onclick = () => approveArticle(art.id);
+                    } else {
+                        approveBtn.classList.add('hidden');
+                        approveBtn.classList.remove('flex');
+                    }
+                }
+            } else {
+                adminActions.classList.add('hidden');
+            }
 
             document.getElementById('btnEditCurrentArticle').onclick = () => requireAdmin(() => openArticleEditorModal(art.id));
             document.getElementById('btnDeleteCurrentArticle').onclick = () => requireAdmin(() => deleteArticle(art.id));
@@ -2257,15 +2418,26 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
         }
 
         function openArticleEditorModal(id = null) {
+            if (id && !isAdminUnlocked) {
+                requireAdmin(() => openArticleEditorModal(id));
+                return;
+            }
             const modal = document.getElementById('articleModal');
             const titleEl = document.getElementById('articleModalTitle');
+            const noticeBanner = document.getElementById('contributorNoticeBanner');
+            const submitBtn = document.getElementById('btnSubmitArticleForm');
+
             switchArticleEditorPane('write');
             if (id) {
                 const art = articlesData.find(a => a.id === id);
                 if (!art) return;
                 titleEl.innerHTML = '<i class="fa-solid fa-pen text-indigo-600"></i> <span>Edit Artikel</span>';
+                if (noticeBanner) noticeBanner.classList.add('hidden');
+                if (submitBtn) submitBtn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Perubahan</span>';
+
                 document.getElementById('articleId').value = art.id;
                 document.getElementById('inputArticleTitle').value = art.title;
+                document.getElementById('inputArticleAuthor').value = art.author || 'Tim Redaksi';
                 document.getElementById('inputArticleCategory').value = art.category;
                 document.getElementById('inputArticleSource').value = art.source || '';
                 document.getElementById('inputArticleReadTime').value = art.readTime || '5 menit baca';
@@ -2289,7 +2461,17 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                     .trim();
                 document.getElementById('inputArticleContent').value = plainText;
             } else {
-                titleEl.innerHTML = '<i class="fa-solid fa-newspaper text-indigo-600"></i> <span>Tulis Artikel Baru</span>';
+                if (isAdminUnlocked) {
+                    titleEl.innerHTML = '<i class="fa-solid fa-newspaper text-indigo-600"></i> <span>Tulis Artikel Baru</span>';
+                    if (noticeBanner) noticeBanner.classList.add('hidden');
+                    if (submitBtn) submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>Terbitkan Artikel</span>';
+                    document.getElementById('inputArticleAuthor').value = 'missionR (Admin)';
+                } else {
+                    titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-600"></i> <span>Kontribusi Artikel Baru</span>';
+                    if (noticeBanner) noticeBanner.classList.remove('hidden');
+                    if (submitBtn) submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>Kirim untuk Approval Admin</span>';
+                    document.getElementById('inputArticleAuthor').value = '';
+                }
                 document.getElementById('articleId').value = '';
                 document.getElementById('inputArticleTitle').value = '';
                 document.getElementById('inputArticleCategory').value = 'Spreadsheet & Data';
@@ -2458,7 +2640,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 } else if (trimmed.startsWith('> ')) {
                     closeLists();
                     html += `<blockquote>${formatInlineMarkdown(trimmed.replace(/^>\s+/, ''))}</blockquote>`;
-                } else if (/^[-*•]\s+/.test(trimmed)) {
+                } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
                     if (inOrderedList) { html += '</ol>'; inOrderedList = false; }
                     if (!inList) { html += '<ul>'; inList = true; }
                     html += `<li>${formatInlineMarkdown(trimmed.replace(/^[-*•]\s+/, ''))}</li>`;
@@ -2471,19 +2653,19 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                     html += `<p>${formatInlineMarkdown(trimmed)}</p>`;
                 }
             }
-
+            closeLists();
+            flushTable();
             if (inCodeBlock && codeBuffer.length > 0) {
                 html += `<pre>${escapeHTML(codeBuffer.join('\n'))}</pre>`;
             }
-            closeLists();
-            flushTable();
             return html;
         }
 
-        function saveArticle(e) {
+        async function saveArticle(e) {
             e.preventDefault();
             const id = document.getElementById('articleId').value.trim();
             const title = document.getElementById('inputArticleTitle').value.trim();
+            const author = document.getElementById('inputArticleAuthor').value.trim() || (isAdminUnlocked ? 'missionR (Admin)' : 'Kontributor');
             const category = document.getElementById('inputArticleCategory').value;
             const source = document.getElementById('inputArticleSource').value.trim() || 'Referensi Digital Marketing';
             const readTime = document.getElementById('inputArticleReadTime').value.trim() || '5 menit baca';
@@ -2492,44 +2674,73 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             const formattedHTML = formatPlainTextToArticleHTML(rawContent);
 
             if (id) {
+                if (!isAdminUnlocked) return;
                 const idx = articlesData.findIndex(a => a.id === id);
                 if (idx !== -1) {
-                    articlesData[idx] = { ...articlesData[idx], title, category, source, readTime, summary, content: formattedHTML };
+                    const updatedArt = { ...articlesData[idx], title, author, category, source, readTime, summary, content: formattedHTML };
+                    articlesData[idx] = updatedArt;
                     saveArticlesToLocal();
                     closeArticleEditorModal();
                     openArticleReader(id);
                     showToast('Artikel berhasil diperbarui!', 'success');
+                    await postActionToGoogleSheets({ action: 'update_article', article: updatedArt });
                 }
             } else {
+                const status = isAdminUnlocked ? 'approved' : 'pending';
                 const newArt = {
                     id: 'art-' + Date.now(),
                     title,
+                    author,
                     category,
                     source,
                     readTime,
                     summary,
-                    content: formattedHTML
+                    content: formattedHTML,
+                    status
                 };
                 articlesData.unshift(newArt);
                 saveArticlesToLocal();
                 closeArticleEditorModal();
                 renderArticles();
-                showToast('Artikel baru berhasil diterbitkan!', 'success');
+
+                if (isAdminUnlocked) {
+                    showToast('Artikel baru berhasil diterbitkan!', 'success');
+                } else {
+                    showToast('Artikel terkirim! Menunggu persetujuan (approval) Admin sebelum tampil di kamus.', 'info');
+                }
+                await postActionToGoogleSheets({ action: 'create_article', article: newArt });
             }
+        }
+
+        async function approveArticle(id) {
+            if (!isAdminUnlocked) return;
+            const idx = articlesData.findIndex(a => a.id === id);
+            if (idx === -1) return;
+            articlesData[idx].status = 'approved';
+            const approvedArt = articlesData[idx];
+            saveArticlesToLocal();
+            closeArticleReader();
+            renderArticles();
+            showToast(`Artikel "${approvedArt.title}" telah disetujui & diterbitkan!`, 'success');
+            await postActionToGoogleSheets({ action: 'update_article', article: approvedArt });
         }
 
         function deleteArticle(id) {
             const art = articlesData.find(a => a.id === id);
             if (!art) return;
+            const isPending = art.status === 'pending';
             openConfirmModal(
-                'Hapus Artikel?',
-                `Hapus artikel "${art.title}" dari perpustakaan?`,
-                () => {
+                isPending ? 'Tolak & Hapus Artikel?' : 'Hapus Artikel?',
+                isPending
+                    ? `Tolak dan hapus kiriman artikel "${art.title}" dari ${art.author || 'kontributor'}?`
+                    : `Hapus artikel "${art.title}" dari perpustakaan?`,
+                async () => {
                     articlesData = articlesData.filter(a => a.id !== id);
                     saveArticlesToLocal();
                     closeArticleReader();
                     renderArticles();
-                    showToast('Artikel berhasil dihapus.', 'info');
+                    showToast(isPending ? 'Kiriman artikel ditolak dan dihapus.' : 'Artikel berhasil dihapus.', 'info');
+                    await postActionToGoogleSheets({ action: 'delete_article', id: id });
                 }
             );
         }
