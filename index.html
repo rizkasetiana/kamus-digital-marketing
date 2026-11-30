@@ -84,13 +84,6 @@
         .animate-float-book {
             animation: floatBook 4s ease-in-out infinite;
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -99,7 +92,7 @@
             animation: fadeIn 0.22s ease-out forwards;
         }
         .library-header-bg {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
         }
@@ -225,11 +218,11 @@
         </div>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 relative z-10">
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/20 flex items-center justify-center animate-float-book shrink-0">
-                            <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/20 flex items-center justify-center animate-float-book shrink-0">
+                            <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <rect x="5" y="6" width="22" height="20" rx="4" stroke="white" stroke-width="2.2"/>
                                 <path d="M16 6V26" stroke="white" stroke-width="2"/>
                                 <path d="M9 12H13M9 16H13M9 20H12" stroke="#C7D2FE" stroke-width="2" stroke-linecap="round"/>
@@ -238,27 +231,27 @@
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">Perpustakaan Digital Marketing</h1>
+                                <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">Perpustakaan Digital Marketing</h1>
                                 <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100">PRO</span>
                             </div>
-                            <p class="text-xs font-medium text-slate-500 mt-0.5">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar</p>
+                            <p class="text-[11px] sm:text-xs font-medium text-slate-500 mt-0.5">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar</p>
                         </div>
                     </div>
 
-                    <button onclick="requireAdmin(() => openTermModal())" class="md:hidden bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-sm font-semibold shadow-xs flex items-center gap-1.5">
+                    <button onclick="requireAdmin(() => openTermModal())" class="md:hidden bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-plus"></i> Tambah
                     </button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <div class="flex flex-wrap items-center gap-2">
                     <div class="bg-slate-100/90 p-1 rounded-xl flex items-center border border-slate-200/80 w-full sm:w-auto">
-                        <button id="tabBtnDictionary" onclick="switchTab('dictionary')" class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-600 border border-slate-200/80 shadow-xs flex items-center justify-center gap-1.5">
+                        <button id="tabBtnDictionary" onclick="switchTab('dictionary')" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-600 border border-slate-200/80 shadow-xs flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-book-open text-indigo-600"></i> Rak Buku (<span id="termCountBadge">0</span>)
                         </button>
-                        <button id="tabBtnArticles" onclick="switchTab('articles')" class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5">
+                        <button id="tabBtnArticles" onclick="switchTab('articles')" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-newspaper text-sky-600"></i> Artikel (<span id="articleCountBadge">0</span>)
                         </button>
-                        <button id="tabBtnCalculator" onclick="switchTab('calculator')" class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5">
+                        <button id="tabBtnCalculator" onclick="switchTab('calculator')" class="flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-calculator text-violet-600"></i> Kalkulator
                         </button>
                     </div>
@@ -268,17 +261,17 @@
                         <span>Install App</span>
                     </button>
 
-                    <button onclick="requireAdmin(() => openCloudSettingsModal())" id="cloudStatusBtn" class="bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-2" title="Pengaturan Koneksi Google Sheets (Terkunci PIN Admin)">
+                    <button onclick="requireAdmin(() => openCloudSettingsModal())" id="cloudStatusBtn" class="bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5" title="Pengaturan Koneksi Google Sheets (Terkunci PIN Admin)">
                         <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                         <span id="cloudStatusText">Lokal</span>
                     </button>
 
                     <button onclick="toggleAdminMode()" id="adminToggleBtn" class="bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold cartoon-btn flex items-center gap-1.5" title="Buka/Kunci Mode Admin untuk Edit">
                         <i id="adminLockIcon" class="fa-solid fa-lock text-slate-500"></i>
-                        <span id="adminLockText" class="hidden sm:inline">Mode Baca</span>
+                        <span id="adminLockText">Mode Baca</span>
                     </button>
 
-                    <button onclick="requireAdmin(() => openTermModal())" class="hidden md:flex bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-xs shadow-indigo-500/20 transition items-center gap-2">
+                    <button onclick="requireAdmin(() => openTermModal())" class="hidden md:flex bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-xs shadow-indigo-500/20 transition items-center gap-1.5">
                         <i class="fa-solid fa-plus"></i> Tulis Istilah
                     </button>
 
@@ -288,7 +281,7 @@
                             <span>Data</span>
                             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
                         </button>
-                        <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 text-slate-800 z-50 animate-fade-in">
+                        <div id="dataMenuDropdown" class="hidden absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl py-2 text-slate-800 z-50 animate-fade-in">
                             <div class="px-4 py-1.5 border-b border-slate-100">
                                 <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">Database & Keamanan</p>
                             </div>
@@ -359,18 +352,18 @@
                     </button>
                 </div>
 
-                <div class="space-y-1.5">
+                <div class="space-y-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <i class="fa-solid fa-layer-group text-indigo-500"></i> Bab / Modul Belajar:
                     </span>
-                    <div id="modulePillsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="modulePillsContainer" class="flex flex-wrap items-center gap-2"></div>
                 </div>
 
-                <div class="space-y-1.5">
+                <div class="space-y-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <i class="fa-solid fa-tags text-sky-500"></i> Rak Kategori Topik:
                     </span>
-                    <div id="categoryPillsContainer" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="categoryPillsContainer" class="flex flex-wrap items-center gap-2"></div>
                 </div>
             </div>
 
@@ -389,7 +382,7 @@
                 </div>
             </div>
 
-            <div id="initialWelcomeState" class="bg-white rounded-2xl cartoon-box p-8 sm:p-12 text-center max-w-2xl mx-auto my-6 animate-fade-in">
+            <div id="initialWelcomeState" class="bg-white rounded-2xl cartoon-box p-7 sm:p-12 text-center max-w-2xl mx-auto my-6 animate-fade-in">
                 <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-2xl animate-float-book">
                     <i class="fa-solid fa-magnifying-glass-chart"></i>
                 </div>
@@ -412,13 +405,13 @@
 
             <div id="termsGrid" class="hidden grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-            <div id="emptyState" class="hidden bg-white rounded-2xl cartoon-box p-10 text-center max-w-lg mx-auto my-8">
+            <div id="emptyState" class="hidden bg-white rounded-2xl cartoon-box p-8 sm:p-10 text-center max-w-lg mx-auto my-8">
                 <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl">
                     <i class="fa-solid fa-folder-open"></i>
                 </div>
                 <h3 class="text-xl font-bold text-slate-900 mb-1">Istilah Tidak Ditemukan</h3>
                 <p class="text-sm text-slate-500 mb-6">Istilah yang Anda cari belum tercatat di database ini. Tambahkan sebagai catatan baru sekarang.</p>
-                <div class="flex items-center justify-center gap-3">
+                <div class="flex flex-wrap items-center justify-center gap-3">
                     <button onclick="resetFilters()" class="px-4 py-2.5 rounded-xl bg-white text-slate-700 text-sm font-semibold cartoon-btn">
                         Reset Pencarian
                     </button>
@@ -438,23 +431,23 @@
                             <i class="fa-solid fa-newspaper"></i>
                         </div>
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Artikel & Panduan Digital Marketing</h2>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Artikel & Panduan Digital Marketing</h2>
                             <p class="text-xs sm:text-sm text-slate-500">Kumpulan panduan praktis lengkap dengan sumber referensi resmi seputar SEO, Paid Ads, Analytics, Funnel, hingga Data.</p>
                         </div>
                     </div>
-                    <button onclick="requireAdmin(() => openArticleEditorModal())" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs self-start sm:self-auto flex items-center gap-2">
+                    <button onclick="requireAdmin(() => openArticleEditorModal())" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs self-start sm:self-auto flex items-center gap-2 shrink-0">
                         <i class="fa-solid fa-pen-to-square"></i> Tulis Artikel Baru
                     </button>
                 </div>
 
-                <div class="mt-4 flex flex-col md:flex-row gap-3">
-                    <div class="relative flex-1">
+                <div class="mt-4 flex flex-col gap-3">
+                    <div class="relative w-full">
                         <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
                         <input type="text" id="articleSearchInput" oninput="renderArticles()" 
                             placeholder="Cari judul, topik, atau sumber artikel (misal: SEO, Meta Ads, TikTok, GA4, Google, HubSpot)..." 
                             class="w-full pl-11 pr-4 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition">
                     </div>
-                    <div id="articleCategoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="articleCategoryPills" class="flex flex-wrap items-center gap-2"></div>
                 </div>
             </div>
 
@@ -479,9 +472,9 @@
                         <span id="readerCategoryBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700">Kategori</span>
                         <span id="readerReadTime" class="text-xs font-medium text-slate-500"><i class="fa-regular fa-clock mr-1"></i> 5 menit baca</span>
                     </div>
-                    <h1 id="readerTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug mb-3">Judul Artikel</h1>
+                    <h1 id="readerTitle" class="text-xl sm:text-3xl font-bold text-slate-900 leading-snug mb-3">Judul Artikel</h1>
                     <div id="readerSourceBox" class="mb-4 flex items-center gap-2 text-xs font-semibold text-indigo-700 bg-indigo-50/70 border border-indigo-100 px-3.5 py-2 rounded-xl">
-                        <i class="fa-solid fa-book-bookmark text-indigo-600"></i>
+                        <i class="fa-solid fa-book-bookmark text-indigo-600 shrink-0"></i>
                         <span>Sumber Referensi: <span id="readerSourceText" class="font-bold">-</span></span>
                     </div>
                     <p id="readerSummary" class="text-sm sm:text-base text-slate-600 font-medium bg-slate-50 border border-slate-200/80 rounded-xl p-4 mb-6">Ringkasan artikel...</p>
@@ -499,11 +492,11 @@
                             <i class="fa-solid fa-calculator"></i>
                         </div>
                         <div>
-                            <h2 class="text-xl font-bold text-slate-900">Kalkulator Simulasi Metrik Digital Marketing</h2>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Kalkulator Simulasi Metrik Digital Marketing</h2>
                             <p class="text-xs sm:text-sm text-slate-500">Pilih menu rumus di bawah atau isi angka kampanye untuk menghitung semua metrik secara instan.</p>
                         </div>
                     </div>
-                    <button onclick="fillSampleCalculator()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold cartoon-btn self-start sm:self-auto flex items-center gap-1.5">
+                    <button onclick="fillSampleCalculator()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold cartoon-btn self-start sm:self-auto flex items-center gap-1.5 shrink-0">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> Isi Contoh Angka
                     </button>
                 </div>
@@ -517,18 +510,18 @@
                             Menampilkan Semua Rumus
                         </span>
                     </div>
-                    <div id="calcMenuPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                        <button type="button" data-calc-menu="all" onclick="selectCalcFormulaMenu('all')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-indigo-600 text-white shadow-xs">Semua Rumus</button>
-                        <button type="button" data-calc-menu="roas" onclick="selectCalcFormulaMenu('roas')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">ROAS</button>
-                        <button type="button" data-calc-menu="ctr" onclick="selectCalcFormulaMenu('ctr')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CTR</button>
-                        <button type="button" data-calc-menu="cpc" onclick="selectCalcFormulaMenu('cpc')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPC</button>
-                        <button type="button" data-calc-menu="cpm" onclick="selectCalcFormulaMenu('cpm')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPM</button>
-                        <button type="button" data-calc-menu="cvr" onclick="selectCalcFormulaMenu('cvr')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CVR</button>
-                        <button type="button" data-calc-menu="cpa" onclick="selectCalcFormulaMenu('cpa')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPA / CAC</button>
-                        <button type="button" data-calc-menu="aov" onclick="selectCalcFormulaMenu('aov')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">AOV</button>
-                        <button type="button" data-calc-menu="cir" onclick="selectCalcFormulaMenu('cir')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CIR</button>
-                        <button type="button" data-calc-menu="bounce" onclick="selectCalcFormulaMenu('bounce')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">Bounce Rate</button>
-                        <button type="button" data-calc-menu="ltvcac" onclick="selectCalcFormulaMenu('ltvcac')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CLTV / CAC</button>
+                    <div id="calcMenuPills" class="flex flex-wrap items-center gap-2">
+                        <button type="button" data-calc-menu="all" onclick="selectCalcFormulaMenu('all')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-xs">Semua Rumus</button>
+                        <button type="button" data-calc-menu="roas" onclick="selectCalcFormulaMenu('roas')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">ROAS</button>
+                        <button type="button" data-calc-menu="ctr" onclick="selectCalcFormulaMenu('ctr')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CTR</button>
+                        <button type="button" data-calc-menu="cpc" onclick="selectCalcFormulaMenu('cpc')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPC</button>
+                        <button type="button" data-calc-menu="cpm" onclick="selectCalcFormulaMenu('cpm')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPM</button>
+                        <button type="button" data-calc-menu="cvr" onclick="selectCalcFormulaMenu('cvr')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CVR</button>
+                        <button type="button" data-calc-menu="cpa" onclick="selectCalcFormulaMenu('cpa')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CPA / CAC</button>
+                        <button type="button" data-calc-menu="aov" onclick="selectCalcFormulaMenu('aov')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">AOV</button>
+                        <button type="button" data-calc-menu="cir" onclick="selectCalcFormulaMenu('cir')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CIR</button>
+                        <button type="button" data-calc-menu="bounce" onclick="selectCalcFormulaMenu('bounce')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">Bounce Rate</button>
+                        <button type="button" data-calc-menu="ltvcac" onclick="selectCalcFormulaMenu('ltvcac')" class="calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200">CLTV / CAC</button>
                     </div>
                 </div>
 
@@ -625,7 +618,7 @@
 
     <!-- ==================== FOOTER ==================== -->
     <footer class="bg-white border-t border-slate-200/80 py-5 mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
             <p class="font-medium">Perpustakaan Digital Marketing — Kamus Istilah, Rumus, Artikel & Kalkulator</p>
             <p class="font-semibold text-slate-700">copyright by <span class="text-indigo-600 font-bold">missionR</span></p>
         </div>
@@ -676,12 +669,13 @@
                     <textarea id="inputArticleSummary" required rows="2" placeholder="Ringkasan 1-2 kalimat yang tampil di kartu artikel..." class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15"></textarea>
                 </div>
 
+                <!-- EDITOR & LIVE PREVIEW ARTIKEL -->
                 <div class="space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Isi Artikel Lengkap *</label>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Isi Artikel *</label>
                         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
                             <button type="button" id="btnModeWrite" onclick="switchArticleEditorPane('write')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-2xs">
-                                <i class="fa-solid fa-pen mr-1"></i> Tulis / Tempel
+                                <i class="fa-solid fa-pen mr-1"></i> Tulis
                             </button>
                             <button type="button" id="btnModePreview" onclick="switchArticleEditorPane('preview')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-white/60">
                                 <i class="fa-solid fa-eye mr-1"></i> Pratinjau Hasil
@@ -734,6 +728,7 @@
         </div>
     </div>
 
+    <!-- MODAL: PENGATURAN GOOGLE SHEETS & PIN -->
     <div id="cloudSettingsModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden animate-fade-in my-auto">
             <div class="bg-slate-50 text-slate-900 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
@@ -806,6 +801,7 @@
         </div>
     </div>
 
+    <!-- MODAL: VERIFIKASI PIN ADMIN -->
     <div id="pinModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 animate-fade-in">
             <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-xl mb-4 mx-auto">
@@ -832,6 +828,7 @@
         </div>
     </div>
 
+    <!-- MODAL: TAMBAH / EDIT ISTILAH KAMUS -->
     <div id="termModal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden animate-fade-in my-auto">
             <div class="bg-slate-50 text-slate-900 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
@@ -844,17 +841,17 @@
                 </button>
             </div>
 
-            <form onsubmit="saveTerm(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+            <form id="termForm" onsubmit="saveTerm(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                 <input type="hidden" id="termId">
                 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Istilah / Singkatan *</label>
-                        <input type="text" id="inputTerm" required placeholder="Contoh: CTR atau ROAS" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                        <input type="text" id="inputTerm" required placeholder="Contoh: ROAS, CTR, SEO" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Kepanjangan / Nama Lengkap</label>
-                        <input type="text" id="inputFullName" placeholder="Contoh: Click-Through Rate" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Kepanjangan (Opsional)</label>
+                        <input type="text" id="inputFullName" placeholder="Contoh: Return on Ad Spend" class="w-full px-3.5 py-2.5 bg-slate-50/70 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/15">
                     </div>
                 </div>
 
@@ -912,6 +909,7 @@
         </div>
     </div>
 
+    <!-- MODAL: KONFIRMASI -->
     <div id="confirmModal" onclick="if(event.target === this) closeConfirmModal()" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 animate-fade-in relative z-[61]">
             <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center text-xl mb-4 mx-auto">
@@ -1326,7 +1324,7 @@
                 source: 'Google Analytics 4 (GA4) Help Center & Campaign URL Builder Docs',
                 readTime: '4 menit baca',
                 summary: 'Pastikan setiap klik iklan dan tautan bio media sosial tercatat rapi di Google Analytics 4 tanpa tercampur sebagai Direct Traffic.',
-                content: `<h4>1. Mengapa Parameter UTM Sangat Penting?</h4>
+                content: `<h4>1. Mengapa Parameter UTM Penting?</h4>
 <p>Tanpa parameter <strong>UTM (Urchin Tracking Module)</strong>, banyak klik dari aplikasi media sosial, WhatsApp, atau newsletter akan terbaca sebagai <em>Direct / Unassigned</em> di Google Analytics 4 sehingga Anda tidak tahu kampanye mana yang paling menghasilkan penjualan.</p>
 
 <h4>2. 3 Parameter UTM Utama yang Wajib Diisi</h4>
@@ -2150,7 +2148,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                     : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
                 return `
                     <button type="button" onclick="selectArticleCategory('${cat.replace(/'/g, "\\'")}')" 
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${activeStyle}">
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${activeStyle}">
                         ${cat}
                     </button>
                 `;
@@ -2552,7 +2550,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
                 return `
                     <button type="button" onclick="selectModule('${mod.replace(/'/g, "\\'")}')" 
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${activeStyle}">
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${activeStyle}">
                         <span>${mod}</span>
                         <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
                     </button>
@@ -2575,7 +2573,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
                 return `
                     <button type="button" onclick="selectCategory('${cat.replace(/'/g, "\\'")}')" 
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${activeStyle}">
+                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${activeStyle}">
                         <span>${cat}</span>
                         <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
                     </button>
@@ -2912,8 +2910,8 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             const btnArt = document.getElementById('tabBtnArticles');
             const btnCalc = document.getElementById('tabBtnCalculator');
 
-            const activeCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-600 border border-slate-200/80 shadow-xs flex items-center justify-center gap-1.5';
-            const inactiveCls = 'flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5';
+            const activeCls = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-600 border border-slate-200/80 shadow-xs flex items-center justify-center gap-1.5';
+            const inactiveCls = 'flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900 hover:bg-white/60 flex items-center justify-center gap-1.5';
 
             dictView.classList.add('hidden');
             artView.classList.add('hidden');
@@ -2944,8 +2942,8 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             document.querySelectorAll('.calc-menu-btn').forEach(btn => {
                 const isSelected = btn.getAttribute('data-calc-menu') === menuKey;
                 btn.className = isSelected
-                    ? 'calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-indigo-600 text-white shadow-xs'
-                    : 'calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
+                    ? 'calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-xs'
+                    : 'calc-menu-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
             });
 
             const hintEl = document.getElementById('activeCalcFormulaHint');
