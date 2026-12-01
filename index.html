@@ -446,7 +446,7 @@
                             <i class="fa-solid fa-newspaper"></i>
                             <span>Kirim Artikel Saja</span>
                         </button>
-                        <button type="button" id="btnCancelPushAll" onclick="cancelPushAll()" class="hidden px-3.5 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold items-center gap-1.5">
+                        <button type="button" id="btnCancelPushAll" onclick="cancelPushAll()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold items-center gap-1.5 cursor-pointer relative z-10">
                             <i class="fa-solid fa-stop"></i>
                             <span>Batalkan</span>
                         </button>
@@ -1049,6 +1049,72 @@
                 status: 'approved',
                 summary: 'Biaya mempertahankan pelanggan lama jauh lebih murah dibanding mencari pelanggan baru. Bangun alur pesan otomatis pasca-pembelian.',
                 content: '<h4>1. Tiga Alur Otomatisasi Dasar</h4><ul><li><strong>Post-Purchase Education (H+1):</strong> Panduan cara pemakaian produk agar pelanggan mendapatkan hasil maksimal.</li><li><strong>Review &amp; Referral Request (H+7):</strong> Minta ulasan produk disertai kode voucher untuk pembelian berikutnya.</li><li><strong>Replenishment Reminder (H+25/30):</strong> Pengingat isi ulang untuk produk habis pakai.</li></ul>'
+            },
+            {
+                id: 'art-23',
+                title: 'Panduan TikTok Ads & Spark Ads: Merancang Video Hook 3 Detik Pertama',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'Performance & Paid Ads',
+                source: 'TikTok Creative Center Playbook',
+                readTime: '6 menit baca',
+                status: 'approved',
+                summary: 'Di TikTok, iklan yang terasa seperti video organik selalu menang. Pelajari struktur hook visual, pacing, dan pemanfaatan Spark Ads.',
+                content: '<h4>1. Tiga Jenis Hook 3 Detik Pertama</h4><ul><li><strong>Pattern Interrupt Visual:</strong> Gerakan cepat atau hasil akhir produk langsung ditampilkan di detik ke-1.</li><li><strong>Problem Callout:</strong> Pertanyaan langsung yang relevan dengan masalah audiens.</li><li><strong>Social Proof / POV:</strong> Sudut pandang pengalaman nyata pengguna (UGC Style).</li></ul><h4>2. Keunggulan Spark Ads</h4><p>Gunakan <strong>Spark Ads</strong> untuk mempromosikan unggahan organik terbaik dari akun kreator atau akun brand sehingga seluruh <em>like</em>, komentar, dan <em>share</em> tetap menempel pada postingan asli.</p>'
+            },
+            {
+                id: 'art-24',
+                title: 'Memahami MER (Marketing Efficiency Ratio) vs ROAS Per Platform',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'Strategi & Funnel',
+                source: 'Modern E-Commerce Growth Analytics',
+                readTime: '5 menit baca',
+                status: 'approved',
+                summary: 'Saat menjalankan iklan di Meta, Google, dan TikTok bersamaan, MER menjadi kompas utama untuk mengukur kesehatan total bisnis.',
+                content: '<h4>1. Rumus Marketing Efficiency Ratio (MER)</h4><p><code>MER = Total Seluruh Omzet Bisnis ÷ Total Seluruh Biaya Iklan (Semua Channel)</code></p><h4>2. Mengapa MER Penting?</h4><p>Atribusi antar platform sering tumpang tindih (satu pembeli bisa mengklik iklan Meta lalu mencari brand di Google). Dengan memantau <strong>MER</strong> setiap minggu, Anda tahu pasti apakah kenaikan anggaran iklan benar-benar menaikkan total penjualan bersih toko.</p>'
+            },
+            {
+                id: 'art-25',
+                title: 'Meta Pixel & Conversions API (CAPI): Mengatasi Kehilangan Data Tracking iOS',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'Analytics & Tracking',
+                source: 'Meta Business Help Center',
+                readTime: '6 menit baca',
+                status: 'approved',
+                summary: 'Menggabungkan pelacakan sisi browser (Pixel) dan sisi server (CAPI) meningkatkan akurasi data konversi dan menurunkan CPA iklan.',
+                content: '<h4>1. Perbedaan Pixel vs CAPI</h4><ul><li><strong>Meta Pixel (Browser-Side):</strong> Mengirim data event melalui browser pengguna, namun rentan terblokir oleh <em>ad-blocker</em> dan pembatasan privasi ITP/iOS.</li><li><strong>Conversions API / CAPI (Server-Side):</strong> Mengirim data konversi langsung dari server website ke server Meta secara lebih stabil.</li></ul><h4>2. Event Deduplication</h4><p>Saat mengaktifkan keduanya secara bersamaan, pastikan parameter <code>event_id</code> dikirim identik agar Meta otomatis menggabungkan event duplikat dan menjaga skor <em>Event Match Quality (EMQ)</em> tetap tinggi.</p>'
+            },
+            {
+                id: 'art-26',
+                title: 'Mengoptimalkan Google Search Console (GSC) untuk Meningkatkan Klik Organik',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'SEO & Konten',
+                source: 'Google Search Console Documentation',
+                readTime: '5 menit baca',
+                status: 'approved',
+                summary: 'Temukan kata kunci yang sudah berada di posisi 4–15 Google (Striking Distance Keywords) dan naikkan CTR-nya tanpa menulis artikel dari nol.',
+                content: '<h4>1. Strategi Striking Distance Keywords</h4><p>Buka tab <strong>Performance &gt; Search Results</strong> di Google Search Console, aktifkan metrik <em>Average CTR</em> dan <em>Average Position</em>, lalu filter kata kunci dengan posisi antara <strong>4 sampai 15</strong>.</p><h4>2. Tindakan Optimasi Cepat</h4><ul><li>Perbarui <strong>Title Tag</strong> dan <strong>Meta Description</strong> agar lebih memancing klik dibanding kompetitor di halaman 1.</li><li>Tambahkan subjudul yang menjawab pertanyaan turunan dari kueri tersebut di dalam artikel.</li></ul>'
+            },
+            {
+                id: 'art-27',
+                title: 'Lead Generation Ads: Menyaring Kualitas Leads Agar Tim Sales Tidak Kewalahan',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'Performance & Paid Ads',
+                source: 'B2B & High-Ticket Lead Gen Guide',
+                readTime: '5 menit baca',
+                status: 'approved',
+                summary: 'Biaya per lead (CPL) murah tidak berarti sukses jika prospek sulit dihubungi. Gunakan pertanyaan kualifikasi untuk menyaring pembeli serius.',
+                content: '<h4>1. Higher Intent Form pada Instant Forms</h4><p>Pada Meta Lead Ads, pilih tipe formulir <strong>Higher Intent</strong> (yang menambahkan layar konfirmasi geser sebelum kirim) serta tambahkan 1–2 pertanyaan saringan (misalnya estimasi anggaran atau jadwal kebutuhan).</p><h4>2. Kecepatan Follow-Up (Speed to Lead)</h4><p>Hubungi leads baru melalui WhatsApp dalam waktu <strong>kurang dari 5 menit</strong> setelah formulir terkirim untuk meningkatkan rasio closing hingga 3x lipat.</p>'
+            },
+            {
+                id: 'art-28',
+                title: 'Segmentasi Database Email & WhatsApp (RFM Analysis) untuk Kampanye Promo',
+                author: 'Tim Redaksi Kamus DM',
+                category: 'Spreadsheet & Data',
+                source: 'CRM & Retention Analytics',
+                readTime: '6 menit baca',
+                status: 'approved',
+                summary: 'Kelompokkan pelanggan berdasarkan Recency, Frequency, dan Monetary menggunakan spreadsheet agar pesan promo lebih relevan dan tidak dianggap spam.',
+                content: '<h4>1. Tiga Pilar Penilaian RFM</h4><ul><li><strong>Recency (R):</strong> Kapan terakhir kali pelanggan bertransaksi?</li><li><strong>Frequency (F):</strong> Seberapa sering pelanggan membeli dalam 6–12 bulan terakhir?</li><li><strong>Monetary (M):</strong> Berapa total nilai belanja pelanggan tersebut?</li></ul><h4>2. Aksi Pemasaran Tiap Segmen</h4><p>Berikan akses produk baru lebih awal kepada segmen <strong>Champions (R tinggi, F tinggi, M tinggi)</strong>, dan kirimkan voucher win-back khusus kepada pelanggan lama yang sudah lebih dari 90 hari tidak berbelanja.</p>'
             }
         ];
 
@@ -1920,7 +1986,14 @@
         }
 
         function cancelPushAll() {
+            if (!isPushAllRunning) return;
             isPushAllCancelled = true;
+            const cancelBtn = document.getElementById('btnCancelPushAll');
+            if (cancelBtn) {
+                cancelBtn.disabled = true;
+                cancelBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>`;
+            }
+            showToast('Membatalkan pengiriman...', 'info');
         }
 
         async function pushAllArticlesToGoogleSheets() {
@@ -1931,31 +2004,54 @@
             if (isPushAllRunning) return;
 
             const btn = document.getElementById('btnPushArticlesOnly');
+            const btnAll = document.getElementById('btnPushAll');
             const cancelBtn = document.getElementById('btnCancelPushAll');
             isPushAllCancelled = false;
             isPushAllRunning = true;
             if (btn) btn.disabled = true;
+            if (btnAll) btnAll.disabled = true;
             if (cancelBtn) {
+                cancelBtn.disabled = false;
+                cancelBtn.innerHTML = `<i class="fa-solid fa-stop"></i><span>Batalkan</span>`;
                 cancelBtn.classList.remove('hidden');
                 cancelBtn.classList.add('flex');
             }
             setSyncLoadingState(true);
 
             let sentArticles = 0;
+            let skippedArticles = 0;
             const totalArt = articlesData.length;
 
             try {
+                // Cek artikel yang sudah ada di Google Sheets agar tidak duplikat jika pengiriman dilanjutkan
+                let existingIds = new Set();
+                try {
+                    const checkRes = await fetch(cloudConfig.sheetUrl);
+                    const checkJson = await checkRes.json();
+                    if (checkJson && Array.isArray(checkJson.articles)) {
+                        checkJson.articles.forEach(a => {
+                            if (a && a.id) existingIds.add(String(a.id));
+                        });
+                    }
+                } catch (err) {}
+
                 for (let i = 0; i < totalArt; i++) {
                     if (isPushAllCancelled) break;
+                    const art = articlesData[i];
+                    if (existingIds.has(String(art.id))) {
+                        skippedArticles++;
+                        continue;
+                    }
                     if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Artikel (${i + 1}/${totalArt})...`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: articlesData[i] });
+                    await postActionToGoogleSheets({ action: 'create_article', article: art });
                     sentArticles++;
+                    await new Promise(r => setTimeout(r, 350));
                 }
 
                 if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentArticles} dari ${totalArt} artikel terkirim).`, 'info');
+                    showToast(`Pengiriman dibatalkan (${sentArticles} artikel baru terkirim, ${skippedArticles} sudah ada).`, 'info');
                 } else {
-                    showToast(`Selesai mengirim ${sentArticles} artikel ke tab Articles di Google Sheets!`, 'success');
+                    showToast(`Selesai! ${sentArticles} artikel baru terkirim ke tab Articles (${skippedArticles} sudah tersimpan sebelumnya).`, 'success');
                 }
             } catch (e) {
                 showToast('Terjadi kendala saat mengirim artikel.', 'error');
@@ -1966,7 +2062,97 @@
                     btn.disabled = false;
                     btn.innerHTML = `<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>`;
                 }
+                if (btnAll) {
+                    btnAll.disabled = false;
+                }
                 if (cancelBtn) {
+                    cancelBtn.disabled = false;
+                    cancelBtn.classList.add('hidden');
+                    cancelBtn.classList.remove('flex');
+                }
+                setSyncLoadingState(false);
+            }
+        }
+
+        async function pushAllLocalToGoogleSheets() {
+            if (!cloudConfig.sheetUrl) {
+                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
+                return;
+            }
+            if (isPushAllRunning) return;
+
+            const btn = document.getElementById('btnPushAll');
+            const btnArt = document.getElementById('btnPushArticlesOnly');
+            const cancelBtn = document.getElementById('btnCancelPushAll');
+            isPushAllCancelled = false;
+            isPushAllRunning = true;
+            if (btn) btn.disabled = true;
+            if (btnArt) btnArt.disabled = true;
+            if (cancelBtn) {
+                cancelBtn.disabled = false;
+                cancelBtn.innerHTML = `<i class="fa-solid fa-stop"></i><span>Batalkan</span>`;
+                cancelBtn.classList.remove('hidden');
+                cancelBtn.classList.add('flex');
+            }
+            setSyncLoadingState(true);
+
+            let sentTerms = 0;
+            let sentArticles = 0;
+            const totalTerms = termsData.length;
+            const totalArticles = articlesData.length;
+
+            try {
+                let existingTermIds = new Set();
+                let existingArtIds = new Set();
+                try {
+                    const checkRes = await fetch(cloudConfig.sheetUrl);
+                    const checkJson = await checkRes.json();
+                    if (checkJson) {
+                        if (Array.isArray(checkJson.data)) {
+                            checkJson.data.forEach(t => { if (t && t.id) existingTermIds.add(String(t.id)); });
+                        }
+                        if (Array.isArray(checkJson.articles)) {
+                            checkJson.articles.forEach(a => { if (a && a.id) existingArtIds.add(String(a.id)); });
+                        }
+                    }
+                } catch (err) {}
+
+                for (let i = 0; i < totalTerms; i++) {
+                    if (isPushAllCancelled) break;
+                    if (existingTermIds.has(String(termsData[i].id))) continue;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Istilah (${i + 1}/${totalTerms})...`;
+                    await postActionToGoogleSheets({ action: 'create', item: termsData[i] });
+                    sentTerms++;
+                    await new Promise(r => setTimeout(r, 350));
+                }
+                for (let j = 0; j < totalArticles; j++) {
+                    if (isPushAllCancelled) break;
+                    if (existingArtIds.has(String(articlesData[j].id))) continue;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Artikel (${j + 1}/${totalArticles})...`;
+                    await postActionToGoogleSheets({ action: 'create_article', article: articlesData[j] });
+                    sentArticles++;
+                    await new Promise(r => setTimeout(r, 350));
+                }
+
+                if (isPushAllCancelled) {
+                    showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArticles} artikel baru terkirim).`, 'info');
+                } else {
+                    showToast(`Selesai! ${sentTerms} istilah & ${sentArticles} artikel baru terkirim ke Google Sheets!`, 'success');
+                }
+            } catch (e) {
+                showToast('Terjadi kendala saat mengirim data.', 'error');
+            } finally {
+                isPushAllRunning = false;
+                isPushAllCancelled = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah &amp; Artikel</span>`;
+                }
+                if (btnArt) {
+                    btnArt.disabled = false;
+                }
+                if (cancelBtn) {
+                    cancelBtn.disabled = false;
                     cancelBtn.classList.add('hidden');
                     cancelBtn.classList.remove('flex');
                 }
