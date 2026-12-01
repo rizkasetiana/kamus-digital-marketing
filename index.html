@@ -233,15 +233,15 @@
                 <div class="space-y-2">
                     <label for="categorySelect" class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-600">
                         <i class="fa-solid fa-tag"></i>
-                        <span>RAK KATEGORI TOPIK:</span>
-                    </label>
-                    <div class="relative">
-                        <select id="categorySelect" onchange="handleCategoryChange()" class="w-full appearance-none px-4 py-3 pr-10 rounded-2xl border border-slate-200 bg-white hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer transition">
-                            <option value="ALL">Semua (0)</option>
-                        </select>
-                        <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
-                    </div>
+            <!-- Antrean Approval Istilah (Khusus Mode Admin) -->
+            <div id="pendingTermsBox" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs sm:text-sm font-extrabold text-amber-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-amber-600"></i>
+                        <span>Antrean Istilah Menunggu Persetujuan Admin (<span id="pendingTermCount">0</span>)</span>
+                    </h3>
                 </div>
+                <div id="pendingTermsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
 
             <!-- Kartu Hero Awal (Sebelum Daftar Dibuka) -->
@@ -1378,14 +1378,15 @@
             const select = document.getElementById('categorySelect');
             if (!select) return;
 
+            const approvedTerms = termsData.filter(t => (t.status || 'approved') === 'approved');
             const counts = {};
-            termsData.forEach(item => {
+            approvedTerms.forEach(item => {
                 const cat = item.category || 'Lainnya';
                 counts[cat] = (counts[cat] || 0) + 1;
             });
 
             const categories = Object.keys(counts).sort();
-            let optionsHtml = `<option value="ALL">Semua (${termsData.length})</option>`;
+            let optionsHtml = `<option value="ALL">Semua (${approvedTerms.length})</option>`;
             categories.forEach(cat => {
                 optionsHtml += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${counts[cat]})</option>`;
             });
@@ -1393,52 +1394,58 @@
             select.innerHTML = optionsHtml;
             select.value = selectedCategory;
 
-            document.getElementById('navTermCount').textContent = termsData.length;
-            document.getElementById('heroTotalCount').textContent = `${termsData.length} istilah & rumus`;
+            document.getElementById('navTermCount').textContent = approvedTerms.length;
+            document.getElementById('heroTotalCount').textContent = `${approvedTerms.length} istilah & rumus`;
+        }
+
+        function handleCategorySelectChange() {
+            const select = document.getElementById('categorySelect');
+            selectedCategory = select ? select.value : 'ALL';
+            isDirectoryOpen = true;
+            renderTermsGrid();
         }
 
         function handleSearchInput() {
-            const q = document.getElementById('searchInput').value;
+            const input = document.getElementById('searchInput');
             const clearBtn = document.getElementById('btnClearSearch');
-            if (q.trim().length > 0) {
-                clearBtn.classList.remove('hidden');
+            const val = input ? input.value : '';
+            if (clearBtn) {
+                if (val.trim()) clearBtn.classList.remove('hidden');
+                else clearBtn.classList.add('hidden');
+            }
+            if (val.trim()) {
                 isDirectoryOpen = true;
-            } else {
-                clearBtn.classList.add('hidden');
             }
             renderTermsGrid();
         }
 
         function clearSearchQuery() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('btnClearSearch').classList.add('hidden');
-            renderTermsGrid();
-        }
-
-        function handleCategoryChange() {
-            selectedCategory = document.getElementById('categorySelect').value;
-            if (selectedCategory !== 'ALL') {
-                isDirectoryOpen = true;
-            }
+            const input = document.getElementById('searchInput');
+            const clearBtn = document.getElementById('btnClearSearch');
+            if (input) input.value = '';
+            if (clearBtn) clearBtn.classList.add('hidden');
             renderTermsGrid();
         }
 
         function toggleFormulaOnly() {
             formulaOnly = !formulaOnly;
             const btn = document.getElementById('btnFormulaOnly');
+            if (btn) {
+                if (formulaOnly) {
+                    btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 cartoon-btn shadow-sm';
+                } else {
+                    btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 cartoon-btn';
+                }
+            }
             if (formulaOnly) {
-                btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 cartoon-btn';
                 isDirectoryOpen = true;
-            } else {
-                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 cartoon-btn';
             }
             renderTermsGrid();
         }
 
         function focusSearchInput() {
-            isDirectoryOpen = true;
-            renderTermsGrid();
-            setTimeout(() => document.getElementById('searchInput').focus(), 50);
+            const input = document.getElementById('searchInput');
+            if (input) input.focus();
         }
 
         function openAllDirectory() {
@@ -1450,10 +1457,16 @@
             isDirectoryOpen = false;
             selectedCategory = 'ALL';
             formulaOnly = false;
-            document.getElementById('searchInput').value = '';
-            document.getElementById('btnClearSearch').classList.add('hidden');
-            document.getElementById('categorySelect').value = 'ALL';
-            document.getElementById('btnFormulaOnly').className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 cartoon-btn';
+            const select = document.getElementById('categorySelect');
+            if (select) select.value = 'ALL';
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+            const clearBtn = document.getElementById('btnClearSearch');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            const btnFormula = document.getElementById('btnFormulaOnly');
+            if (btnFormula) {
+                btnFormula.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 cartoon-btn';
+            }
             renderTermsGrid();
         }
 
@@ -1463,6 +1476,37 @@
             const grid = document.getElementById('termsGrid');
             const summaryText = document.getElementById('resultsSummaryText');
 
+            // Render antrean approval istilah khusus Mode Admin
+            const pendingTerms = termsData.filter(t => t.status === 'pending');
+            const pendingBox = document.getElementById('pendingTermsBox');
+            const pendingList = document.getElementById('pendingTermsList');
+            const pendingCount = document.getElementById('pendingTermCount');
+
+            if (pendingBox && pendingList && pendingCount) {
+                if (isAdminMode && pendingTerms.length > 0) {
+                    pendingBox.classList.remove('hidden');
+                    pendingCount.textContent = pendingTerms.length;
+                    pendingList.innerHTML = pendingTerms.map(item => `
+                        <div class="bg-white rounded-2xl border border-amber-200 p-4 flex flex-col justify-between gap-3">
+                            <div>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(item.category)}</span>
+                                <h4 class="text-xs font-extrabold text-slate-900 mt-1.5">${escapeHtml(item.term)} ${item.fullName ? `<span class="font-normal text-slate-500">(${escapeHtml(item.fullName)})</span>` : ''}</h4>
+                                <p class="text-[11px] text-slate-600 mt-1">${escapeHtml(item.definition)}</p>
+                                ${item.formula ? `<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[10px]">${escapeHtml(item.formula)}</div>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                <button type="button" onclick="approveTerm('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Setujui &amp; Terbitkan</button>
+                                <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
+                                <button type="button" onclick="deleteTerm('${escapeHtml(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Tolak</button>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    pendingBox.classList.add('hidden');
+                }
+            }
+
+            const approvedTerms = termsData.filter(t => (t.status || 'approved') === 'approved');
             const query = document.getElementById('searchInput').value.trim().toLowerCase();
 
             if (!isDirectoryOpen && !query && selectedCategory === 'ALL' && !formulaOnly) {
@@ -1474,7 +1518,7 @@
             heroCard.classList.add('hidden');
             dirSection.classList.remove('hidden');
 
-            const filtered = termsData.filter(item => {
+            const filtered = approvedTerms.filter(item => {
                 if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
                 if (formulaOnly && (!item.formula || !String(item.formula).trim())) return false;
                 if (query) {
@@ -1484,31 +1528,30 @@
                 return true;
             });
 
-            summaryText.textContent = `Menampilkan ${filtered.length} dari ${termsData.length} istilah`;
+            summaryText.textContent = `Menampilkan ${filtered.length} dari ${approvedTerms.length} istilah`;
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
                     <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-2">
+                        <div class="text-slate-400 text-2xl"><i class="fa-solid fa-folder-open"></i></div>
                         <p class="text-sm font-bold text-slate-800">Istilah tidak ditemukan</p>
-                        <p class="text-xs text-slate-500">Coba kata kunci lain atau ubah filter Rak Kategori Topik.</p>
+                        <p class="text-xs text-slate-500">Coba ubah kata kunci pencarian atau pilih kategori topik lainnya.</p>
                     </div>
                 `;
                 return;
             }
 
             grid.innerHTML = filtered.map(item => `
-                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-3">
+                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
                     <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(item.category)}</span>
-                                <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHtml(item.term)}</h3>
-                                ${item.fullName ? `<p class="text-[11px] font-medium text-slate-500">${escapeHtml(item.fullName)}</p>` : ''}
-                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-extrabold border border-indigo-100">
+                                ${escapeHtml(item.category)}
+                            </span>
                             ${isAdminMode ? `
                                 <div class="flex items-center gap-1">
                                     <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit Istilah">
-                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                        <i class="fa-solid fa-pen text-xs"></i>
                                     </button>
                                     <button type="button" onclick="deleteTerm('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Istilah">
                                         <i class="fa-solid fa-trash text-xs"></i>
@@ -1517,13 +1560,18 @@
                             ` : ''}
                         </div>
 
-                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(item.term)}</h3>
+                            ${item.fullName ? `<p class="text-xs font-semibold text-indigo-600">${escapeHtml(item.fullName)}</p>` : ''}
+                        </div>
 
-                        ${item.formula ? `
+                        <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
+
+                        ${item.formula && String(item.formula).trim() ? `
                             <div class="p-3 rounded-2xl bg-slate-900 text-slate-100 space-y-1">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-300">Rumus</span>
-                                    <button type="button" onclick="copyTextFallback('${escapeHtml(item.formula).replace(/'/g, "\\'")}')" class="text-[10px] text-slate-400 hover:text-white flex items-center gap-1">
+                                <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    <span>Rumus / Sintaks</span>
+                                    <button type="button" onclick="copyTextValue('${escapeHtml(item.formula)}')" class="text-indigo-300 hover:text-white flex items-center gap-1">
                                         <i class="fa-regular fa-copy"></i> Salin
                                     </button>
                                 </div>
@@ -1531,9 +1579,9 @@
                             </div>
                         ` : ''}
 
-                        ${item.example ? `
-                            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-100 text-[11px] text-slate-700 leading-relaxed">
-                                <strong class="text-amber-800">Contoh:</strong> ${escapeHtml(item.example)}
+                        ${item.example && String(item.example).trim() ? `
+                            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-100 text-xs text-slate-700 leading-relaxed">
+                                <span class="font-bold text-amber-800">Contoh:</span> ${escapeHtml(item.example)}
                             </div>
                         ` : ''}
                     </div>
@@ -1541,93 +1589,112 @@
             `).join('');
         }
 
-        function copyTextFallback(text) {
+        function copyTextValue(text) {
             const temp = document.createElement('textarea');
             temp.value = text;
             document.body.appendChild(temp);
             temp.select();
-            document.execCommand('copy');
+            try {
+                document.execCommand('copy');
+                showToast('Rumus berhasil disalin!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin rumus.', 'error');
+            }
             document.body.removeChild(temp);
-            showToast('Rumus berhasil disalin!', 'success');
         }
 
         // =====================================================================
-        // RENDER ARTIKEL & APPROVAL ADMIN
+        // RENDER ARTIKEL & ANTREAN APPROVAL
         // =====================================================================
         function renderArticlesSection() {
-            const approved = articlesData.filter(a => (a.status || 'approved') === 'approved');
-            const pending = articlesData.filter(a => a.status === 'pending');
+            const approvedArticles = articlesData.filter(a => (a.status || 'approved') === 'approved');
+            const pendingArticles = articlesData.filter(a => a.status === 'pending');
 
-            document.getElementById('navArticleCount').textContent = approved.length;
+            const navArtCount = document.getElementById('navArticleCount');
+            if (navArtCount) navArtCount.textContent = approvedArticles.length;
 
-            // Pending box untuk Admin
+            // Antrean approval artikel khusus Mode Admin
             const pendingBox = document.getElementById('pendingArticlesBox');
             const pendingList = document.getElementById('pendingArticlesList');
             const pendingCount = document.getElementById('pendingArticleCount');
 
-            if (isAdminMode && pending.length > 0) {
-                pendingBox.classList.remove('hidden');
-                pendingCount.textContent = pending.length;
-                pendingList.innerHTML = pending.map(art => `
-                    <div class="bg-white rounded-2xl border border-amber-200 p-4 flex flex-col justify-between gap-3">
-                        <div>
-                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(art.category)}</span>
-                            <h4 class="text-xs font-extrabold text-slate-900 mt-1.5">${escapeHtml(art.title)}</h4>
-                            <p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${escapeHtml(art.summary)}</p>
+            if (pendingBox && pendingList && pendingCount) {
+                if (isAdminMode && pendingArticles.length > 0) {
+                    pendingBox.classList.remove('hidden');
+                    pendingCount.textContent = pendingArticles.length;
+                    pendingList.innerHTML = pendingArticles.map(art => `
+                        <div class="bg-white rounded-2xl border border-amber-200 p-4 flex flex-col justify-between gap-3">
+                            <div>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(art.category)}</span>
+                                <h4 class="text-xs font-extrabold text-slate-900 mt-1.5">${escapeHtml(art.title)}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Oleh: ${escapeHtml(art.author || 'Kontributor')}</p>
+                                <p class="text-[11px] text-slate-600 mt-1">${escapeHtml(art.summary)}</p>
+                            </div>
+                            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                <button type="button" onclick="openReadArticleModal('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Baca</button>
+                                <button type="button" onclick="approveArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Setujui &amp; Terbitkan</button>
+                                <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Tolak</button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
-                            <button type="button" onclick="openReadArticleModal('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Pratinjau</button>
-                            <button type="button" onclick="approveArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Setujui &amp; Terbitkan</button>
-                            <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Tolak</button>
-                        </div>
-                    </div>
-                `).join('');
-            } else {
-                pendingBox.classList.add('hidden');
+                    `).join('');
+                } else {
+                    pendingBox.classList.add('hidden');
+                }
             }
 
             // Filter kategori artikel
-            const categories = ['ALL', ...new Set(approved.map(a => a.category || 'Umum'))];
             const filterContainer = document.getElementById('articleCategoryFilters');
-            filterContainer.innerHTML = categories.map(cat => {
-                const active = selectedArticleCategory === cat;
-                const label = cat === 'ALL' ? `Semua Artikel (${approved.length})` : cat;
-                return `
-                    <button type="button" onclick="setArticleCategory('${escapeHtml(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                        ${escapeHtml(label)}
-                    </button>
-                `;
-            }).join('');
+            if (filterContainer) {
+                const cats = ['ALL', ...Array.from(new Set(approvedArticles.map(a => a.category || 'Umum')))];
+                filterContainer.innerHTML = cats.map(cat => {
+                    const active = selectedArticleCategory === cat;
+                    const label = cat === 'ALL' ? `Semua Artikel (${approvedArticles.length})` : cat;
+                    return `
+                        <button type="button" onclick="selectArticleCategory('${escapeHtml(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                            active
+                                ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }">
+                            ${escapeHtml(label)}
+                        </button>
+                    `;
+                }).join('');
+            }
 
-            const visibleArticles = approved.filter(a => selectedArticleCategory === 'ALL' || a.category === selectedArticleCategory);
             const grid = document.getElementById('articlesGrid');
+            if (!grid) return;
 
-            grid.innerHTML = visibleArticles.map(art => `
+            const filtered = approvedArticles.filter(a => selectedArticleCategory === 'ALL' || a.category === selectedArticleCategory);
+            grid.innerHTML = filtered.map(art => `
                 <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between gap-4">
                     <div class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold">${escapeHtml(art.category)}</span>
-                            <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
+                            <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[10px] font-extrabold border border-sky-100">
+                                ${escapeHtml(art.category)}
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
                         </div>
-                        <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed line-clamp-3">${escapeHtml(art.summary)}</p>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">${escapeHtml(art.summary)}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-                        <button type="button" onclick="openReadArticleModal('${escapeHtml(art.id)}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1.5">
-                            <span>Baca Selengkapnya</span>
-                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                        </button>
-                        ${isAdminMode ? `
-                            <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Artikel">
-                                <i class="fa-solid fa-trash text-xs"></i>
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-500 truncate">${escapeHtml(art.author || 'Tim Redaksi')}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${isAdminMode ? `
+                                <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Artikel">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="openReadArticleModal('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition">
+                                Baca Artikel
                             </button>
-                        ` : ''}
+                        </div>
                     </div>
                 </article>
             `).join('');
         }
 
-        function setArticleCategory(cat) {
+        function selectArticleCategory(cat) {
             selectedArticleCategory = cat;
             renderArticlesSection();
         }
@@ -1635,7 +1702,7 @@
         function openReadArticleModal(id) {
             const art = articlesData.find(a => String(a.id) === String(id));
             if (!art) return;
-            document.getElementById('readArtCategory').textContent = art.category || 'Panduan';
+            document.getElementById('readArtCategory').textContent = art.category || 'Artikel';
             document.getElementById('readArtTitle').textContent = art.title;
             document.getElementById('readArtMeta').textContent = `${art.author || 'Tim Redaksi'} • ${art.readTime || '5 menit baca'}${art.source ? ' • Sumber: ' + art.source : ''}`;
             document.getElementById('readArtBody').innerHTML = art.content || `<p>${escapeHtml(art.summary)}</p>`;
@@ -1648,6 +1715,7 @@
 
         function openAddArticleModal() {
             document.getElementById('artFormTitle').value = '';
+            document.getElementById('artFormCategory').value = 'Spreadsheet & Data';
             document.getElementById('artFormAuthor').value = isAdminMode ? 'Tim Redaksi Kamus DM' : '';
             document.getElementById('artFormSummary').value = '';
             document.getElementById('artFormContent').value = '';
@@ -1666,33 +1734,33 @@
             const rawContent = document.getElementById('artFormContent').value.trim();
 
             if (!title || !summary || !rawContent) {
-                showToast('Harap lengkapi judul, ringkasan, dan isi artikel.', 'error');
+                showToast('Judul, ringkasan, dan isi artikel wajib diisi!', 'error');
                 return;
             }
 
             const formattedContent = rawContent.includes('<')
                 ? rawContent
-                : rawContent.split('\n').filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+                : rawContent.split(/\n+/).map(p => `<p>${escapeHtml(p)}</p>`).join('');
 
-            const newArt = {
+            const newArticle = {
                 id: 'art-' + Date.now(),
                 title,
                 author,
                 category,
-                source: 'Kontribusi Komunitas',
-                readTime: '5 menit baca',
+                source: 'Kontribusi Pengguna',
+                readTime: Math.max(2, Math.ceil(rawContent.split(/\s+/).length / 180)) + ' menit baca',
                 summary,
                 content: formattedContent,
                 status: isAdminMode ? 'approved' : 'pending'
             };
 
-            articlesData.unshift(newArt);
+            articlesData.unshift(newArticle);
             saveArticlesLocal();
             renderArticlesSection();
             closeArticleFormModal();
 
             if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'create_article', article: newArt });
+                await postActionToGoogleSheets({ action: 'create_article', article: newArticle });
             }
 
             showToast(
@@ -1722,58 +1790,63 @@
             if (cloudConfig.sheetUrl) {
                 await postActionToGoogleSheets({ action: 'delete_article', id });
             }
-            showToast('Artikel berhasil dihapus.', 'info');
+            showToast('Artikel dihapus.', 'info');
         }
 
         // =====================================================================
-        // MODE ADMIN & CRUD ISTILAH
+        // MODE ADMIN & VERIFIKASI PIN
         // =====================================================================
-        function openPinPromptModal(nextAction = null, customDesc = null) {
-            pendingPostPinAction = nextAction;
-            const descEl = document.getElementById('pinPromptDesc');
-            if (descEl) {
-                descEl.textContent = customDesc || 'Masukkan PIN Admin untuk menambah, mengedit, menyetujui artikel, atau menghapus data.';
-            }
-            document.getElementById('pinVerifyInput').value = '';
-            document.getElementById('pinPromptModal').classList.remove('hidden');
-            setTimeout(() => document.getElementById('pinVerifyInput').focus(), 80);
-        }
-
         function toggleAdminMode() {
             if (isAdminMode) {
                 isAdminMode = false;
-                closeDataMenu();
                 updateAdminUI();
-                showToast('Keluar dari Mode Admin (Mode Baca aktif).', 'info');
+                renderTermsGrid();
+                renderArticlesSection();
+                showToast('Kembali ke Mode Baca.', 'info');
             } else {
-                openPinPromptModal(null, 'Masukkan PIN Admin untuk menambah, mengedit, menyetujui artikel, atau menghapus data.');
+                openPinPromptModal('toggleAdmin', 'Masukkan PIN Admin untuk mengaktifkan Mode Admin dan meninjau kiriman istilah/artikel.');
             }
         }
 
+        function openPinPromptModal(actionName, descText) {
+            pendingPostPinAction = actionName;
+            const descEl = document.getElementById('pinPromptDesc');
+            if (descEl && descText) descEl.textContent = descText;
+            const input = document.getElementById('pinVerifyInput');
+            if (input) input.value = '';
+            document.getElementById('pinPromptModal').classList.remove('hidden');
+            setTimeout(() => { if (input) input.focus(); }, 50);
+        }
+
         function closePinPromptModal() {
-            pendingPostPinAction = null;
             document.getElementById('pinPromptModal').classList.add('hidden');
+            pendingPostPinAction = null;
         }
 
         function verifyAdminPin() {
-            const entered = document.getElementById('pinVerifyInput').value.trim();
-            if (entered === String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN)) {
-                const actionToRun = pendingPostPinAction;
-                isAdminMode = true;
-                closePinPromptModal();
-                updateAdminUI();
-                showToast('Mode Admin aktif!', 'success');
+            const input = document.getElementById('pinVerifyInput');
+            const entered = input ? input.value.trim() : '';
+            const expected = (cloudConfig.adminPin && cloudConfig.adminPin.trim()) || DEFAULT_ADMIN_PIN;
 
-                if (actionToRun === 'openDataMenu') {
-                    const menu = document.getElementById('dataDropdownMenu');
-                    if (menu) menu.classList.remove('hidden');
-                } else if (actionToRun === 'openCloudSettings') {
-                    openCloudSettingsModal();
-                } else if (actionToRun === 'openAddTerm') {
-                    openAddTermModal();
-                }
-            } else {
+            if (entered !== expected) {
                 showToast('PIN Admin salah!', 'error');
+                return;
+            }
+
+            isAdminMode = true;
+            updateAdminUI();
+            renderTermsGrid();
+            renderArticlesSection();
+
+            const nextAction = pendingPostPinAction;
+            closePinPromptModal();
+            showToast('Mode Admin aktif!', 'success');
+
+            if (nextAction === 'openDataMenu') {
+                const menu = document.getElementById('dataDropdownMenu');
+                if (menu) menu.classList.remove('hidden');
+            } else if (nextAction === 'openCloudSettings') {
+                openCloudSettingsModal();
             }
         }
 
@@ -1781,9 +1854,10 @@
             const btn = document.getElementById('btnAdminToggle');
             const icon = document.getElementById('adminLockIcon');
             const text = document.getElementById('adminBtnText');
+            if (!btn || !icon || !text) return;
 
             if (isAdminMode) {
-                btn.className = 'px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 flex items-center gap-1.5 cartoon-btn';
+                btn.className = 'px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700 flex items-center gap-1.5 cartoon-btn';
                 icon.className = 'fa-solid fa-lock-open text-emerald-600';
                 text.textContent = 'Mode Admin';
             } else {
@@ -1791,17 +1865,15 @@
                 icon.className = 'fa-solid fa-lock text-slate-400';
                 text.textContent = 'Mode Baca';
             }
-
-            renderTermsGrid();
-            renderArticlesSection();
         }
 
+        // =====================================================================
+        // CRUD ISTILAH KAMUS
+        // =====================================================================
         function openAddTermModal() {
-            if (!isAdminMode) {
-                openPinPromptModal('openAddTerm', 'Masukkan PIN Admin untuk menulis istilah baru ke kamus.');
-                return;
-            }
-            document.getElementById('termModalTitle').textContent = 'Tulis Istilah / Rumus Baru';
+            document.getElementById('termModalTitle').textContent = isAdminMode
+                ? 'Tulis Istilah / Rumus Baru'
+                : 'Usulkan Istilah / Rumus Baru';
             document.getElementById('editTermId').value = '';
             document.getElementById('formTermName').value = '';
             document.getElementById('formTermFullName').value = '';
@@ -1815,8 +1887,7 @@
         function openEditTermModal(id) {
             const item = termsData.find(t => String(t.id) === String(id));
             if (!item) return;
-
-            document.getElementById('termModalTitle').textContent = 'Edit Istilah Kamus';
+            document.getElementById('termModalTitle').textContent = 'Edit Istilah / Rumus';
             document.getElementById('editTermId').value = item.id;
             document.getElementById('formTermName').value = item.term || '';
             document.getElementById('formTermFullName').value = item.fullName || '';
@@ -1878,10 +1949,13 @@
                     definition,
                     formula,
                     example,
+                    status: isAdminMode ? 'approved' : 'pending',
                     createdAt: Date.now()
                 };
                 termsData.unshift(newItem);
-                isDirectoryOpen = true;
+                if (isAdminMode) {
+                    isDirectoryOpen = true;
+                }
                 saveTermsLocal();
                 renderCategoryDropdown();
                 renderTermsGrid();
@@ -1890,8 +1964,26 @@
                 if (cloudConfig.sheetUrl) {
                     await postActionToGoogleSheets({ action: 'create', item: newItem });
                 }
-                showToast('Istilah baru berhasil disimpan!', 'success');
+                showToast(
+                    isAdminMode ? 'Istilah baru berhasil diterbitkan!' : 'Istilah terkirim & menunggu persetujuan Admin.',
+                    'success'
+                );
             }
+        }
+
+        async function approveTerm(id) {
+            const idx = termsData.findIndex(t => String(t.id) === String(id));
+            if (idx === -1) return;
+            termsData[idx].status = 'approved';
+            isDirectoryOpen = true;
+            saveTermsLocal();
+            renderCategoryDropdown();
+            renderTermsGrid();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
+            }
+            showToast('Istilah disetujui dan masuk ke kamus!', 'success');
         }
 
         async function deleteTerm(id) {
@@ -1903,11 +1995,11 @@
             if (cloudConfig.sheetUrl) {
                 await postActionToGoogleSheets({ action: 'delete', id });
             }
-            showToast('Istilah berhasil dihapus.', 'info');
+            showToast('Istilah dihapus.', 'info');
         }
 
         // =====================================================================
-        // KONEKSI GOOGLE SHEETS (GET & POST)
+        // KONEKSI GOOGLE SHEETS API & SINKRONISASI
         // =====================================================================
         function openCloudSettingsModal() {
             document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || '';
@@ -1924,7 +2016,6 @@
         async function saveCloudSettings() {
             const url = document.getElementById('inputSheetUrl').value.trim();
             const pin = document.getElementById('inputAdminPin').value.trim() || DEFAULT_ADMIN_PIN;
-
             cloudConfig.sheetUrl = url;
             cloudConfig.adminPin = pin;
             saveCloudConfigLocal();
@@ -1934,21 +2025,35 @@
             if (url) {
                 await syncFromGoogleSheets(true);
             } else {
-                showToast('Pengaturan disimpan (Mode Lokal aktif).', 'info');
+                showToast('Pengaturan disimpan (Mode Lokal).', 'info');
             }
         }
 
-        async function syncFromGoogleSheets(notify = false) {
+        async function postActionToGoogleSheets(payload) {
+            if (!cloudConfig.sheetUrl) return false;
+            try {
+                await fetch(cloudConfig.sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function syncFromGoogleSheets(notifyUser = false) {
             if (!cloudConfig.sheetUrl) {
-                if (notify) showToast('URL Google Sheets belum diatur.', 'error');
-                return;
+                if (notifyUser) showToast('Masukkan URL Google Sheets terlebih dahulu.', 'error');
+                return null;
             }
 
             setSyncLoadingState(true);
             try {
                 const res = await fetch(cloudConfig.sheetUrl);
                 const json = await res.json();
-
                 if (json && json.status === 'success') {
                     if (Array.isArray(json.data) && json.data.length > 0) {
                         termsData = json.data;
@@ -1961,37 +2066,24 @@
                     renderCategoryDropdown();
                     renderTermsGrid();
                     renderArticlesSection();
-                    updateCloudStatusUI();
-                    if (notify) showToast('Data terbaru berhasil ditarik dari Google Sheets!', 'success');
-                } else {
-                    if (notify) showToast('Respon Google Sheets tidak valid.', 'error');
+                    if (notifyUser) {
+                        showToast(`Sinkronisasi berhasil (${termsData.length} istilah & ${articlesData.length} artikel).`, 'success');
+                    }
+                    return json;
                 }
-            } catch (err) {
-                if (notify) showToast('Gagal terhubung ke Google Sheets. Periksa URL /exec Anda.', 'error');
+            } catch (e) {
+                if (notifyUser) showToast('Gagal menarik data dari Google Sheets.', 'error');
             } finally {
                 setSyncLoadingState(false);
             }
-        }
-
-        async function postActionToGoogleSheets(payload) {
-            if (!cloudConfig.sheetUrl) return;
-            try {
-                await fetch(cloudConfig.sheetUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
-                });
-            } catch (e) {}
+            return null;
         }
 
         function cancelPushAll() {
-            if (!isPushAllRunning) return;
             isPushAllCancelled = true;
             const cancelBtn = document.getElementById('btnCancelPushAll');
             if (cancelBtn) {
-                cancelBtn.disabled = true;
-                cancelBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>`;
+                cancelBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>';
             }
             showToast('Membatalkan pengiriman...', 'info');
         }
@@ -2004,54 +2096,50 @@
             if (isPushAllRunning) return;
 
             const btn = document.getElementById('btnPushArticlesOnly');
-            const btnAll = document.getElementById('btnPushAll');
             const cancelBtn = document.getElementById('btnCancelPushAll');
             isPushAllCancelled = false;
             isPushAllRunning = true;
             if (btn) btn.disabled = true;
-            if (btnAll) btnAll.disabled = true;
             if (cancelBtn) {
                 cancelBtn.disabled = false;
-                cancelBtn.innerHTML = `<i class="fa-solid fa-stop"></i><span>Batalkan</span>`;
                 cancelBtn.classList.remove('hidden');
                 cancelBtn.classList.add('flex');
+                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
             }
             setSyncLoadingState(true);
 
-            let sentArticles = 0;
-            let skippedArticles = 0;
-            const totalArt = articlesData.length;
-
+            let sentCount = 0;
             try {
-                // Cek artikel yang sudah ada di Google Sheets agar tidak duplikat jika pengiriman dilanjutkan
+                // Cek artikel yang sudah ada di Sheets agar tidak duplikat
                 let existingIds = new Set();
                 try {
-                    const checkRes = await fetch(cloudConfig.sheetUrl);
-                    const checkJson = await checkRes.json();
-                    if (checkJson && Array.isArray(checkJson.articles)) {
-                        checkJson.articles.forEach(a => {
-                            if (a && a.id) existingIds.add(String(a.id));
-                        });
+                    const res = await fetch(cloudConfig.sheetUrl);
+                    const json = await res.json();
+                    if (json && Array.isArray(json.articles)) {
+                        json.articles.forEach(a => existingIds.add(String(a.id)));
                     }
-                } catch (err) {}
+                } catch (e) {}
 
-                for (let i = 0; i < totalArt; i++) {
+                const toSend = articlesData.filter(a => !existingIds.has(String(a.id)));
+                const total = toSend.length;
+
+                if (total === 0) {
+                    showToast('Semua artikel sudah tersimpan di Google Sheets!', 'success');
+                    return;
+                }
+
+                for (let i = 0; i < total; i++) {
                     if (isPushAllCancelled) break;
-                    const art = articlesData[i];
-                    if (existingIds.has(String(art.id))) {
-                        skippedArticles++;
-                        continue;
-                    }
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Artikel (${i + 1}/${totalArt})...`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: art });
-                    sentArticles++;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${i + 1}/${total})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create_article', article: toSend[i] });
+                    sentCount++;
                     await new Promise(r => setTimeout(r, 350));
                 }
 
                 if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentArticles} artikel baru terkirim, ${skippedArticles} sudah ada).`, 'info');
+                    showToast(`Pengiriman dibatalkan (${sentCount} dari ${total} artikel terkirim).`, 'info');
                 } else {
-                    showToast(`Selesai! ${sentArticles} artikel baru terkirim ke tab Articles (${skippedArticles} sudah tersimpan sebelumnya).`, 'success');
+                    showToast(`Selesai mengirim ${sentCount} artikel baru ke Google Sheets!`, 'success');
                 }
             } catch (e) {
                 showToast('Terjadi kendala saat mengirim artikel.', 'error');
@@ -2060,13 +2148,9 @@
                 isPushAllCancelled = false;
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>`;
-                }
-                if (btnAll) {
-                    btnAll.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>';
                 }
                 if (cancelBtn) {
-                    cancelBtn.disabled = false;
                     cancelBtn.classList.add('hidden');
                     cancelBtn.classList.remove('flex');
                 }
@@ -2082,125 +2166,57 @@
             if (isPushAllRunning) return;
 
             const btn = document.getElementById('btnPushAll');
-            const btnArt = document.getElementById('btnPushArticlesOnly');
             const cancelBtn = document.getElementById('btnCancelPushAll');
             isPushAllCancelled = false;
             isPushAllRunning = true;
             if (btn) btn.disabled = true;
-            if (btnArt) btnArt.disabled = true;
             if (cancelBtn) {
                 cancelBtn.disabled = false;
-                cancelBtn.innerHTML = `<i class="fa-solid fa-stop"></i><span>Batalkan</span>`;
                 cancelBtn.classList.remove('hidden');
                 cancelBtn.classList.add('flex');
+                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
             }
             setSyncLoadingState(true);
 
             let sentTerms = 0;
             let sentArticles = 0;
-            const totalTerms = termsData.length;
-            const totalArticles = articlesData.length;
-
             try {
                 let existingTermIds = new Set();
                 let existingArtIds = new Set();
                 try {
-                    const checkRes = await fetch(cloudConfig.sheetUrl);
-                    const checkJson = await checkRes.json();
-                    if (checkJson) {
-                        if (Array.isArray(checkJson.data)) {
-                            checkJson.data.forEach(t => { if (t && t.id) existingTermIds.add(String(t.id)); });
-                        }
-                        if (Array.isArray(checkJson.articles)) {
-                            checkJson.articles.forEach(a => { if (a && a.id) existingArtIds.add(String(a.id)); });
-                        }
+                    const res = await fetch(cloudConfig.sheetUrl);
+                    const json = await res.json();
+                    if (json && Array.isArray(json.data)) {
+                        json.data.forEach(t => existingTermIds.add(String(t.id)));
                     }
-                } catch (err) {}
+                    if (json && Array.isArray(json.articles)) {
+                        json.articles.forEach(a => existingArtIds.add(String(a.id)));
+                    }
+                } catch (e) {}
 
-                for (let i = 0; i < totalTerms; i++) {
+                const termsToSend = termsData.filter(t => !existingTermIds.has(String(t.id)));
+                const artsToSend = articlesData.filter(a => !existingArtIds.has(String(a.id)));
+
+                for (let i = 0; i < termsToSend.length; i++) {
                     if (isPushAllCancelled) break;
-                    if (existingTermIds.has(String(termsData[i].id))) continue;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Istilah (${i + 1}/${totalTerms})...`;
-                    await postActionToGoogleSheets({ action: 'create', item: termsData[i] });
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Istilah (${i + 1}/${termsToSend.length})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create', item: termsToSend[i] });
                     sentTerms++;
-                    await new Promise(r => setTimeout(r, 350));
+                    await new Promise(r => setTimeout(r, 300));
                 }
-                for (let j = 0; j < totalArticles; j++) {
+
+                for (let j = 0; j < artsToSend.length; j++) {
                     if (isPushAllCancelled) break;
-                    if (existingArtIds.has(String(articlesData[j].id))) continue;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Artikel (${j + 1}/${totalArticles})...`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: articlesData[j] });
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${j + 1}/${artsToSend.length})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create_article', article: artsToSend[j] });
                     sentArticles++;
                     await new Promise(r => setTimeout(r, 350));
-                }
-
-                if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArticles} artikel baru terkirim).`, 'info');
-                } else {
-                    showToast(`Selesai! ${sentTerms} istilah & ${sentArticles} artikel baru terkirim ke Google Sheets!`, 'success');
-                }
-            } catch (e) {
-                showToast('Terjadi kendala saat mengirim data.', 'error');
-            } finally {
-                isPushAllRunning = false;
-                isPushAllCancelled = false;
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah &amp; Artikel</span>`;
-                }
-                if (btnArt) {
-                    btnArt.disabled = false;
-                }
-                if (cancelBtn) {
-                    cancelBtn.disabled = false;
-                    cancelBtn.classList.add('hidden');
-                    cancelBtn.classList.remove('flex');
-                }
-                setSyncLoadingState(false);
-            }
-        }
-
-        async function pushAllLocalToGoogleSheets() {
-            if (!cloudConfig.sheetUrl) {
-                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
-                return;
-            }
-            if (isPushAllRunning) return;
-
-            const btn = document.getElementById('btnPushAll');
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            isPushAllCancelled = false;
-            isPushAllRunning = true;
-            if (btn) btn.disabled = true;
-            if (cancelBtn) {
-                cancelBtn.classList.remove('hidden');
-                cancelBtn.classList.add('flex');
-            }
-            setSyncLoadingState(true);
-
-            let sentTerms = 0;
-            let sentArticles = 0;
-            const totalTerms = termsData.length;
-            const totalArticles = articlesData.length;
-
-            try {
-                for (let i = 0; i < totalTerms; i++) {
-                    if (isPushAllCancelled) break;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Istilah (${i + 1}/${totalTerms})...`;
-                    await postActionToGoogleSheets({ action: 'create', item: termsData[i] });
-                    sentTerms++;
-                }
-                for (let j = 0; j < totalArticles; j++) {
-                    if (isPushAllCancelled) break;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Artikel (${j + 1}/${totalArticles})...`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: articlesData[j] });
-                    sentArticles++;
                 }
 
                 if (isPushAllCancelled) {
                     showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArticles} artikel terkirim).`, 'info');
                 } else {
-                    showToast(`Selesai mengirim ${sentTerms} istilah & ${sentArticles} artikel ke Google Sheets!`, 'success');
+                    showToast(`Selesai mengirim ${sentTerms} istilah & ${sentArticles} artikel baru!`, 'success');
                 }
             } catch (e) {
                 showToast('Terjadi kendala saat mengirim data.', 'error');
@@ -2209,7 +2225,7 @@
                 isPushAllCancelled = false;
                 if (btn) {
                     btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah &amp; Artikel</span>`;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah &amp; Artikel</span>';
                 }
                 if (cancelBtn) {
                     cancelBtn.classList.add('hidden');
@@ -2237,12 +2253,10 @@
             const roas = spend > 0 ? revenue / spend : 0;
             const beRoas = marginPct > 0 ? 1 / (marginPct / 100) : 0;
 
-            const fmtRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
-
             document.getElementById('resCtr').textContent = ctr.toFixed(2) + '%';
-            document.getElementById('resCpc').textContent = fmtRp(cpc);
+            document.getElementById('resCpc').textContent = 'Rp ' + Math.round(cpc).toLocaleString('id-ID');
             document.getElementById('resCvr').textContent = cvr.toFixed(2) + '%';
-            document.getElementById('resCpa').textContent = fmtRp(cpa);
+            document.getElementById('resCpa').textContent = 'Rp ' + Math.round(cpa).toLocaleString('id-ID');
             document.getElementById('resRoas').textContent = roas.toFixed(2) + 'x';
             document.getElementById('resBeRoas').textContent = beRoas.toFixed(2) + 'x';
         }
@@ -2250,16 +2264,17 @@
         // =====================================================================
         // INISIALISASI SAAT HALAMAN DIMUAT
         // =====================================================================
-        window.addEventListener('DOMContentLoaded', async () => {
+        window.addEventListener('DOMContentLoaded', () => {
             loadAppState();
             updateCloudStatusUI();
+            updateAdminUI();
             renderCategoryDropdown();
             renderTermsGrid();
             renderArticlesSection();
             calculateMarketingMetrics();
 
             if (cloudConfig.sheetUrl) {
-                await syncFromGoogleSheets(false);
+                syncFromGoogleSheets(false);
             }
         });
     </script>
