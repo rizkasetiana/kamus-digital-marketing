@@ -352,18 +352,30 @@
                     </button>
                 </div>
 
-                <div class="space-y-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-layer-group text-indigo-500"></i> Bab / Modul Belajar:
-                    </span>
-                    <div id="modulePillsContainer" class="flex flex-wrap items-center gap-2"></div>
-                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="space-y-1.5">
+                        <label for="moduleSelect" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group text-indigo-500"></i> Bab / Modul Belajar:
+                        </label>
+                        <div class="relative">
+                            <select id="moduleSelect" onchange="selectModule(this.value)"
+                                class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition cursor-pointer">
+                            </select>
+                            <i class="fa-solid fa-chevron-down text-xs text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                    </div>
 
-                <div class="space-y-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-tags text-sky-500"></i> Rak Kategori Topik:
-                    </span>
-                    <div id="categoryPillsContainer" class="flex flex-wrap items-center gap-2"></div>
+                    <div class="space-y-1.5">
+                        <label for="categorySelect" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <i class="fa-solid fa-tags text-sky-500"></i> Rak Kategori Topik:
+                        </label>
+                        <div class="relative">
+                            <select id="categorySelect" onchange="selectCategory(this.value)"
+                                class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition cursor-pointer">
+                            </select>
+                            <i class="fa-solid fa-chevron-down text-xs text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -2937,49 +2949,31 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
         // ==================== RENDER MODULES & CATEGORIES ====================
         function renderModulePills() {
-            const container = document.getElementById('modulePillsContainer');
-            if (!container) return;
-            container.innerHTML = MODULES.map(mod => {
-                const isActive = selectedModule === mod;
+            const selectEl = document.getElementById('moduleSelect');
+            if (!selectEl) return;
+            selectEl.innerHTML = MODULES.map(mod => {
+                const isSelected = selectedModule === mod;
                 const count = mod === 'Semua Modul' 
                     ? termsData.length 
                     : termsData.filter(t => t.module === mod).length;
 
-                const activeStyle = isActive 
-                    ? 'bg-indigo-600 text-white shadow-xs' 
-                    : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
-
-                return `
-                    <button type="button" onclick="selectModule('${mod.replace(/'/g, "\\'")}')" 
-                        class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${activeStyle}">
-                        <span>${mod}</span>
-                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
-                    </button>
-                `;
+                return `<option value="${escapeHTML(mod)}" ${isSelected ? 'selected' : ''}>${escapeHTML(mod)} (${count})</option>`;
             }).join('');
+            selectEl.value = selectedModule;
         }
 
         function renderCategoryPills() {
-            const container = document.getElementById('categoryPillsContainer');
-            if (!container) return;
-            container.innerHTML = CATEGORIES.map(cat => {
-                const isActive = selectedCategory === cat;
+            const selectEl = document.getElementById('categorySelect');
+            if (!selectEl) return;
+            selectEl.innerHTML = CATEGORIES.map(cat => {
+                const isSelected = selectedCategory === cat;
                 const count = cat === 'Semua' 
                     ? termsData.length 
                     : termsData.filter(t => t.category === cat).length;
 
-                const activeStyle = isActive 
-                    ? 'bg-slate-900 text-white shadow-xs' 
-                    : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200';
-
-                return `
-                    <button type="button" onclick="selectCategory('${cat.replace(/'/g, "\\'")}')" 
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${activeStyle}">
-                        <span>${cat}</span>
-                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
-                    </button>
-                `;
+                return `<option value="${escapeHTML(cat)}" ${isSelected ? 'selected' : ''}>${escapeHTML(cat)} (${count})</option>`;
             }).join('');
+            selectEl.value = selectedCategory;
         }
 
         function selectModule(mod) {
