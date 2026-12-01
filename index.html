@@ -352,19 +352,7 @@
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    <div class="space-y-1.5">
-                        <label for="moduleSelect" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                            <i class="fa-solid fa-layer-group text-indigo-500"></i> Bab / Modul Belajar:
-                        </label>
-                        <div class="relative">
-                            <select id="moduleSelect" onchange="selectModule(this.value)"
-                                class="w-full appearance-none pl-3.5 pr-9 py-2.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition cursor-pointer">
-                            </select>
-                            <i class="fa-solid fa-chevron-down text-xs text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-                        </div>
-                    </div>
-
+                <div class="pt-1">
                     <div class="space-y-1.5">
                         <label for="categorySelect" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                             <i class="fa-solid fa-tags text-sky-500"></i> Rak Kategori Topik:
@@ -400,7 +388,7 @@
                 </div>
                 <h3 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Mau Cari Istilah atau Rumus Apa Hari Ini?</h3>
                 <p class="text-sm text-slate-500 mb-7 leading-relaxed max-w-lg mx-auto">
-                    Tersedia <strong class="text-slate-800"><span id="welcomeTotalCount">265</span> istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas, pilih <strong>Bab / Modul</strong>, atau klik salah satu <strong>Rak Kategori</strong> untuk membuka referensinya.
+                    Tersedia <strong class="text-slate-800"><span id="welcomeTotalCount">265</span> istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas atau pilih salah satu <strong>Rak Kategori Topik</strong> untuk membuka referensinya.
                 </p>
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button onclick="document.getElementById('searchInput').focus()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-500/20 transition flex items-center gap-2">
@@ -2184,7 +2172,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                             createdAt: Number(item.createdAt) || Date.now()
                         }));
                         saveDataToLocalOnly();
-                        renderModulePills();
                         renderCategoryPills();
                         handleSearchAndFilter();
                     }
@@ -2597,7 +2584,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 if (approveBtn) {
                     if (art.status === 'pending') {
                         approveBtn.classList.remove('hidden');
-                        approveBtn.class.add('flex');
+                        approveBtn.classList.add('flex');
                         approveBtn.onclick = () => approveArticle(art.id);
                     } else {
                         approveBtn.classList.add('hidden');
@@ -2947,21 +2934,7 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             );
         }
 
-        // ==================== RENDER MODULES & CATEGORIES ====================
-        function renderModulePills() {
-            const selectEl = document.getElementById('moduleSelect');
-            if (!selectEl) return;
-            selectEl.innerHTML = MODULES.map(mod => {
-                const isSelected = selectedModule === mod;
-                const count = mod === 'Semua Modul' 
-                    ? termsData.length 
-                    : termsData.filter(t => t.module === mod).length;
-
-                return `<option value="${escapeHTML(mod)}" ${isSelected ? 'selected' : ''}>${escapeHTML(mod)} (${count})</option>`;
-            }).join('');
-            selectEl.value = selectedModule;
-        }
-
+        // ==================== RENDER CATEGORIES ====================
         function renderCategoryPills() {
             const selectEl = document.getElementById('categorySelect');
             if (!selectEl) return;
@@ -2974,13 +2947,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 return `<option value="${escapeHTML(cat)}" ${isSelected ? 'selected' : ''}>${escapeHTML(cat)} (${count})</option>`;
             }).join('');
             selectEl.value = selectedCategory;
-        }
-
-        function selectModule(mod) {
-            selectedModule = mod;
-            forceShowAll = true;
-            renderModulePills();
-            handleSearchAndFilter();
         }
 
         function selectCategory(cat) {
@@ -3021,7 +2987,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             forceShowAll = false;
             document.getElementById('searchInput').value = '';
             document.getElementById('formulaToggleBtn').className = 'px-4 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cartoon-btn flex items-center justify-center gap-2 shrink-0';
-            renderModulePills();
             renderCategoryPills();
             handleSearchAndFilter();
         }
@@ -3081,7 +3046,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
 
             const summaryText = document.getElementById('resultSummaryText');
             summaryText.innerHTML = `Menampilkan <strong class="text-slate-900">${filtered.length}</strong> dari <strong>${termsData.length}</strong> istilah` +
-                (selectedModule !== 'Semua Modul' ? ` di <strong>${selectedModule}</strong>` : '') +
                 (selectedCategory !== 'Semua' ? ` • Rak <strong>${selectedCategory}</strong>` : '') +
                 (onlyWithFormula ? ` • <strong>Berumus</strong>` : '');
 
@@ -3248,7 +3212,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                     const updatedItem = { ...termsData[idx], term, fullName, category, module: moduleVal, definition, formula, example };
                     termsData[idx] = updatedItem;
                     saveDataToLocalOnly();
-                    renderModulePills();
                     renderCategoryPills();
                     handleSearchAndFilter();
                     closeTermModal();
@@ -3270,7 +3233,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 termsData.unshift(newItem);
                 forceShowAll = true;
                 saveDataToLocalOnly();
-                renderModulePills();
                 renderCategoryPills();
                 handleSearchAndFilter();
                 closeTermModal();
@@ -3288,7 +3250,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                 async () => {
                     termsData = termsData.filter(t => t.id !== id);
                     saveDataToLocalOnly();
-                    renderModulePills();
                     renderCategoryPills();
                     handleSearchAndFilter();
                     showToast(`Istilah "${item.term}" dihapus.`, 'info');
@@ -3545,7 +3506,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                     }
                     forceShowAll = true;
                     saveDataToLocalOnly();
-                    renderModulePills();
                     renderCategoryPills();
                     handleSearchAndFilter();
                     showToast(`Berhasil mengimpor ${validItems.length} istilah!`, 'success');
@@ -3584,7 +3544,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
                         termsData = [...termsData, ...newDefaults];
                         forceShowAll = true;
                         saveDataToLocalOnly();
-                        renderModulePills();
                         renderCategoryPills();
                         handleSearchAndFilter();
                     }
@@ -3661,7 +3620,6 @@ Outbound CTR = (Outbound Clicks ÷ Impressions) × 100%</pre>
             loadData();
             loadArticlesData();
             updateTermCountBadge();
-            renderModulePills();
             renderCategoryPills();
             renderArticleCategoryPills();
             handleSearchAndFilter();
