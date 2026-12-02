@@ -318,64 +318,70 @@
             <div id="articlesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
 
-        <!-- ==================== SECTION 3: KALKULATOR METRIK (DIPERLUAS) ==================== -->
+        <!-- ==================== SECTION 3: KALKULATOR METRIK ==================== -->
         <section id="sectionKalkulator" class="hidden space-y-6">
-            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-7 space-y-5">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+                <!-- Header Kalkulator -->
+                <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-600 border border-indigo-100">
-                                9 Paket Rumus &bull; 30+ Metrik Real-Time
-                            </span>
-                            <span class="text-xs text-slate-400">Aman dari pembagian nol (&divide; 0)</span>
-                        </div>
-                        <h2 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight">
-                            Kalkulator Digital Marketing &amp; Unit Economics
-                        </h2>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                            Pilih rumus pada menu di bawah ini lalu masukkan angka Anda untuk simulasi metrik iklan, funnel, retensi, dan profitabilitas secara instan.
-                        </p>
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Kalkulator Simulasi Metrik Iklan & Bisnis</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Pilih metrik atau paket rumus di bawah ini lalu masukkan angka Anda untuk simulasi secara instan.</p>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button
-                            type="button"
-                            onclick="fillActiveCalcSample()"
-                            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition cursor-pointer"
-                        >
-                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Isi Contoh Angka
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="fillCalcSample()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Isi Contoh Angka</span>
                         </button>
-                        <button
-                            type="button"
-                            onclick="resetActiveCalc()"
-                            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200/80 transition cursor-pointer"
-                        >
-                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+                        <button type="button" onclick="resetCalcInputs()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Menu Pilihan Rumus (9 Paket Lengkap) -->
-                <div class="space-y-3">
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                            <i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Pintasan Cepat per Metrik (Klik untuk langsung buka):
-                        </div>
-                        <div id="calcMetricQuickPills" class="flex flex-wrap gap-1.5"></div>
+                <!-- Pintasan Cepat per Metrik -->
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>PINTASAN CEPAT PER METRIK (KLIK UNTUK LANGSUNG BUKA):</span>
                     </div>
+                    <div id="calcMetricQuickPills" class="flex flex-wrap items-center gap-1.5"></div>
+                </div>
 
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 mb-2.5">
-                            <i class="fa-solid fa-calculator mr-1"></i> Pilih Paket Rumus Kalkulator:
-                        </div>
-                        <div id="calcFormulaMenu" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                <!-- Menu Paket Rumus Kalkulator -->
+                <div class="space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>PILIH PAKET RUMUS KALKULATOR:</span>
+                    </div>
+                    <div id="calcFormulaMenu" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
+
+                <!-- Detail Paket Rumus Aktif -->
+                <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 sm:p-5 space-y-3">
+                    <div class="space-y-1">
+                        <h3 id="calcActiveTitle" class="text-sm sm:text-base font-extrabold text-slate-900">1. Simulasi Iklan Utama</h3>
+                        <p id="calcActiveDesc" class="text-xs text-slate-600 leading-relaxed">Penjelasan rumus.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono-code text-[11px] sm:text-xs flex items-start justify-between gap-2">
+                        <span id="calcActiveFormulaText" class="break-words leading-relaxed">Rumus</span>
+                        <button type="button" onclick="copyActiveCalcFormula()" class="text-slate-400 hover:text-white shrink-0 pt-0.5" title="Salin Rumus">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Panel Detail Rumus Aktif: Rumus Matematis & Penjelasan Singkat -->
-                <div id="calcFormulaInfoBox" class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 border border-slate-200/80"></div>
+                <!-- Area Input Angka Dinamis -->
+                <div class="space-y-2">
+                    <div class="text-xs font-extrabold text-slate-700">Input Angka:</div>
+                    <div id="calcInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
 
-                <!-- Area Input & Output Kalkulator Aktif -->
-                <div id="calcWorkspace" class="space-y-6"></div>
+                <!-- Area Hasil Perhitungan Dinamis -->
+                <div class="space-y-2 pt-1">
+                    <div class="text-xs font-extrabold text-slate-700">Hasil Perhitungan Real-Time:</div>
+                    <div id="calcOutputsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+                </div>
             </div>
         </section>
     </main>
@@ -694,6 +700,93 @@
         let isPushAllRunning = false;
         let isPushAllCancelled = false;
         let pendingPinCallback = null;
+
+        // =====================================================================
+        // UTILITAS DASAR (ESCAPE HTML/ATTR, TOAST, FORMAT ANGKA)
+        // =====================================================================
+        function escapeHtml(str) {
+            return String(str === null || str === undefined ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str);
+        }
+
+        function safeDiv(numerator, denominator) {
+            const num = Number(numerator);
+            const den = Number(denominator);
+            if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return 0;
+            return num / den;
+        }
+
+        function fmtRp(num) {
+            const val = Number(num);
+            if (!Number.isFinite(val)) return 'Rp 0';
+            const sign = val < 0 ? '-' : '';
+            return sign + 'Rp ' + Math.round(Math.abs(val)).toLocaleString('id-ID');
+        }
+
+        function fmtPct(num) {
+            const val = Number(num);
+            if (!Number.isFinite(val)) return '0.00%';
+            return val.toFixed(2) + '%';
+        }
+
+        function fmtMult(num) {
+            const val = Number(num);
+            if (!Number.isFinite(val)) return '0.00x';
+            return val.toFixed(2) + 'x';
+        }
+
+        function fmtNum(num, decimals = 1) {
+            const val = Number(num);
+            if (!Number.isFinite(val)) return '0';
+            return val.toLocaleString('id-ID', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            msg.textContent = message;
+            if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-sky-400';
+            }
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3800);
+        }
+
+        function copyTextToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Rumus disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin rumus.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
 
         // =====================================================================
         // INISIALISASI & PENYIMPANAN LOKAL
@@ -1787,116 +1880,71 @@
         }
 
         // =====================================================================
-        // KALKULATOR METRIK DIGITAL MARKETING (9 PAKET RUMUS LENGKAP)
+        // KALKULATOR METRIK DIGITAL MARKETING (9 PAKET RUMUS + PINTASAN METRIK)
         // =====================================================================
-        function safeDiv(numerator, denominator) {
-            const num = Number(numerator);
-            const den = Number(denominator);
-            if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return 0;
-            const res = num / den;
-            return Number.isFinite(res) ? res : 0;
-        }
-
-        function fmtRp(num) {
-            const val = Number.isFinite(Number(num)) ? Math.round(Number(num)) : 0;
-            const prefix = val < 0 ? '-Rp ' : 'Rp ';
-            return prefix + Math.abs(val).toLocaleString('id-ID');
-        }
-
-        function fmtPct(num) {
-            const val = Number.isFinite(Number(num)) ? Number(num) : 0;
-            return val.toFixed(2) + '%';
-        }
-
-        function fmtMult(num) {
-            const val = Number.isFinite(Number(num)) ? Number(num) : 0;
-            return val.toFixed(2) + 'x';
-        }
-
-        function fmtNum(num, decimals = 2) {
-            const val = Number.isFinite(Number(num)) ? Number(num) : 0;
-            return val.toLocaleString('id-ID', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals
-            });
-        }
+        const CALC_QUICK_PILLS = [
+            { label: 'ROAS', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CPP / CPO', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CPC', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CTR', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CPM', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CVR', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CIR', formulaId: 'simulasi-iklan-utama' },
+            { label: 'CAC', formulaId: 'cac-lengkap' },
+            { label: 'AOV & Basket', formulaId: 'aov-basket-size' },
+            { label: 'LTV : CAC', formulaId: 'ltv-cac' },
+            { label: 'BEP ROAS', formulaId: 'bep-roas' },
+            { label: 'MER & ROI', formulaId: 'mer-profit' },
+            { label: 'Funnel CVR', formulaId: 'funnel-cvr' },
+            { label: 'CPL', formulaId: 'video-leads-app' },
+            { label: 'CPV & VTR', formulaId: 'video-leads-app' },
+            { label: 'CPI', formulaId: 'video-leads-app' },
+            { label: 'Retention & Churn', formulaId: 'retention-growth' }
+        ];
 
         const CALC_FORMULAS = [
             {
-                id: 'simulasi-iklan',
+                id: 'simulasi-iklan-utama',
                 number: '1',
                 shortTitle: 'ROAS, CPP/CPO, CPC, CTR, CPM, CVR',
-                title: '1. Simulasi Iklan Utama (ROAS, CPP/CPO/CPA, CPC, CTR, CPM, CVR, CIR, Gross P/L)',
-                formulaText: 'CTR = (Klik ÷ Tayangan) × 100% | CPC = Spend ÷ Klik | CPM = (Spend ÷ Tayangan) × 1.000 | CVR = (Order ÷ Klik) × 100% | CPP/CPO/CPA = Spend ÷ Order | ROAS = Omzet ÷ Spend | CIR = (Spend ÷ Omzet) × 100% | Gross Profit/Loss = Omzet - Spend',
-                explanation: 'Paket lengkap metrik inti Performance Marketing: menghitung ROAS, CPP (Cost Per Purchase) / CPO (Cost Per Order) / CPA, CPC, CTR, CPM, CVR, CIR (Cost Income Ratio), hingga Gross Profit/Loss dalam satu layar.',
+                title: '1. Simulasi Iklan Utama (ROAS, CPP/CPO/CPA, CPC, CTR, CPM, CVR, CIR)',
+                formulaText: 'CTR = (Klik ÷ Tayangan) × 100% | CPC = Spend ÷ Klik | CPM = (Spend ÷ Tayangan) × 1.000 | CVR = (Order ÷ Klik) × 100% | CPP/CPO = Spend ÷ Order | ROAS = Omzet ÷ Spend | CIR = (Spend ÷ Omzet) × 100%',
+                explanation: 'Gunakan simulasi ini untuk membaca efisiensi iklan dari atas ke bawah (top-of-funnel hingga transaksi). CPP (Cost Per Purchase) / CPO (Cost Per Order) / CPA menunjukkan biaya per pembelian.',
                 inputs: [
                     { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', defaultVal: 5000000, sampleVal: 5000000, step: 'any' },
                     { key: 'impressions', label: 'Tayangan / Impressions', defaultVal: 250000, sampleVal: 250000, step: 'any' },
-                    { key: 'clicks', label: 'Jumlah Klik / Clicks', defaultVal: 3750, sampleVal: 3750, step: 'any' },
-                    { key: 'orders', label: 'Konversi / Purchase / Order', defaultVal: 125, sampleVal: 125, step: 'any' },
-                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 22500000, sampleVal: 22500000, step: 'any' }
+                    { key: 'clicks', label: 'Jumlah Klik / Clicks', defaultVal: 4500, sampleVal: 4500, step: 'any' },
+                    { key: 'conversions', label: 'Konversi / Purchase / Order', defaultVal: 135, sampleVal: 135, step: 'any' },
+                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 27000000, sampleVal: 27000000, step: 'any' }
                 ],
                 compute: (v) => {
                     const ctr = safeDiv(v.clicks, v.impressions) * 100;
                     const cpc = safeDiv(v.spend, v.clicks);
                     const cpm = safeDiv(v.spend, v.impressions) * 1000;
-                    const cvr = safeDiv(v.orders, v.clicks) * 100;
-                    const cpp = safeDiv(v.spend, v.orders);
+                    const cvr = safeDiv(v.conversions, v.clicks) * 100;
+                    const cpp = safeDiv(v.spend, v.conversions);
                     const roas = safeDiv(v.revenue, v.spend);
                     const cir = safeDiv(v.spend, v.revenue) * 100;
-                    const grossPl = v.revenue - v.spend;
+                    const grossProfit = v.revenue - v.spend;
                     return [
-                        { label: 'ROAS', value: fmtMult(roas), sub: 'Omzet ÷ Spend (' + fmtPct(roas * 100) + ')', tone: roas >= 1 ? 'emerald' : 'rose' },
-                        { label: 'CPP / CPO / CPA', value: fmtRp(cpp), sub: 'Spend ÷ Purchase/Order', tone: 'amber' },
-                        { label: 'CPC (COST PER CLICK)', value: fmtRp(cpc), sub: 'Spend ÷ Klik', tone: 'indigo' },
-                        { label: 'CTR (CLICK-THROUGH RATE)', value: fmtPct(ctr), sub: 'Klik ÷ Tayangan', tone: 'blue' },
-                        { label: 'CPM (COST PER 1.000 IMP)', value: fmtRp(cpm), sub: '(Spend ÷ Tayangan) × 1.000', tone: 'slate' },
-                        { label: 'CVR (CONVERSION RATE)', value: fmtPct(cvr), sub: 'Purchase ÷ Klik', tone: 'blue' },
-                        { label: 'CIR (COST INCOME RATIO)', value: fmtPct(cir), sub: 'Spend ÷ Omzet (Lebih kecil lebih baik)', tone: 'slate' },
-                        { label: 'GROSS PROFIT / LOSS', value: fmtRp(grossPl), sub: 'Omzet - Biaya Iklan', tone: grossPl >= 0 ? 'emerald' : 'rose', wide: true }
+                        { label: 'ROAS', value: fmtMult(roas), sub: 'Omzet ÷ Spend', tone: roas >= 1 ? 'emerald' : 'rose' },
+                        { label: 'CPP / CPO / CPA', value: fmtRp(cpp), sub: 'Spend ÷ Purchase', tone: 'amber' },
+                        { label: 'CPC', value: fmtRp(cpc), sub: 'Spend ÷ Klik', tone: 'slate' },
+                        { label: 'CTR', value: fmtPct(ctr), sub: 'Klik ÷ Tayangan', tone: 'indigo' },
+                        { label: 'CPM', value: fmtRp(cpm), sub: 'Per 1.000 Tayangan', tone: 'slate' },
+                        { label: 'CVR', value: fmtPct(cvr), sub: 'Purchase ÷ Klik', tone: 'sky' },
+                        { label: 'CIR (Cost Income Ratio)', value: fmtPct(cir), sub: 'Spend ÷ Omzet', tone: 'slate' },
+                        { label: 'GROSS AD PROFIT', value: fmtRp(grossProfit), sub: 'Omzet − Spend', tone: grossProfit >= 0 ? 'emerald' : 'rose' }
                     ];
                 }
             },
             {
-                id: 'kalkulator-cac',
+                id: 'cac-lengkap',
                 number: '2',
                 shortTitle: 'CAC & First Purchase CAC',
-                title: '2. Kalkulator CAC (Paid CAC, Blended/Fully Loaded CAC & First Purchase CAC)',
+                title: '2. Kalkulator CAC (Paid CAC, Fully-Loaded CAC & First Purchase CAC)',
                 formulaText: 'Total Biaya Akuisisi = Ad Spend + Biaya Marketing/Gaji Tim | CAC = Total Biaya Akuisisi ÷ Pelanggan Baru | First Purchase CAC = Total Biaya Akuisisi ÷ Pembeli Pertama Kali | Paid-Only CAC = Ad Spend ÷ Pelanggan Baru',
-                explanation: 'Menghitung biaya akuisisi pelanggan baru (CAC), membedakan Paid CAC murni vs Fully Loaded CAC (termasuk biaya tim/operasional) serta First Purchase CAC.',
-                inputs: [
-                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', defaultVal: 5000000, sampleVal: 5000000, step: 'any' },
-                    { key: 'impressions', label: 'Tayangan / Impressions', defaultVal: 250000, sampleVal: 250000, step: 'any' },
-                    { key: 'clicks', label: 'Jumlah Klik / Clicks', defaultVal: 3750, sampleVal: 3750, step: 'any' },
-                    { key: 'orders', label: 'Konversi / Order Terjual', defaultVal: 125, sampleVal: 125, step: 'any' },
-                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 22500000, sampleVal: 22500000, step: 'any' }
-                ],
-                compute: (v) => {
-                    const ctr = safeDiv(v.clicks, v.impressions) * 100;
-                    const cpc = safeDiv(v.spend, v.clicks);
-                    const cpm = safeDiv(v.spend, v.impressions) * 1000;
-                    const cvr = safeDiv(v.orders, v.clicks) * 100;
-                    const cpa = safeDiv(v.spend, v.orders);
-                    const roas = safeDiv(v.revenue, v.spend);
-                    const grossPl = v.revenue - v.spend;
-                    return [
-                        { label: 'CTR', value: fmtPct(ctr), sub: 'Klik ÷ Tayangan', tone: 'indigo' },
-                        { label: 'CPC', value: fmtRp(cpc), sub: 'Spend ÷ Klik', tone: 'slate' },
-                        { label: 'CPM', value: fmtRp(cpm), sub: '(Spend ÷ Tayangan) × 1.000', tone: 'slate' },
-                        { label: 'CVR', value: fmtPct(cvr), sub: 'Order ÷ Klik', tone: 'blue' },
-                        { label: 'CPA / CPO', value: fmtRp(cpa), sub: 'Spend ÷ Order', tone: 'amber' },
-                        { label: 'ROAS', value: fmtMult(roas), sub: 'Omzet ÷ Spend', tone: roas >= 1 ? 'emerald' : 'rose' },
-                        { label: 'GROSS PROFIT / LOSS', value: fmtRp(grossPl), sub: 'Omzet - Biaya Iklan', tone: grossPl >= 0 ? 'emerald' : 'rose', wide: true }
-                    ];
-                }
-            },
-            {
-                id: 'kalkulator-cac',
-                number: '2',
-                shortTitle: 'Kalkulator CAC',
-                title: '2. Kalkulator CAC (Biaya Akuisisi Pelanggan & First Purchase CAC)',
-                formulaText: 'Total Biaya Akuisisi = Ad Spend + Biaya Marketing/Gaji Tim | CAC = Total Biaya Akuisisi ÷ Pelanggan Baru | First Purchase CAC = Total Biaya Akuisisi ÷ Pembeli Pertama Kali',
-                explanation: 'Menghitung biaya nyata untuk mendapatkan satu pelanggan baru dengan menggabungkan belanja iklan dan biaya tim/marketing, sekaligus membandingkannya dengan pembeli pertama kali (first-time buyers).',
+                explanation: 'Menghitung biaya akuisisi pelanggan baru (CAC), membedakan Paid CAC murni vs Fully-Loaded CAC (termasuk biaya tim/operasional) serta First Purchase CAC.',
                 inputs: [
                     { key: 'adSpend', label: 'Ad Spend / Biaya Iklan (Rp)', defaultVal: 8000000, sampleVal: 8000000, step: 'any' },
                     { key: 'teamCost', label: 'Biaya Marketing / Gaji Tim (Rp)', defaultVal: 4500000, sampleVal: 4500000, step: 'any' },
@@ -1912,7 +1960,7 @@
                         { label: 'TOTAL BIAYA AKUISISI', value: fmtRp(totalCost), sub: 'Ad Spend + Gaji/Biaya Tim', tone: 'slate' },
                         { label: 'CAC (ALL NEW CUST)', value: fmtRp(cac), sub: 'Total Biaya ÷ Pelanggan Baru', tone: 'indigo' },
                         { label: 'FIRST PURCHASE CAC', value: fmtRp(firstPurchaseCac), sub: 'Total Biaya ÷ First Buyers', tone: 'emerald' },
-                        { label: 'AD-ONLY CAC', value: fmtRp(paidOnlyCac), sub: 'Ad Spend ÷ Pelanggan Baru', tone: 'amber' }
+                        { label: 'PAID-ONLY CAC', value: fmtRp(paidOnlyCac), sub: 'Ad Spend ÷ Pelanggan Baru', tone: 'amber' }
                     ];
                 }
             },
@@ -1920,243 +1968,211 @@
                 id: 'aov-basket-size',
                 number: '3',
                 shortTitle: 'AOV & Basket Size',
-                title: '3. Kalkulator AOV & Basket Size (Overall, First Purchase, Items/Order)',
-                formulaText: 'AOV Overall = Total Omzet ÷ Total Order | AOV First Purchase = Omzet Pembeli Baru ÷ Order Pembeli Baru | Basket Size (Items/Order) = Total Item Terjual ÷ Total Order',
-                explanation: 'Membantu memahami rata-rata nilai belanja per transaksi (keseluruhan vs pembeli pertama) serta jumlah produk per keranjang (Basket Size) untuk strategi bundling atau gratis ongkir.',
+                title: '3. Kalkulator AOV (Average Order Value) & Average Basket Size (ABS)',
+                formulaText: 'AOV = Total Omzet ÷ Total Order | First Purchase AOV = Omzet Pembelian Pertama ÷ Order Pertama | Average Basket Size (ABS) = Total Unit Terjual ÷ Total Order | Harga Rata-Rata per Item = Total Omzet ÷ Total Unit',
+                explanation: 'Mengukur rata-rata nilai transaksi per pesanan (AOV) serta rata-rata jumlah produk per keranjang (ABS) untuk strategi bundling dan upselling.',
                 inputs: [
-                    { key: 'totalRevenue', label: 'Total Omzet Keseluruhan (Rp)', defaultVal: 45000000, sampleVal: 45000000, step: 'any' },
-                    { key: 'totalOrders', label: 'Total Seluruh Order', defaultVal: 300, sampleVal: 300, step: 'any' },
-                    { key: 'firstRevenue', label: 'Omzet First Purchase / Pembeli Baru (Rp)', defaultVal: 18000000, sampleVal: 18000000, step: 'any' },
-                    { key: 'firstOrders', label: 'Jumlah Order First Purchase', defaultVal: 150, sampleVal: 150, step: 'any' },
-                    { key: 'totalItems', label: 'Total Item / Unit Terjual', defaultVal: 660, sampleVal: 660, step: 'any' }
+                    { key: 'totalRevenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 45000000, sampleVal: 45000000, step: 'any' },
+                    { key: 'totalOrders', label: 'Total Jumlah Order / Transaksi', defaultVal: 225, sampleVal: 225, step: 'any' },
+                    { key: 'totalUnits', label: 'Total Kuantitas / Item Terjual', defaultVal: 540, sampleVal: 540, step: 'any' },
+                    { key: 'firstRevenue', label: 'Omzet Pembelian Pertama (Rp)', defaultVal: 24000000, sampleVal: 24000000, step: 'any' },
+                    { key: 'firstOrders', label: 'Jumlah Order Pembelian Pertama', defaultVal: 150, sampleVal: 150, step: 'any' }
                 ],
                 compute: (v) => {
-                    const aovOverall = safeDiv(v.totalRevenue, v.totalOrders);
-                    const aovFirst = safeDiv(v.firstRevenue, v.firstOrders);
-                    const basketSize = safeDiv(v.totalItems, v.totalOrders);
-                    const repeatRevenue = v.totalRevenue - v.firstRevenue;
+                    const aov = safeDiv(v.totalRevenue, v.totalOrders);
+                    const firstAov = safeDiv(v.firstRevenue, v.firstOrders);
+                    const abs = safeDiv(v.totalUnits, v.totalOrders);
+                    const avgItemPrice = safeDiv(v.totalRevenue, v.totalUnits);
                     return [
-                        { label: 'AOV OVERALL', value: fmtRp(aovOverall), sub: 'Total Omzet ÷ Total Order', tone: 'indigo' },
-                        { label: 'AOV FIRST PURCHASE', value: fmtRp(aovFirst), sub: 'Omzet Baru ÷ Order Baru', tone: 'blue' },
-                        { label: 'BASKET SIZE (ITEMS/ORDER)', value: fmtNum(basketSize, 2) + ' item', sub: 'Total Item ÷ Total Order', tone: 'emerald' },
-                        { label: 'OMZET REPEAT / LAINNYA', value: fmtRp(repeatRevenue), sub: 'Total Omzet - Omzet First', tone: 'slate' }
+                        { label: 'AOV OVERALL', value: fmtRp(aov), sub: 'Total Omzet ÷ Total Order', tone: 'indigo' },
+                        { label: 'AOV FIRST PURCHASE', value: fmtRp(firstAov), sub: 'Omzet Pertama ÷ Order Pertama', tone: 'sky' },
+                        { label: 'AVERAGE BASKET SIZE', value: fmtNum(abs, 2) + ' pcs', sub: 'Total Unit ÷ Total Order', tone: 'emerald' },
+                        { label: 'HARGA RATA-RATA / ITEM', value: fmtRp(avgItemPrice), sub: 'Total Omzet ÷ Total Unit', tone: 'slate' }
                     ];
                 }
             },
             {
-                id: 'ltv-rasio',
+                id: 'ltv-cac',
                 number: '4',
                 shortTitle: 'LTV & Rasio LTV:CAC',
-                title: '4. Kalkulator LTV & Rasio LTV:CAC',
-                formulaText: 'Gross LTV = AOV × Frekuensi Belanja × Masa Bertahan (Tahun) × Margin Kotor (%) | Net LTV = Gross LTV - CAC | Rasio LTV:CAC = Gross LTV ÷ CAC',
-                explanation: 'Mengukur nilai jangka panjang pelanggan dibandingkan biaya akuisisinya. Umumnya rasio LTV:CAC ≥ 3.00x menunjukkan unit economics yang sehat untuk pertumbuhan.',
+                title: '4. Kalkulator CLV / LTV & Rasio LTV:CAC',
+                formulaText: 'LTV Gross = AOV × Frekuensi Beli/Tahun × Durasi Pelanggan (Tahun) | LTV Net Margin = LTV Gross × Gross Margin (%) | Rasio LTV:CAC = LTV Net ÷ CAC | Payback Period = CAC ÷ (LTV Net ÷ Bulan)',
+                explanation: 'Menilai kelayakan profitabilitas jangka panjang. Idealnya rasio LTV:CAC berada di atas 3.0x agar bisnis sehat dan siap scale-up.',
                 inputs: [
                     { key: 'aov', label: 'Rata-Rata Nilai Order / AOV (Rp)', defaultVal: 200000, sampleVal: 200000, step: 'any' },
-                    { key: 'frequency', label: 'Frekuensi Order per Tahun', defaultVal: 3, sampleVal: 3, step: 'any' },
-                    { key: 'lifespanYears', label: 'Masa Bertahan Pelanggan (Tahun)', defaultVal: 2, sampleVal: 2, step: 'any' },
-                    { key: 'grossMarginPct', label: 'Margin Kotor Produk (%)', defaultVal: 60, sampleVal: 60, step: 'any' },
-                    { key: 'cac', label: 'Biaya Akuisisi Pelanggan / CAC (Rp)', defaultVal: 250000, sampleVal: 250000, step: 'any' }
+                    { key: 'freqPerYear', label: 'Frekuensi Beli per Tahun (kali)', defaultVal: 4, sampleVal: 4, step: 'any' },
+                    { key: 'lifespanYears', label: 'Rata-Rata Lama Bertahan (Tahun)', defaultVal: 2.5, sampleVal: 2.5, step: 'any' },
+                    { key: 'marginPct', label: 'Gross Profit Margin (%)', defaultVal: 60, sampleVal: 60, step: 'any' },
+                    { key: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', defaultVal: 180000, sampleVal: 180000, step: 'any' }
                 ],
                 compute: (v) => {
-                    const revenueLtv = v.aov * v.frequency * v.lifespanYears;
-                    const grossLtv = revenueLtv * (v.grossMarginPct / 100);
-                    const netLtv = grossLtv - v.cac;
-                    const ratio = safeDiv(grossLtv, v.cac);
-                    let statusLabel = 'Perlu Evaluasi (< 1.0x)';
-                    let statusTone = 'rose';
-                    if (ratio >= 3) {
-                        statusLabel = 'Sehat / Kuat (≥ 3.0x)';
-                        statusTone = 'emerald';
-                    } else if (ratio >= 1) {
-                        statusLabel = 'Cukup / Perlu Optimasi (1.0x–2.99x)';
-                        statusTone = 'amber';
-                    }
+                    const ltvGross = v.aov * v.freqPerYear * v.lifespanYears;
+                    const ltvNet = ltvGross * (v.marginPct / 100);
+                    const ratio = safeDiv(ltvNet, v.cac);
+                    const monthlyNetVal = safeDiv(ltvNet, v.lifespanYears * 12);
+                    const paybackMonths = safeDiv(v.cac, monthlyNetVal);
                     return [
-                        { label: 'GROSS LTV', value: fmtRp(grossLtv), sub: 'AOV × Freq × Tahun × Margin%', tone: 'indigo' },
-                        { label: 'RASIO LTV : CAC', value: fmtMult(ratio), sub: 'Gross LTV ÷ CAC', tone: statusTone },
-                        { label: 'NET LTV', value: fmtRp(netLtv), sub: 'Gross LTV - CAC', tone: netLtv >= 0 ? 'emerald' : 'rose' },
-                        { label: 'REKOMENDASI KESEHATAN', value: statusLabel, sub: 'Revenue LTV: ' + fmtRp(revenueLtv), tone: statusTone }
+                        { label: 'LTV (GROSS REVENUE)', value: fmtRp(ltvGross), sub: 'AOV × Freq × Lifespan', tone: 'slate' },
+                        { label: 'LTV (PROFIT MARGIN)', value: fmtRp(ltvNet), sub: 'LTV Gross × Margin %', tone: 'indigo' },
+                        { label: 'RASIO LTV : CAC', value: fmtMult(ratio), sub: ratio >= 3 ? 'Sehat (Target ≥ 3.0x)' : 'Perlu Optimasi (< 3.0x)', tone: ratio >= 3 ? 'emerald' : 'amber' },
+                        { label: 'CAC PAYBACK PERIOD', value: fmtNum(paybackMonths, 1) + ' bln', sub: 'Estimasi Balik Modal CAC', tone: 'sky' }
                     ];
                 }
             },
             {
-                id: 'bep-roas-cpa',
+                id: 'bep-roas',
                 number: '5',
                 shortTitle: 'Break-Even ROAS & Max CPA',
-                title: '5. Kalkulator Break-Even ROAS & Maksimal CPA/CAC',
-                formulaText: 'Margin Kotor (Rp) = Harga Jual / AOV - HPP - Biaya Variabel/Admin | Margin Kotor (%) = (Margin Kotor Rp ÷ Harga Jual) × 100% | Break-Even ROAS = 1 ÷ Margin Kotor (%) | Max CPA/CAC = Margin Kotor (Rp)',
-                explanation: 'Menentukan batas minimal ROAS agar tidak rugi (Break-Even ROAS) dan batas tertinggi biaya iklan/akuisisi per order/pelanggan (Max CPA/CAC) sebelum tergerus kerugian.',
+                title: '5. Kalkulator Break-Even ROAS, Max CPA & Break-Even CVR',
+                formulaText: 'Net Margin / Unit = Harga Jual − HPP − Biaya Variabel | Margin (%) = (Net Margin ÷ Harga Jual) × 100% | Break-Even ROAS = 1 ÷ Margin (%) | Max CPA / Break-Even CAC = Net Margin per Order | Break-Even CVR = (CPC ÷ Max CPA) × 100%',
+                explanation: 'Hitung batas impas sebelum menjalankan iklan agar Anda tahu angka ROAS minimum, batas maksimal CPA/CPP, dan CVR minimum yang dibutuhkan agar tidak merugi.',
                 inputs: [
-                    { key: 'price', label: 'Harga Jual / Rata-Rata Order (Rp)', defaultVal: 250000, sampleVal: 250000, step: 'any' },
-                    { key: 'cogs', label: 'HPP / Modal Produk per Order (Rp)', defaultVal: 90000, sampleVal: 90000, step: 'any' },
-                    { key: 'extraCost', label: 'Biaya Packing, Admin & Variabel (Rp)', defaultVal: 35000, sampleVal: 35000, step: 'any' }
+                    { key: 'sellingPrice', label: 'Harga Jual Produk / AOV (Rp)', defaultVal: 250000, sampleVal: 250000, step: 'any' },
+                    { key: 'cogs', label: 'Modal Produk / HPP (Rp)', defaultVal: 100000, sampleVal: 100000, step: 'any' },
+                    { key: 'varCost', label: 'Biaya Packing, Admin & Ongkir (Rp)', defaultVal: 25000, sampleVal: 25000, step: 'any' },
+                    { key: 'estCpc', label: 'Estimasi CPC Iklan (Rp)', defaultVal: 2500, sampleVal: 2500, step: 'any' }
                 ],
                 compute: (v) => {
-                    const marginRp = v.price - v.cogs - v.extraCost;
-                    const marginRatio = safeDiv(marginRp, v.price);
-                    const marginPct = marginRatio * 100;
-                    const bepRoas = marginRatio > 0 ? safeDiv(1, marginRatio) : 0;
-                    const maxCpa = Math.max(0, marginRp);
+                    const netMargin = v.sellingPrice - v.cogs - v.varCost;
+                    const marginRatio = safeDiv(netMargin, v.sellingPrice);
+                    const bepRoas = marginRatio > 0 ? 1 / marginRatio : 0;
+                    const maxCpa = netMargin;
+                    const bepCvr = safeDiv(v.estCpc, maxCpa) * 100;
                     return [
-                        { label: 'MARGIN KOTOR (%)', value: fmtPct(marginPct), sub: 'Profit Kotor ÷ Harga Jual', tone: marginPct > 0 ? 'blue' : 'rose' },
-                        { label: 'BREAK-EVEN ROAS', value: marginRatio > 0 ? fmtMult(bepRoas) : 'Tidak Tercapai', sub: '1 ÷ Margin Kotor (%)', tone: 'indigo' },
-                        { label: 'TARGET CPA / CAC MAKSIMAL', value: fmtRp(maxCpa), sub: 'Batas aman biaya per order', tone: 'emerald' },
-                        { label: 'MARGIN KOTOR (RP)', value: fmtRp(marginRp), sub: 'Harga - HPP - Biaya Variabel', tone: marginRp >= 0 ? 'slate' : 'rose' }
+                        { label: 'MARGIN BERSIH / ORDER', value: fmtRp(netMargin), sub: 'Margin: ' + fmtPct(marginRatio * 100), tone: netMargin > 0 ? 'slate' : 'rose' },
+                        { label: 'BREAK-EVEN ROAS', value: fmtMult(bepRoas), sub: 'Batas Minimal Impas', tone: 'indigo' },
+                        { label: 'MAX CPA / BEP CAC', value: fmtRp(maxCpa), sub: 'Batas Maksimal Biaya/Order', tone: 'amber' },
+                        { label: 'BREAK-EVEN CVR', value: fmtPct(bepCvr), sub: 'Min. CVR pada CPC tsb', tone: 'sky' }
                     ];
                 }
             },
             {
-                id: 'mer-net-profit',
+                id: 'mer-profit',
                 number: '6',
                 shortTitle: 'MER & Profit Bersih',
-                title: '6. Kalkulator MER & Profit Bersih Kampanye',
-                formulaText: 'MER (Blended ROAS) = Total Omzet ÷ Total Biaya Iklan | Net Profit = Total Omzet - Total Biaya Iklan - HPP - Biaya Operasional | ROI (%) = (Net Profit ÷ Total Seluruh Biaya) × 100%',
-                explanation: 'MER (Marketing Efficiency Ratio) melihat efisiensi pemasaran secara menyeluruh, sedangkan Net Profit & ROI menghitung keuntungan bersih setelah seluruh HPP dan biaya operasional dikurangkan.',
+                title: '6. Kalkulator MER (Marketing Efficiency Ratio), Marketing ROI & Net Profit',
+                formulaText: 'MER = Total Omzet Bisnis ÷ Total Ad Spend | Gross Profit = Total Omzet − Total HPP | Net Profit = Gross Profit − Total Ad Spend − Operasional | Marketing ROI = ((Gross Profit − Total Spend) ÷ Total Spend) × 100%',
+                explanation: 'Digunakan oleh Business Owner / CEO untuk melihat kesehatan profit menyeluruh (gabungan iklan berbayar & organik) setelah dikurangi HPP dan operasional.',
                 inputs: [
-                    { key: 'totalRevenue', label: 'Total Omzet Keseluruhan (Rp)', defaultVal: 85000000, sampleVal: 85000000, step: 'any' },
-                    { key: 'adSpend', label: 'Total Biaya Iklan / Ad Spend (Rp)', defaultVal: 17000000, sampleVal: 17000000, step: 'any' },
-                    { key: 'cogsTotal', label: 'Total HPP / Modal Barang (Rp)', defaultVal: 30000000, sampleVal: 30000000, step: 'any' },
-                    { key: 'opexTotal', label: 'Biaya Operasional & Lainnya (Rp)', defaultVal: 13000000, sampleVal: 13000000, step: 'any' }
+                    { key: 'blendedRevenue', label: 'Total Omzet Keseluruhan (Rp)', defaultVal: 120000000, sampleVal: 120000000, step: 'any' },
+                    { key: 'totalAdSpend', label: 'Total Ad Spend Semua Channel (Rp)', defaultVal: 24000000, sampleVal: 24000000, step: 'any' },
+                    { key: 'totalCogs', label: 'Total Modal Produk / HPP (Rp)', defaultVal: 48000000, sampleVal: 48000000, step: 'any' },
+                    { key: 'opex', label: 'Biaya Operasional & Tim (Rp)', defaultVal: 18000000, sampleVal: 18000000, step: 'any' }
                 ],
                 compute: (v) => {
-                    const mer = safeDiv(v.totalRevenue, v.adSpend);
-                    const totalAllCost = v.adSpend + v.cogsTotal + v.opexTotal;
-                    const netProfit = v.totalRevenue - totalAllCost;
-                    const roi = safeDiv(netProfit, totalAllCost) * 100;
+                    const mer = safeDiv(v.blendedRevenue, v.totalAdSpend);
+                    const grossProfit = v.blendedRevenue - v.totalCogs;
+                    const netProfit = grossProfit - v.totalAdSpend - v.opex;
+                    const mktRoi = safeDiv(grossProfit - v.totalAdSpend, v.totalAdSpend) * 100;
+                    const netMarginPct = safeDiv(netProfit, v.blendedRevenue) * 100;
                     return [
-                        { label: 'MER / BLENDED ROAS', value: fmtMult(mer), sub: 'Total Omzet ÷ Total Ad Spend', tone: 'indigo' },
-                        { label: 'NET PROFIT (PROFIT BERSIH)', value: fmtRp(netProfit), sub: 'Omzet - Ads - HPP - Opex', tone: netProfit >= 0 ? 'emerald' : 'rose' },
-                        { label: 'ROI (%)', value: fmtPct(roi), sub: 'Net Profit ÷ Total Seluruh Biaya', tone: roi >= 0 ? 'blue' : 'rose' },
-                        { label: 'TOTAL SELURUH BIAYA', value: fmtRp(totalAllCost), sub: 'Ads + HPP + Operasional', tone: 'slate' }
+                        { label: 'MER (BLENDED ROAS)', value: fmtMult(mer), sub: 'Total Omzet ÷ Total Spend', tone: 'indigo' },
+                        { label: 'NET PROFIT BERSIH', value: fmtRp(netProfit), sub: 'Net Margin: ' + fmtPct(netMarginPct), tone: netProfit >= 0 ? 'emerald' : 'rose' },
+                        { label: 'MARKETING ROI', value: fmtPct(mktRoi), sub: '(Gross Profit − Spend) ÷ Spend', tone: mktRoi >= 0 ? 'sky' : 'rose' },
+                        { label: 'GROSS PROFIT', value: fmtRp(grossProfit), sub: 'Omzet − HPP', tone: 'slate' }
                     ];
                 }
             },
             {
-                id: 'funnel-konversi',
+                id: 'funnel-cvr',
                 number: '7',
                 shortTitle: 'Funnel Konversi',
-                title: '7. Kalkulator Funnel Konversi (Visit/Click → Lead → Order/Purchase)',
-                formulaText: 'Click → Lead (%) = (Lead ÷ Visit/Click) × 100% | Lead → Order (%) = (Order ÷ Lead) × 100% | Visit/Click → Order (%) = (Order ÷ Visit/Click) × 100% | Overall Funnel CVR (%) = (Order ÷ Visit/Click) × 100%',
-                explanation: 'Memantau tingkat konversi di setiap tahap funnel dari kunjungan/klik awal menuju lead lalu menjadi order/pembelian, sehingga titik kebocoran funnel dapat segera diperbaiki.',
+                title: '7. Kalkulator Funnel Konversi E-Commerce (Session → ATC → Checkout → Purchase)',
+                formulaText: 'ATC Rate = (Add to Cart ÷ Sessions) × 100% | Checkout Rate = (Initiate Checkout ÷ Add to Cart) × 100% | Purchase Completion = (Purchases ÷ Checkout) × 100% | Overall Funnel CVR = (Purchases ÷ Sessions) × 100%',
+                explanation: 'Mendeteksi titik kebocoran terparah pada website atau landing page Anda, dari pengunjung masuk hingga selesai pembayaran.',
                 inputs: [
-                    { key: 'visits', label: 'Visit / Click Awal', defaultVal: 10000, sampleVal: 10000, step: 'any' },
-                    { key: 'leads', label: 'Jumlah Lead Masuk', defaultVal: 800, sampleVal: 800, step: 'any' },
-                    { key: 'orders', label: 'Jumlah Order / Purchase', defaultVal: 160, sampleVal: 160, step: 'any' }
+                    { key: 'sessions', label: 'Total Sessions / Pengunjung LP', defaultVal: 10000, sampleVal: 10000, step: 'any' },
+                    { key: 'atc', label: 'Add to Cart (ATC)', defaultVal: 1200, sampleVal: 1200, step: 'any' },
+                    { key: 'checkout', label: 'Initiate Checkout', defaultVal: 600, sampleVal: 600, step: 'any' },
+                    { key: 'purchases', label: 'Completed Purchases / Paid', defaultVal: 300, sampleVal: 300, step: 'any' }
                 ],
                 compute: (v) => {
-                    const visitToLead = safeDiv(v.leads, v.visits) * 100;
-                    const leadToOrder = safeDiv(v.orders, v.leads) * 100;
-                    const visitToOrder = safeDiv(v.orders, v.visits) * 100;
+                    const atcRate = safeDiv(v.atc, v.sessions) * 100;
+                    const checkoutRate = safeDiv(v.checkout, v.atc) * 100;
+                    const purchaseCompletion = safeDiv(v.purchases, v.checkout) * 100;
+                    const overallCvr = safeDiv(v.purchases, v.sessions) * 100;
                     return [
-                        { label: 'VISIT/CLICK → LEAD (%)', value: fmtPct(visitToLead), sub: 'Lead ÷ Visit/Click', tone: 'indigo' },
-                        { label: 'LEAD → ORDER (%)', value: fmtPct(leadToOrder), sub: 'Order ÷ Lead', tone: 'blue' },
-                        { label: 'VISIT/CLICK → ORDER (%)', value: fmtPct(visitToOrder), sub: 'Order ÷ Visit/Click', tone: 'slate' },
-                        { label: 'OVERALL FUNNEL CVR (%)', value: fmtPct(visitToOrder), sub: 'Konversi keseluruhan funnel', tone: 'emerald' }
+                        { label: 'ADD TO CART RATE', value: fmtPct(atcRate), sub: 'ATC ÷ Sessions', tone: 'sky' },
+                        { label: 'ATC → CHECKOUT RATE', value: fmtPct(checkoutRate), sub: 'Checkout ÷ ATC', tone: 'indigo' },
+                        { label: 'CHECKOUT → PAID RATE', value: fmtPct(purchaseCompletion), sub: 'Purchase ÷ Checkout', tone: 'amber' },
+                        { label: 'OVERALL FUNNEL CVR', value: fmtPct(overallCvr), sub: 'Purchase ÷ Sessions', tone: 'emerald' }
                     ];
                 }
             },
             {
-                id: 'video-lead-gen',
+                id: 'video-leads-app',
                 number: '8',
                 shortTitle: 'CPV, VTR, CPL & CPI (Video, Leads & App)',
-                title: '8. Kalkulator Video Ads, Lead Gen & App Install (CPV, VTR/Watch Rate, CPL, CPI)',
-                formulaText: 'CPV = Spend ÷ Video Views | VTR / Watch Rate (%) = (Video Views ÷ Impressions) × 100% | CPL = Spend ÷ Total Leads | Lead-to-Customer (%) = (Customer Baru ÷ Total Leads) × 100% | CPI = Spend ÷ Total Installs',
-                explanation: 'Menghitung metrik kampanye video (CPV & VTR), kampanye Lead Generation (CPL & Lead-to-Customer Rate), sekaligus kampanye App Install (CPI).',
+                title: '8. Kalkulator Video Ads (CPV & VTR), Lead Generation (CPL) & App Install (CPI)',
+                formulaText: 'CPV = Ad Spend ÷ Video Views | VTR (View-Through Rate) = (Video Views ÷ Impressions) × 100% | CPL (Cost Per Lead) = Ad Spend ÷ Total Leads | CPI (Cost Per Install) = Ad Spend ÷ Total Installs',
+                explanation: 'Cocok untuk kampanye video awareness (TikTok/YouTube/Reels), kampanye pengumpulan prospek (Leads Form/WhatsApp), maupun kampanye instalasi aplikasi (CPI).',
                 inputs: [
-                    { key: 'spend', label: 'Biaya Iklan / Spend (Rp)', defaultVal: 6000000, sampleVal: 6000000, step: 'any' },
-                    { key: 'impressions', label: 'Tayangan / Impressions', defaultVal: 180000, sampleVal: 180000, step: 'any' },
-                    { key: 'videoViews', label: 'Jumlah Video Views', defaultVal: 45000, sampleVal: 45000, step: 'any' },
-                    { key: 'leads', label: 'Total Leads Didapat', defaultVal: 300, sampleVal: 300, step: 'any' },
-                    { key: 'customers', label: 'Customer Baru (Closing dari Lead)', defaultVal: 45, sampleVal: 45, step: 'any' },
-                    { key: 'installs', label: 'Total App Installs (Jika Iklan Aplikasi)', defaultVal: 600, sampleVal: 600, step: 'any' }
+                    { key: 'spend', label: 'Ad Spend / Biaya Iklan (Rp)', defaultVal: 3000000, sampleVal: 3000000, step: 'any' },
+                    { key: 'impressions', label: 'Impressions / Tayangan', defaultVal: 150000, sampleVal: 150000, step: 'any' },
+                    { key: 'videoViews', label: 'Jumlah Video Views / ThruPlay', defaultVal: 45000, sampleVal: 45000, step: 'any' },
+                    { key: 'leads', label: 'Jumlah Leads / Prospek Masuk', defaultVal: 120, sampleVal: 120, step: 'any' },
+                    { key: 'closingCustomers', label: 'Leads Closing / App Installs', defaultVal: 30, sampleVal: 30, step: 'any' }
                 ],
                 compute: (v) => {
                     const cpv = safeDiv(v.spend, v.videoViews);
-                    const watchRate = safeDiv(v.videoViews, v.impressions) * 100;
+                    const vtr = safeDiv(v.videoViews, v.impressions) * 100;
                     const cpl = safeDiv(v.spend, v.leads);
-                    const leadToCust = safeDiv(v.customers, v.leads) * 100;
-                    const cpi = safeDiv(v.spend, v.installs);
+                    const cpiOrClosingCpa = safeDiv(v.spend, v.closingCustomers);
                     return [
-                        { label: 'CPV (COST PER VIEW)', value: fmtRp(cpv), sub: 'Spend ÷ Video Views', tone: 'indigo' },
-                        { label: 'VTR / WATCH RATE (%)', value: fmtPct(watchRate), sub: 'Video Views ÷ Impressions', tone: 'blue' },
-                        { label: 'CPL (COST PER LEAD)', value: fmtRp(cpl), sub: 'Spend ÷ Total Leads', tone: 'amber' },
-                        { label: 'LEAD-TO-CUSTOMER (%)', value: fmtPct(leadToCust), sub: 'Customer Baru ÷ Total Leads', tone: 'emerald' },
-                        { label: 'CPI (COST PER INSTALL)', value: fmtRp(cpi), sub: 'Spend ÷ Total Installs', tone: 'slate' }
+                        { label: 'CPV (COST PER VIEW)', value: fmtRp(cpv), sub: 'Spend ÷ Video Views', tone: 'slate' },
+                        { label: 'VTR (VIEW RATE)', value: fmtPct(vtr), sub: 'Views ÷ Impressions', tone: 'sky' },
+                        { label: 'CPL (COST PER LEAD)', value: fmtRp(cpl), sub: 'Spend ÷ Total Leads', tone: 'indigo' },
+                        { label: 'CPI / COST PER CLOSING', value: fmtRp(cpiOrClosingCpa), sub: 'Spend ÷ Installs / Closing', tone: 'emerald' }
                     ];
                 }
             },
             {
-                id: 'engagement-retention-growth',
+                id: 'retention-growth',
                 number: '9',
                 shortTitle: 'Engagement, Retention & Growth',
-                title: '9. Kalkulator Engagement, Retention & Growth Rate',
-                formulaText: 'Engagement Rate (%) = (Total Interaksi ÷ Reach/Audiens) × 100% | Churn Rate (%) = (Pelanggan Hilang ÷ Pelanggan Awal) × 100% | Retention Rate (%) = 100% - Churn Rate (%) | Growth Rate (%) = ((Nilai Akhir - Nilai Awal) ÷ Nilai Awal) × 100%',
-                explanation: 'Membantu memantau interaksi audiens (engagement), tingkat retensi serta churn pelanggan, dan persentase pertumbuhan metrik antar periode.',
+                title: '9. Kalkulator Social Engagement Rate, Customer Retention, Churn & Growth Rate',
+                formulaText: 'Engagement Rate (ER) = (Total Interaksi ÷ Reach/Followers) × 100% | Retention Rate = ((Pelanggan Akhir − Pelanggan Baru) ÷ Pelanggan Awal) × 100% | Churn Rate = 100% − Retention Rate | Growth Rate = ((Periode Ini − Periode Lalu) ÷ Periode Lalu) × 100%',
+                explanation: 'Mengukur kekuatan interaksi konten media sosial, tingkat kesetiaan pelanggan (retention vs churn), dan persentase pertumbuhan bisnis (MoM / YoY).',
                 inputs: [
-                    { key: 'interactions', label: 'Total Interaksi (Like+Komen+Share+Save)', defaultVal: 2400, sampleVal: 2400, step: 'any' },
-                    { key: 'reachAudience', label: 'Reach / Total Audiens Konten', defaultVal: 48000, sampleVal: 48000, step: 'any' },
-                    { key: 'startCust', label: 'Pelanggan Awal Periode', defaultVal: 1000, sampleVal: 1000, step: 'any' },
-                    { key: 'churnCust', label: 'Pelanggan Berhenti / Hilang (Churn)', defaultVal: 50, sampleVal: 50, step: 'any' },
-                    { key: 'startMetric', label: 'Nilai Awal Periode (Omzet/User)', defaultVal: 50000000, sampleVal: 50000000, step: 'any' },
-                    { key: 'endMetric', label: 'Nilai Akhir Periode (Omzet/User)', defaultVal: 62500000, sampleVal: 62500000, step: 'any' }
+                    { key: 'interactions', label: 'Total Interaksi (Like, Comment, Share, Save)', defaultVal: 1850, sampleVal: 1850, step: 'any' },
+                    { key: 'reachOrFollowers', label: 'Total Reach atau Jumlah Followers', defaultVal: 35000, sampleVal: 35000, step: 'any' },
+                    { key: 'startCust', label: 'Pelanggan Awal Periode', defaultVal: 500, sampleVal: 500, step: 'any' },
+                    { key: 'newCust', label: 'Pelanggan Baru Masuk', defaultVal: 120, sampleVal: 120, step: 'any' },
+                    { key: 'endCust', label: 'Total Pelanggan Akhir Periode', defaultVal: 560, sampleVal: 560, step: 'any' },
+                    { key: 'prevMetric', label: 'Omzet / Metrik Periode Lalu (Rp)', defaultVal: 80000000, sampleVal: 80000000, step: 'any' },
+                    { key: 'currMetric', label: 'Omzet / Metrik Periode Ini (Rp)', defaultVal: 104000000, sampleVal: 104000000, step: 'any' }
                 ],
                 compute: (v) => {
-                    const engagementRate = safeDiv(v.interactions, v.reachAudience) * 100;
-                    const churnRate = safeDiv(v.churnCust, v.startCust) * 100;
-                    const retentionRate = Math.max(0, 100 - churnRate);
-                    const growthRate = safeDiv(v.endMetric - v.startMetric, v.startMetric) * 100;
+                    const er = safeDiv(v.interactions, v.reachOrFollowers) * 100;
+                    const retention = safeDiv(v.endCust - v.newCust, v.startCust) * 100;
+                    const churn = Math.max(0, 100 - retention);
+                    const growth = safeDiv(v.currMetric - v.prevMetric, v.prevMetric) * 100;
                     return [
-                        { label: 'ENGAGEMENT RATE (%)', value: fmtPct(engagementRate), sub: 'Interaksi ÷ Reach/Audiens', tone: 'indigo' },
-                        { label: 'RETENTION RATE (%)', value: fmtPct(retentionRate), sub: '100% - Churn Rate (%)', tone: 'emerald' },
-                        { label: 'CHURN RATE (%)', value: fmtPct(churnRate), sub: 'Pelanggan Hilang ÷ Awal', tone: 'rose' },
-                        { label: 'GROWTH RATE (%)', value: (growthRate >= 0 ? '+' : '') + fmtPct(growthRate), sub: '(Akhir - Awal) ÷ Awal', tone: growthRate >= 0 ? 'blue' : 'rose' }
+                        { label: 'ENGAGEMENT RATE (ER)', value: fmtPct(er), sub: 'Interaksi ÷ Reach/Followers', tone: 'indigo' },
+                        { label: 'RETENTION RATE', value: fmtPct(retention), sub: '(Akhir − Baru) ÷ Awal', tone: 'emerald' },
+                        { label: 'CHURN RATE', value: fmtPct(churn), sub: '100% − Retention Rate', tone: churn <= 15 ? 'sky' : 'amber' },
+                        { label: 'GROWTH RATE (MoM/YoY)', value: (growth >= 0 ? '+' : '') + fmtPct(growth), sub: '(Sekarang − Lalu) ÷ Lalu', tone: growth >= 0 ? 'emerald' : 'rose' }
                     ];
                 }
             }
         ];
 
         let activeCalcId = CALC_FORMULAS[0].id;
-        const calcInputValues = {};
+        const calcInputState = {};
 
-        const CALC_QUICK_PILLS = [
-            { label: 'ROAS', formulaId: 'simulasi-iklan' },
-            { label: 'CPP / CPO', formulaId: 'simulasi-iklan' },
-            { label: 'CPC', formulaId: 'simulasi-iklan' },
-            { label: 'CTR', formulaId: 'simulasi-iklan' },
-            { label: 'CPM', formulaId: 'simulasi-iklan' },
-            { label: 'CVR', formulaId: 'simulasi-iklan' },
-            { label: 'CIR', formulaId: 'simulasi-iklan' },
-            { label: 'CAC', formulaId: 'kalkulator-cac' },
-            { label: 'AOV & Basket', formulaId: 'aov-basket-size' },
-            { label: 'LTV : CAC', formulaId: 'ltv-rasio' },
-            { label: 'BEP ROAS', formulaId: 'bep-roas-cpa' },
-            { label: 'MER & ROI', formulaId: 'mer-net-profit' },
-            { label: 'Funnel CVR', formulaId: 'funnel-konversi' },
-            { label: 'CPL', formulaId: 'video-lead-gen' },
-            { label: 'CPV & VTR', formulaId: 'video-lead-gen' },
-            { label: 'CPI', formulaId: 'video-lead-gen' },
-            { label: 'Retention & Churn', formulaId: 'engagement-retention-growth' }
-        ];
-
-        function initCalcState() {
-            CALC_FORMULAS.forEach((f) => {
-                calcInputValues[f.id] = {};
-                f.inputs.forEach((inp) => {
-                    calcInputValues[f.id][inp.key] = inp.defaultVal;
-                });
-            });
+        function getCalcFormulaById(id) {
+            return CALC_FORMULAS.find((f) => f.id === id) || CALC_FORMULAS[0];
         }
 
-        function getToneClasses(tone) {
-            const map = {
-                indigo: { card: 'bg-indigo-50/70 border-indigo-200/90', label: 'text-indigo-700', val: 'text-indigo-700', sub: 'text-indigo-600/80' },
-                blue: { card: 'bg-blue-50/70 border-blue-200/90', label: 'text-blue-700', val: 'text-blue-700', sub: 'text-blue-600/80' },
-                emerald: { card: 'bg-emerald-50/70 border-emerald-200/90', label: 'text-emerald-700', val: 'text-emerald-700', sub: 'text-emerald-600/80' },
-                amber: { card: 'bg-amber-50/70 border-amber-200/90', label: 'text-amber-800', val: 'text-amber-700', sub: 'text-amber-700/80' },
-                rose: { card: 'bg-rose-50/70 border-rose-200/90', label: 'text-rose-700', val: 'text-rose-700', sub: 'text-rose-600/80' },
-                slate: { card: 'bg-slate-50/90 border-slate-200/90', label: 'text-slate-600', val: 'text-slate-900', sub: 'text-slate-500' }
-            };
-            return map[tone] || map.slate;
+        function ensureCalcStateInitialized(formula) {
+            if (!calcInputState[formula.id]) {
+                calcInputState[formula.id] = {};
+            }
+            formula.inputs.forEach((inp) => {
+                if (calcInputState[formula.id][inp.key] === undefined) {
+                    calcInputState[formula.id][inp.key] = inp.defaultVal;
+                }
+            });
         }
 
         function selectCalcFormula(formulaId) {
@@ -2164,36 +2180,38 @@
             activeCalcId = formulaId;
             renderCalculator();
         }
+        window.selectCalcFormula = selectCalcFormula;
 
         function onCalcFieldInput(formulaId, key, rawValue) {
-            if (!calcInputValues[formulaId]) calcInputValues[formulaId] = {};
-            const num = rawValue === '' ? 0 : parseFloat(rawValue);
-            calcInputValues[formulaId][key] = Number.isFinite(num) ? num : 0;
+            if (!calcInputState[formulaId]) calcInputState[formulaId] = {};
+            const parsed = parseFloat(rawValue);
+            calcInputState[formulaId][key] = Number.isFinite(parsed) ? parsed : 0;
             renderCalcOutputsOnly();
         }
 
-        function fillActiveCalcSample() {
-            const formula = CALC_FORMULAS.find((f) => f.id === activeCalcId) || CALC_FORMULAS[0];
-            calcInputValues[formula.id] = {};
+        function fillCalcSample() {
+            const formula = getCalcFormulaById(activeCalcId);
+            calcInputState[formula.id] = {};
             formula.inputs.forEach((inp) => {
-                calcInputValues[formula.id][inp.key] = inp.sampleVal;
-                const el = document.getElementById(`calc-inp-${formula.id}-${inp.key}`);
-                if (el) el.value = inp.sampleVal;
+                calcInputState[formula.id][inp.key] = inp.sampleVal;
             });
-            renderCalcOutputsOnly();
-            showToast('Contoh angka berhasil diterapkan.', 'success');
+            renderCalculator();
+            showToast('Contoh angka berhasil diisi!', 'success');
         }
 
-        function resetActiveCalc() {
-            const formula = CALC_FORMULAS.find((f) => f.id === activeCalcId) || CALC_FORMULAS[0];
-            calcInputValues[formula.id] = {};
+        function resetCalcInputs() {
+            const formula = getCalcFormulaById(activeCalcId);
+            calcInputState[formula.id] = {};
             formula.inputs.forEach((inp) => {
-                calcInputValues[formula.id][inp.key] = 0;
-                const el = document.getElementById(`calc-inp-${formula.id}-${inp.key}`);
-                if (el) el.value = 0;
+                calcInputState[formula.id][inp.key] = 0;
             });
-            renderCalcOutputsOnly();
+            renderCalculator();
             showToast('Input kalkulator direset ke 0.', 'info');
+        }
+
+        function copyActiveCalcFormula() {
+            const formula = getCalcFormulaById(activeCalcId);
+            copyTextToClipboard(formula.formulaText);
         }
 
         function renderCalcFormulaMenu() {
@@ -2204,8 +2222,8 @@
                     return `
                         <button
                             type="button"
-                            onclick="selectCalcFormula('${escapeAttr(p.formulaId)}')"
-                            class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                            data-formula-id="${escapeAttr(p.formulaId)}"
+                            class="calc-selector-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                                 isActive
                                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                                     : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'
@@ -2213,6 +2231,10 @@
                         >${escapeHtml(p.label)}</button>
                     `;
                 }).join('');
+                pillsEl.onclick = (e) => {
+                    const btn = e.target.closest('[data-formula-id]');
+                    if (btn) selectCalcFormula(btn.getAttribute('data-formula-id'));
+                };
             }
 
             const menuEl = document.getElementById('calcFormulaMenu');
@@ -2223,166 +2245,103 @@
                 return `
                     <button
                         type="button"
-                        onclick="selectCalcFormula('${escapeAttr(f.id)}')"
-                        class="text-left px-3.5 py-2.5 rounded-2xl border transition flex items-center gap-2.5 cursor-pointer ${
+                        data-formula-id="${escapeAttr(f.id)}"
+                        class="calc-selector-btn text-left px-3.5 py-2.5 rounded-2xl border transition flex items-center gap-2.5 cursor-pointer ${
                             isActive
                                 ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                                 : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-indigo-50/60 hover:border-indigo-200'
                         }"
                     >
-                        <span class="w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                        <span class="pointer-events-none w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
                             isActive ? 'bg-white/20 text-white' : 'bg-white text-indigo-600 border border-slate-200'
                         }">${escapeHtml(f.number)}</span>
-                        <span class="text-xs font-bold leading-snug truncate">${escapeHtml(f.shortTitle)}</span>
+                        <span class="pointer-events-none text-xs font-bold leading-snug truncate">${escapeHtml(f.shortTitle)}</span>
                     </button>
                 `;
             }).join('');
+            menuEl.onclick = (e) => {
+                const btn = e.target.closest('[data-formula-id]');
+                if (btn) selectCalcFormula(btn.getAttribute('data-formula-id'));
+            };
         }
 
         function renderCalcOutputsOnly() {
-            const formula = CALC_FORMULAS.find((f) => f.id === activeCalcId) || CALC_FORMULAS[0];
-            const outGrid = document.getElementById('calcOutputsGrid');
-            if (!outGrid) return;
-
-            const currentVals = {};
-            formula.inputs.forEach((inp) => {
-                const raw = calcInputValues[formula.id]?.[inp.key];
-                const parsed = Number(raw);
-                currentVals[inp.key] = Number.isFinite(parsed) ? parsed : 0;
-            });
+            const formula = getCalcFormulaById(activeCalcId);
+            ensureCalcStateInitialized(formula);
+            const outputsEl = document.getElementById('calcOutputsGrid');
+            if (!outputsEl) return;
 
             let results = [];
             try {
-                results = formula.compute(currentVals);
+                results = formula.compute(calcInputState[formula.id]);
             } catch (err) {
-                results = [{ label: 'STATUS', value: '0', sub: 'Terjadi kesalahan input', tone: 'rose' }];
+                results = [{ label: 'STATUS', value: '0', sub: 'Periksa kembali input angka', tone: 'rose' }];
             }
 
-            outGrid.innerHTML = results.map((item) => {
-                const t = getToneClasses(item.tone);
-                const spanClass = item.wide ? 'sm:col-span-2 lg:col-span-3' : '';
+            const toneMap = {
+                indigo: { box: 'bg-indigo-50/80 border-indigo-200', title: 'text-indigo-700', val: 'text-indigo-700', sub: 'text-indigo-600/80' },
+                emerald: { box: 'bg-emerald-50/90 border-emerald-200', title: 'text-emerald-700', val: 'text-emerald-700', sub: 'text-emerald-600/80' },
+                sky: { box: 'bg-sky-50/80 border-sky-200', title: 'text-sky-700', val: 'text-sky-700', sub: 'text-sky-600/80' },
+                amber: { box: 'bg-amber-50/80 border-amber-200', title: 'text-amber-700', val: 'text-amber-700', sub: 'text-amber-600/80' },
+                rose: { box: 'bg-rose-50/80 border-rose-200', title: 'text-rose-700', val: 'text-rose-700', sub: 'text-rose-600/80' },
+                slate: { box: 'bg-slate-50 border-slate-200/80', title: 'text-slate-500', val: 'text-slate-900', sub: 'text-slate-400' }
+            };
+
+            outputsEl.innerHTML = results.map((r) => {
+                const t = toneMap[r.tone] || toneMap.slate;
                 return `
-                    <div class="p-4 rounded-2xl border ${t.card} ${spanClass} transition-all">
-                        <div class="text-[11px] font-bold uppercase tracking-wider ${t.label}">${escapeHtml(item.label)}</div>
-                        <div class="text-xl sm:text-2xl font-extrabold ${t.val} tracking-tight my-1 break-words">${escapeHtml(item.value)}</div>
-                        <div class="text-[11px] font-medium ${t.sub}">${escapeHtml(item.sub)}</div>
+                    <div class="p-4 rounded-2xl border ${t.box}">
+                        <div class="text-[11px] font-bold ${t.title}">${escapeHtml(r.label)}</div>
+                        <div class="text-base sm:text-lg font-extrabold ${t.val} mt-0.5 break-all">${escapeHtml(r.value)}</div>
+                        <div class="text-[10px] ${t.sub} mt-0.5">${escapeHtml(r.sub)}</div>
                     </div>
                 `;
             }).join('');
         }
 
         function renderCalculator() {
+            const formula = getCalcFormulaById(activeCalcId);
+            ensureCalcStateInitialized(formula);
+
             renderCalcFormulaMenu();
 
-            const formula = CALC_FORMULAS.find((f) => f.id === activeCalcId) || CALC_FORMULAS[0];
-            const infoBox = document.getElementById('calcFormulaInfoBox');
-            const workspace = document.getElementById('calcWorkspace');
+            const titleEl = document.getElementById('calcActiveTitle');
+            const descEl = document.getElementById('calcActiveDesc');
+            const formulaTextEl = document.getElementById('calcActiveFormulaText');
+            const inputsEl = document.getElementById('calcInputsGrid');
 
-            if (infoBox) {
-                infoBox.innerHTML = `
-                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(formula.title)}</h3>
-                    <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${escapeHtml(formula.explanation)}</p>
-                    <div class="mt-3 p-3 rounded-xl bg-white border border-slate-200/80">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Rumus Perhitungan:</div>
-                        <div class="text-xs font-mono-code text-slate-800 leading-relaxed break-words">${escapeHtml(formula.formulaText)}</div>
-                    </div>
-                `;
-            }
+            if (titleEl) titleEl.textContent = formula.title;
+            if (descEl) descEl.textContent = formula.explanation;
+            if (formulaTextEl) formulaTextEl.textContent = formula.formulaText;
 
-            if (workspace) {
-                const inputsHtml = formula.inputs.map((inp) => {
-                    const val = calcInputValues[formula.id]?.[inp.key] ?? inp.defaultVal;
+            if (inputsEl) {
+                inputsEl.innerHTML = formula.inputs.map((inp) => {
+                    const currentVal = calcInputState[formula.id][inp.key];
                     return `
                         <div>
-                            <label for="calc-inp-${escapeAttr(formula.id)}-${escapeAttr(inp.key)}" class="block text-xs font-bold text-slate-700 mb-1.5">
-                                ${escapeHtml(inp.label)}
-                            </label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(inp.label)}</label>
                             <input
-                                id="calc-inp-${escapeAttr(formula.id)}-${escapeAttr(inp.key)}"
                                 type="number"
                                 step="${escapeAttr(inp.step || 'any')}"
-                                value="${escapeAttr(val)}"
+                                value="${escapeAttr(currentVal)}"
                                 oninput="onCalcFieldInput('${escapeAttr(formula.id)}', '${escapeAttr(inp.key)}', this.value)"
-                                class="w-full px-3.5 py-2.5 text-sm sm:text-base font-extrabold text-slate-900 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition"
-                            />
+                                class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition"
+                            >
                         </div>
                     `;
                 }).join('');
-
-                workspace.innerHTML = `
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-3">Input Angka</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            ${inputsHtml}
-                        </div>
-                    </div>
-                    <div>
-                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-3">Hasil Perhitungan Real-Time</div>
-                        <div id="calcOutputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-                    </div>
-                `;
             }
 
             renderCalcOutputsOnly();
         }
 
-        // =====================================================================
-        // UTILITAS (TOAST, ESCAPE HTML, COPY CLIPBOARD)
-        // =====================================================================
-        let toastTimer = null;
-        function showToast(message, type = 'info') {
-            const box = document.getElementById('toastBox');
-            const icon = document.getElementById('toastIcon');
-            const msg = document.getElementById('toastMessage');
-
-            msg.textContent = message;
-            if (type === 'success') {
-                icon.className = 'fa-solid fa-circle-check text-emerald-400';
-            } else if (type === 'error') {
-                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
-            } else {
-                icon.className = 'fa-solid fa-circle-info text-sky-400';
-            }
-
-            box.classList.remove('hidden');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                box.classList.add('hidden');
-            }, 3800);
-        }
-
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function escapeAttr(str) {
-            return escapeHtml(str);
-        }
-
-        function copyTextToClipboard(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-                showToast('Rumus disalin ke clipboard!', 'success');
-            } catch (e) {
-                showToast('Gagal menyalin rumus.', 'error');
-            }
-            document.body.removeChild(ta);
+        function calculateMarketingMetrics() {
+            renderCalculator();
         }
 
         // Jalankan Saat Halaman Dimuat
         window.addEventListener('DOMContentLoaded', async () => {
             loadAppState();
-            initCalcState();
             updateCloudStatusUI();
             updateAdminModeUI();
             renderCategoryDropdown();
