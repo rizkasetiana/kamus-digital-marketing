@@ -348,24 +348,24 @@
                     <div id="calcMetricQuickPills" class="flex flex-wrap items-center gap-1.5"></div>
                 </div>
 
-                <!-- Menu Paket Rumus Kalkulator -->
+                <!-- Menu Daftar Rumus Kalkulator (Terpisah Per Metrik) -->
                 <div class="space-y-2">
                     <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 flex items-center gap-1.5">
                         <i class="fa-solid fa-calculator"></i>
-                        <span>PILIH PAKET RUMUS KALKULATOR:</span>
+                        <span>PILIH RUMUS KALKULATOR (SATU METRIK PER KALKULATOR):</span>
                     </div>
                     <div id="calcFormulaMenu" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
                 </div>
 
-                <!-- Detail Paket Rumus Aktif -->
+                <!-- Detail Rumus Aktif -->
                 <div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-4 sm:p-5 space-y-3">
                     <div class="space-y-1">
-                        <h3 id="calcActiveTitle" class="text-sm sm:text-base font-extrabold text-slate-900">1. Simulasi Iklan Utama</h3>
+                        <h3 id="calcActiveTitle" class="text-sm sm:text-base font-extrabold text-slate-900">1. Kalkulator ROAS</h3>
                         <p id="calcActiveDesc" class="text-xs text-slate-600 leading-relaxed">Penjelasan rumus.</p>
                     </div>
                     <div class="p-3 rounded-xl bg-slate-900 text-emerald-300 font-mono-code text-[11px] sm:text-xs flex items-start justify-between gap-2">
                         <span id="calcActiveFormulaText" class="break-words leading-relaxed">Rumus</span>
-                        <button type="button" onclick="copyActiveCalcFormula()" class="text-slate-400 hover:text-white shrink-0 pt-0.5" title="Salin Rumus">
+                        <button type="button" id="btnCopyActiveCalcFormula" class="text-slate-400 hover:text-white shrink-0 pt-0.5" title="Salin Rumus">
                             <i class="fa-regular fa-copy"></i>
                         </button>
                     </div>
@@ -373,14 +373,14 @@
 
                 <!-- Area Input Angka Dinamis -->
                 <div class="space-y-2">
-                    <div class="text-xs font-extrabold text-slate-700">Input Angka:</div>
+                    <div class="text-xs font-extrabold text-slate-700">Input Angka (Default 0 — Silakan Isi Manual atau Klik "Isi Contoh Angka"):</div>
                     <div id="calcInputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
                 <!-- Area Hasil Perhitungan Dinamis -->
                 <div class="space-y-2 pt-1">
                     <div class="text-xs font-extrabold text-slate-700">Hasil Perhitungan Real-Time:</div>
-                    <div id="calcOutputsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+                    <div id="calcOutputsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
                 </div>
             </div>
         </section>
@@ -700,12 +700,41 @@
         let isPushAllRunning = false;
         let isPushAllCancelled = false;
         let pendingPinCallback = null;
+        let confirmDialogCallback = null;
 
         // =====================================================================
-        // UTILITAS DASAR (ESCAPE HTML/ATTR, TOAST, FORMAT ANGKA)
+        // UTILITAS FORMAT ANGKA, KEAMANAN HTML & NOTIFIKASI
         // =====================================================================
+        function safeDiv(num, den) {
+            const n = Number(num);
+            const d = Number(den);
+            if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return 0;
+            return n / d;
+        }
+
+        function fmtRp(val) {
+            const n = Number.isFinite(val) ? val : 0;
+            return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+        }
+
+        function fmtPct(val) {
+            const n = Number.isFinite(val) ? val : 0;
+            return n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+        }
+
+        function fmtMult(val) {
+            const n = Number.isFinite(val) ? val : 0;
+            return n.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + 'x';
+        }
+
+        function fmtNum(val, decimals = 2) {
+            const n = Number.isFinite(val) ? val : 0;
+            return n.toLocaleString('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+
         function escapeHtml(str) {
-            return String(str === null || str === undefined ? '' : str)
+            if (str === null || str === undefined) return '';
+            return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -713,207 +742,125 @@
                 .replace(/'/g, '&#39;');
         }
 
-        function escapeAttr(str) {
-            return escapeHtml(str);
-        }
-
-        function safeDiv(numerator, denominator) {
-            const num = Number(numerator);
-            const den = Number(denominator);
-            if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return 0;
-            return num / den;
-        }
-
-        function fmtRp(num) {
-            const val = Number(num);
-            if (!Number.isFinite(val)) return 'Rp 0';
-            const sign = val < 0 ? '-' : '';
-            return sign + 'Rp ' + Math.round(Math.abs(val)).toLocaleString('id-ID');
-        }
-
-        function fmtPct(num) {
-            const val = Number(num);
-            if (!Number.isFinite(val)) return '0.00%';
-            return val.toFixed(2) + '%';
-        }
-
-        function fmtMult(num) {
-            const val = Number(num);
-            if (!Number.isFinite(val)) return '0.00x';
-            return val.toFixed(2) + 'x';
-        }
-
-        function fmtNum(num, decimals = 1) {
-            const val = Number(num);
-            if (!Number.isFinite(val)) return '0';
-            return val.toLocaleString('id-ID', {
-                minimumFractionDigits: decimals,
-                maximumFractionDigits: decimals
-            });
-        }
-
         let toastTimer = null;
-        function showToast(message, type = 'info') {
+        function showToast(message, type = 'success') {
             const box = document.getElementById('toastBox');
             const icon = document.getElementById('toastIcon');
-            const msg = document.getElementById('toastMessage');
+            const msgEl = document.getElementById('toastMessage');
+            if (!box || !msgEl) return;
 
-            msg.textContent = message;
-            if (type === 'success') {
-                icon.className = 'fa-solid fa-circle-check text-emerald-400';
-            } else if (type === 'error') {
-                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
-            } else {
-                icon.className = 'fa-solid fa-circle-info text-sky-400';
+            msgEl.textContent = message;
+            if (icon) {
+                if (type === 'error') {
+                    icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+                } else if (type === 'info') {
+                    icon.className = 'fa-solid fa-circle-info text-sky-400';
+                } else {
+                    icon.className = 'fa-solid fa-circle-check text-emerald-400';
+                }
             }
 
             box.classList.remove('hidden');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 box.classList.add('hidden');
-            }, 3800);
+            }, 3200);
         }
 
         function copyTextToClipboard(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
             try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
                 document.execCommand('copy');
-                showToast('Rumus disalin ke clipboard!', 'success');
+                document.body.removeChild(ta);
+                showToast('Rumus berhasil disalin ke clipboard!', 'success');
             } catch (e) {
-                showToast('Gagal menyalin rumus.', 'error');
+                showToast('Gagal menyalin teks.', 'error');
             }
-            document.body.removeChild(ta);
         }
 
         // =====================================================================
-        // INISIALISASI & PENYIMPANAN LOKAL
+        // PENYIMPANAN LOKAL (LOCALSTORAGE) & STATE APLIKASI
         // =====================================================================
         function loadAppState() {
             try {
-                const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD);
-                if (savedCloud) {
-                    const parsed = JSON.parse(savedCloud);
-                    cloudConfig.sheetUrl = parsed.sheetUrl !== undefined ? parsed.sheetUrl : DEFAULT_SHEET_URL;
-                    cloudConfig.adminPin = parsed.adminPin || DEFAULT_ADMIN_PIN;
+                const savedCloud = JSON.parse(localStorage.getItem(STORAGE_KEYS.CLOUD) || 'null');
+                if (savedCloud && typeof savedCloud === 'object') {
+                    cloudConfig.sheetUrl = savedCloud.sheetUrl !== undefined ? savedCloud.sheetUrl : DEFAULT_SHEET_URL;
+                    cloudConfig.adminPin = savedCloud.adminPin || DEFAULT_ADMIN_PIN;
                 }
-            } catch (e) {}
-
-            try {
-                const savedTerms = localStorage.getItem(STORAGE_KEYS.TERMS);
-                termsData = savedTerms ? JSON.parse(savedTerms) : JSON.parse(JSON.stringify(INITIAL_TERMS));
             } catch (e) {
-                termsData = JSON.parse(JSON.stringify(INITIAL_TERMS));
+                cloudConfig = { sheetUrl: DEFAULT_SHEET_URL, adminPin: DEFAULT_ADMIN_PIN };
             }
 
             try {
-                const savedArticles = localStorage.getItem(STORAGE_KEYS.ARTICLES);
-                articlesData = savedArticles ? JSON.parse(savedArticles) : JSON.parse(JSON.stringify(INITIAL_ARTICLES));
+                const savedTerms = JSON.parse(localStorage.getItem(STORAGE_KEYS.TERMS) || 'null');
+                if (Array.isArray(savedTerms) && savedTerms.length > 0) {
+                    termsData = savedTerms;
+                } else {
+                    termsData = INITIAL_TERMS.map((t) => ({ ...t }));
+                }
             } catch (e) {
-                articlesData = JSON.parse(JSON.stringify(INITIAL_ARTICLES));
+                termsData = INITIAL_TERMS.map((t) => ({ ...t }));
+            }
+
+            try {
+                const savedArticles = JSON.parse(localStorage.getItem(STORAGE_KEYS.ARTICLES) || 'null');
+                if (Array.isArray(savedArticles) && savedArticles.length > 0) {
+                    articlesData = savedArticles;
+                } else {
+                    articlesData = INITIAL_ARTICLES.map((a) => ({ ...a }));
+                }
+            } catch (e) {
+                articlesData = INITIAL_ARTICLES.map((a) => ({ ...a }));
             }
         }
 
-        function saveTermsLocal() {
+        function saveAppState() {
             try {
                 localStorage.setItem(STORAGE_KEYS.TERMS, JSON.stringify(termsData));
-            } catch (e) {}
-        }
-
-        function saveArticlesLocal() {
-            try {
                 localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(articlesData));
-            } catch (e) {}
-        }
-
-        function saveCloudConfigLocal() {
-            try {
                 localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
-            } catch (e) {}
+            } catch (e) {
+                // Abaikan jika kuota storage penuh
+            }
         }
 
         // =====================================================================
-        // NAVIGASI TAB UTAMA
+        // NAVIGASI TAB UTAMA & MODE ADMIN
         // =====================================================================
         function switchMainTab(tabName) {
             currentMainTab = tabName;
-            const secKamus = document.getElementById('sectionKamus');
-            const secArtikel = document.getElementById('sectionArtikel');
-            const secKalkulator = document.getElementById('sectionKalkulator');
+            const sections = {
+                kamus: document.getElementById('sectionKamus'),
+                artikel: document.getElementById('sectionArtikel'),
+                kalkulator: document.getElementById('sectionKalkulator')
+            };
+            const buttons = {
+                kamus: document.getElementById('tabBtnKamus'),
+                artikel: document.getElementById('tabBtnArtikel'),
+                kalkulator: document.getElementById('tabBtnKalkulator')
+            };
 
-            const btnKamus = document.getElementById('tabBtnKamus');
-            const btnArtikel = document.getElementById('tabBtnArtikel');
-            const btnKalkulator = document.getElementById('tabBtnKalkulator');
+            Object.keys(sections).forEach((key) => {
+                if (sections[key]) {
+                    sections[key].classList.toggle('hidden', key !== tabName);
+                }
+                if (buttons[key]) {
+                    if (key === tabName) {
+                        buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition';
+                    } else {
+                        buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
+                    }
+                }
+            });
 
-            secKamus.classList.add('hidden');
-            secArtikel.classList.add('hidden');
-            secKalkulator.classList.add('hidden');
-
-            const inactiveClass = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
-            const activeClass = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition';
-
-            btnKamus.className = inactiveClass;
-            btnArtikel.className = inactiveClass;
-            btnKalkulator.className = inactiveClass;
-
-            if (tabName === 'kamus') {
-                secKamus.classList.remove('hidden');
-                btnKamus.className = activeClass;
-                renderCategoryDropdown();
-                renderTermsGrid();
-            } else if (tabName === 'artikel') {
-                secArtikel.classList.remove('hidden');
-                btnArtikel.className = activeClass;
-                renderArticlesSection();
-            } else if (tabName === 'kalkulator') {
-                secKalkulator.classList.remove('hidden');
-                btnKalkulator.className = activeClass;
+            if (tabName === 'kalkulator') {
                 renderCalculator();
-            }
-        }
-
-        // =====================================================================
-        // MODE ADMIN & MENU DATA (WAJIB PIN JIKA MODE BACA)
-        // =====================================================================
-        function toggleAdminMode() {
-            if (isAdminMode) {
-                isAdminMode = false;
-                updateAdminModeUI();
-                showToast('Keluar dari Mode Admin (Mode Baca aktif).', 'info');
-            } else {
-                openPinModal(null);
-            }
-        }
-
-        function openPinModal(callbackAfterSuccess) {
-            pendingPinCallback = typeof callbackAfterSuccess === 'function' ? callbackAfterSuccess : null;
-            const input = document.getElementById('pinModalInput');
-            input.value = '';
-            document.getElementById('pinModal').classList.remove('hidden');
-            setTimeout(() => input.focus(), 50);
-        }
-
-        function closePinModal() {
-            document.getElementById('pinModal').classList.add('hidden');
-            pendingPinCallback = null;
-        }
-
-        function submitAdminPin() {
-            const entered = document.getElementById('pinModalInput').value.trim();
-            const validPin = String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN).trim();
-
-            if (entered === validPin) {
-                isAdminMode = true;
-                updateAdminModeUI();
-                const cb = pendingPinCallback;
-                closePinModal();
-                showToast('Berhasil masuk ke Mode Admin!', 'success');
-                if (cb) cb();
-            } else {
-                showToast('PIN Admin salah! Coba lagi.', 'error');
-                document.getElementById('pinModalInput').focus();
             }
         }
 
@@ -921,43 +868,86 @@
             const btn = document.getElementById('adminToggleBtn');
             const icon = document.getElementById('adminToggleIcon');
             const text = document.getElementById('adminToggleText');
+            if (!btn || !icon || !text) return;
 
             if (isAdminMode) {
-                btn.className = 'px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-700 flex items-center gap-1.5 transition';
-                icon.className = 'fa-solid fa-lock-open text-emerald-600';
+                btn.className = 'px-3 py-2 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-bold text-indigo-700 flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-unlock text-indigo-600';
                 text.textContent = 'Mode Admin';
             } else {
                 btn.className = 'px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
                 icon.className = 'fa-solid fa-lock text-slate-500';
                 text.textContent = 'Mode Baca';
             }
-
-            renderTermsGrid();
-            renderArticlesSection();
         }
 
+        function requireAdmin(callback) {
+            if (isAdminMode) {
+                callback();
+                return;
+            }
+            pendingPinCallback = callback;
+            const modal = document.getElementById('pinModal');
+            const input = document.getElementById('pinModalInput');
+            if (input) input.value = '';
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(() => { if (input) input.focus(); }, 50);
+        }
+
+        function closePinModal() {
+            const modal = document.getElementById('pinModal');
+            if (modal) modal.classList.add('hidden');
+            pendingPinCallback = null;
+        }
+
+        function submitAdminPin() {
+            const input = document.getElementById('pinModalInput');
+            const val = input ? input.value.trim() : '';
+            if (val === String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN)) {
+                isAdminMode = true;
+                updateAdminModeUI();
+                renderTermsGrid();
+                renderArticlesSection();
+                showToast('Berhasil masuk ke Mode Admin.', 'success');
+                const cb = pendingPinCallback;
+                closePinModal();
+                if (typeof cb === 'function') cb();
+            } else {
+                showToast('PIN Admin salah!', 'error');
+            }
+        }
+
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                updateAdminModeUI();
+                renderTermsGrid();
+                renderArticlesSection();
+                showToast('Kembali ke Mode Baca.', 'info');
+            } else {
+                requireAdmin(() => {});
+            }
+        }
+
+        // =====================================================================
+        // DROPDOWN MENU DATA & KONEKSI GOOGLE SHEETS
+        // =====================================================================
         function handleDataMenuClick(event) {
             event.stopPropagation();
             const menu = document.getElementById('dataDropdownMenu');
-            if (!isAdminMode) {
-                openPinModal(() => {
-                    menu.classList.remove('hidden');
-                });
+            if (!menu) return;
+            if (!menu.classList.contains('hidden')) {
+                menu.classList.add('hidden');
                 return;
             }
-            menu.classList.toggle('hidden');
+            requireAdmin(() => {
+                menu.classList.remove('hidden');
+            });
         }
 
         function closeDataDropdown() {
-            document.getElementById('dataDropdownMenu').classList.add('hidden');
-        }
-
-        function handleCloudStatusClick() {
-            if (!isAdminMode) {
-                openPinModal(() => openCloudSettingsModal());
-            } else {
-                openCloudSettingsModal();
-            }
+            const menu = document.getElementById('dataDropdownMenu');
+            if (menu) menu.classList.add('hidden');
         }
 
         document.addEventListener('click', (e) => {
@@ -967,116 +957,108 @@
             }
         });
 
-        // =====================================================================
-        // KONEKSI GOOGLE SHEETS & MIGRASI DATA
-        // =====================================================================
-        function updateCloudStatusUI() {
-            const btn = document.getElementById('cloudStatusBtn');
+        function updateCloudStatusUI(stateText, tone = 'auto') {
             const dot = document.getElementById('cloudStatusDot');
-            const text = document.getElementById('cloudStatusText');
+            const textEl = document.getElementById('cloudStatusText');
+            if (!dot || !textEl) return;
 
-            if (cloudConfig.sheetUrl && cloudConfig.sheetUrl.trim() !== '') {
-                btn.className = 'px-3 py-2 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                text.textContent = 'Sheets Aktif';
+            if (stateText) {
+                textEl.textContent = stateText;
+            } else if (cloudConfig.sheetUrl) {
+                textEl.textContent = 'Sheets Terhubung';
             } else {
-                btn.className = 'px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
+                textEl.textContent = 'Mode Lokal';
+            }
+
+            if (tone === 'syncing') {
+                dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse';
+            } else if (tone === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            } else if (cloudConfig.sheetUrl) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else {
                 dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                text.textContent = 'Mode Lokal';
             }
         }
 
+        function handleCloudStatusClick() {
+            requireAdmin(() => {
+                openCloudSettingsModal();
+            });
+        }
+
         function openCloudSettingsModal() {
-            document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || '';
-            document.getElementById('inputAdminPin').value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
-            document.getElementById('localCountForSync').textContent = termsData.length;
-            document.getElementById('localArticlesCountForSync').textContent = articlesData.length;
-            document.getElementById('cloudSettingsModal').classList.remove('hidden');
+            const urlInput = document.getElementById('inputSheetUrl');
+            const pinInput = document.getElementById('inputAdminPin');
+            const termCountEl = document.getElementById('localCountForSync');
+            const artCountEl = document.getElementById('localArticlesCountForSync');
+
+            if (urlInput) urlInput.value = cloudConfig.sheetUrl || '';
+            if (pinInput) pinInput.value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
+            if (termCountEl) termCountEl.textContent = termsData.length;
+            if (artCountEl) artCountEl.textContent = articlesData.length;
+
+            const modal = document.getElementById('cloudSettingsModal');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function closeCloudSettingsModal() {
-            document.getElementById('cloudSettingsModal').classList.add('hidden');
+            const modal = document.getElementById('cloudSettingsModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         async function saveCloudSettings() {
-            const url = document.getElementById('inputSheetUrl').value.trim();
-            const pin = document.getElementById('inputAdminPin').value.trim() || DEFAULT_ADMIN_PIN;
-
-            cloudConfig.sheetUrl = url;
-            cloudConfig.adminPin = pin;
-            saveCloudConfigLocal();
+            const urlInput = document.getElementById('inputSheetUrl');
+            const pinInput = document.getElementById('inputAdminPin');
+            cloudConfig.sheetUrl = urlInput ? urlInput.value.trim() : '';
+            cloudConfig.adminPin = (pinInput && pinInput.value.trim()) ? pinInput.value.trim() : DEFAULT_ADMIN_PIN;
+            saveAppState();
             updateCloudStatusUI();
             closeCloudSettingsModal();
-
-            if (url) {
+            showToast('Pengaturan koneksi & PIN disimpan.', 'success');
+            if (cloudConfig.sheetUrl) {
                 await syncFromGoogleSheets(true);
-            } else {
-                showToast('Pengaturan disimpan dalam Mode Lokal.', 'info');
             }
         }
 
         function disconnectGoogleSheets() {
             cloudConfig.sheetUrl = '';
-            saveCloudConfigLocal();
-            updateCloudStatusUI();
-            document.getElementById('inputSheetUrl').value = '';
-            showToast('Koneksi Google Sheets diputuskan.', 'info');
+            saveAppState();
+            updateCloudStatusUI('Mode Lokal');
+            closeCloudSettingsModal();
+            showToast('Koneksi Google Sheets diputus (Mode Lokal aktif).', 'info');
         }
 
-        async function syncFromGoogleSheets(showNotif = false) {
+        async function syncFromGoogleSheets(notify = false) {
             if (!cloudConfig.sheetUrl) {
-                if (showNotif) showToast('URL Google Sheets belum diatur.', 'error');
-                return null;
+                if (notify) showToast('URL Google Sheets belum diatur.', 'info');
+                return;
             }
-
-            const statusText = document.getElementById('cloudStatusText');
-            const prevText = statusText.textContent;
-            statusText.textContent = 'Menyinkronkan...';
-
+            updateCloudStatusUI('Sinkronisasi...', 'syncing');
             try {
-                const res = await fetch(cloudConfig.sheetUrl);
-                const json = await res.json();
+                const res = await fetch(cloudConfig.sheetUrl, { method: 'GET' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
 
-                if (json && json.status === 'success') {
-                    if (Array.isArray(json.data) && json.data.length > 0) {
-                        termsData = json.data.map(item => ({
-                            ...item,
-                            status: item.status || 'approved'
-                        }));
-                        saveTermsLocal();
-                    }
-                    if (Array.isArray(json.articles) && json.articles.length > 0) {
-                        articlesData = json.articles.map(art => ({
-                            ...art,
-                            status: art.status || 'approved'
-                        }));
-                        saveArticlesLocal();
-                    }
-
-                    renderCategoryDropdown();
-                    renderTermsGrid();
-                    renderArticlesSection();
-                    updateCloudStatusUI();
-
-                    if (showNotif) {
-                        showToast(`Berhasil sinkronisasi (${termsData.length} istilah & ${articlesData.length} artikel)!`, 'success');
-                    }
-                    return json;
+                if (Array.isArray(data.terms) && data.terms.length > 0) {
+                    termsData = data.terms;
                 }
+                if (Array.isArray(data.articles) && data.articles.length > 0) {
+                    articlesData = data.articles;
+                }
+                saveAppState();
+                renderCategoryDropdown();
+                renderTermsGrid();
+                renderArticlesSection();
+                updateCloudStatusUI('Sheets Terhubung');
+                if (notify) showToast('Data terbaru berhasil ditarik dari Google Sheets.', 'success');
             } catch (err) {
-                updateCloudStatusUI();
-                if (showNotif) {
-                    showToast('Gagal mengambil data dari Google Sheets. Pastikan akses Web App diatur ke "Anyone".', 'error');
-                }
-            } finally {
-                if (statusText.textContent === 'Menyinkronkan...') {
-                    statusText.textContent = prevText;
-                }
+                updateCloudStatusUI('Sheets (Offline)', 'error');
+                if (notify) showToast('Gagal menarik data dari Sheets. Menggunakan cache lokal.', 'error');
             }
-            return null;
         }
 
-        async function postActionToGoogleSheets(payload) {
+        async function postPayloadToGoogleSheets(payload) {
             if (!cloudConfig.sheetUrl) return false;
             try {
                 await fetch(cloudConfig.sheetUrl, {
@@ -1086,221 +1068,76 @@
                     body: JSON.stringify(payload)
                 });
                 return true;
-            } catch (err) {
+            } catch (e) {
                 return false;
-            }
-        }
-
-        function cancelPushAllToSheets() {
-            if (isPushAllRunning) {
-                isPushAllCancelled = true;
-                const cancelBtn = document.getElementById('btnCancelPushAll');
-                if (cancelBtn) {
-                    cancelBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>';
-                }
-            }
-        }
-
-        function sleepMs(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
-        }
-
-        async function pushAllArticlesToGoogleSheets() {
-            if (!cloudConfig.sheetUrl) {
-                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
-                openCloudSettingsModal();
-                return;
-            }
-            if (isPushAllRunning) return;
-
-            const btn = document.getElementById('btnPushArticlesOnly');
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            isPushAllCancelled = false;
-            isPushAllRunning = true;
-            if (btn) btn.disabled = true;
-            if (cancelBtn) {
-                cancelBtn.classList.remove('hidden');
-                cancelBtn.classList.add('inline-flex');
-                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
-            }
-
-            let sentCount = 0;
-            try {
-                let existingIds = new Set();
-                let existingTitles = new Set();
-                try {
-                    const checkRes = await fetch(cloudConfig.sheetUrl);
-                    const checkJson = await checkRes.json();
-                    if (checkJson && Array.isArray(checkJson.articles)) {
-                        checkJson.articles.forEach(a => {
-                            if (a.id) existingIds.add(String(a.id).trim());
-                            if (a.title) existingTitles.add(String(a.title).trim().toLowerCase());
-                        });
-                    }
-                } catch (e) {}
-
-                const toSend = articlesData.filter(a => {
-                    const idMatch = existingIds.has(String(a.id).trim());
-                    const titleMatch = existingTitles.has(String(a.title || '').trim().toLowerCase());
-                    return !idMatch && !titleMatch;
-                });
-
-                if (toSend.length === 0) {
-                    showToast('Seluruh artikel sudah tersimpan di tab Articles Google Sheets!', 'success');
-                    return;
-                }
-
-                for (let i = 0; i < toSend.length; i++) {
-                    if (isPushAllCancelled) break;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${i + 1}/${toSend.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: toSend[i] });
-                    sentCount++;
-                    await sleepMs(350);
-                }
-
-                if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentCount} dari ${toSend.length} artikel baru terkirim).`, 'info');
-                } else {
-                    showToast(`Selesai mengirim ${sentCount} artikel baru ke tab Articles Google Sheets!`, 'success');
-                }
-            } catch (err) {
-                showToast('Terjadi kendala saat mengirim artikel.', 'error');
-            } finally {
-                isPushAllRunning = false;
-                isPushAllCancelled = false;
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>';
-                }
-                if (cancelBtn) {
-                    cancelBtn.classList.add('hidden');
-                    cancelBtn.classList.remove('inline-flex');
-                }
             }
         }
 
         async function pushAllLocalToGoogleSheets() {
             if (!cloudConfig.sheetUrl) {
-                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
-                openCloudSettingsModal();
+                showToast('Hubungkan URL Google Sheets terlebih dahulu.', 'error');
                 return;
             }
             if (isPushAllRunning) return;
-
-            const btn = document.getElementById('btnPushAll');
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            isPushAllCancelled = false;
             isPushAllRunning = true;
-            if (btn) btn.disabled = true;
-            if (cancelBtn) {
-                cancelBtn.classList.remove('hidden');
-                cancelBtn.classList.add('inline-flex');
-                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
-            }
-
-            let sentTerms = 0;
-            let sentArticles = 0;
-            try {
-                let existingTermNames = new Set();
-                let existingArtTitles = new Set();
-                try {
-                    const checkRes = await fetch(cloudConfig.sheetUrl);
-                    const checkJson = await checkRes.json();
-                    if (checkJson && Array.isArray(checkJson.data)) {
-                        checkJson.data.forEach(t => {
-                            if (t.term) existingTermNames.add(String(t.term).trim().toLowerCase());
-                        });
-                    }
-                    if (checkJson && Array.isArray(checkJson.articles)) {
-                        checkJson.articles.forEach(a => {
-                            if (a.title) existingArtTitles.add(String(a.title).trim().toLowerCase());
-                        });
-                    }
-                } catch (e) {}
-
-                const termsToSend = termsData.filter(t => !existingTermNames.has(String(t.term || '').trim().toLowerCase()));
-                const articlesToSend = articlesData.filter(a => !existingArtTitles.has(String(a.title || '').trim().toLowerCase()));
-
-                if (termsToSend.length === 0 && articlesToSend.length === 0) {
-                    showToast('Seluruh istilah & artikel sudah tersimpan di Google Sheets!', 'success');
-                    return;
-                }
-
-                for (let i = 0; i < termsToSend.length; i++) {
-                    if (isPushAllCancelled) break;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Istilah (${i + 1}/${termsToSend.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create', item: termsToSend[i] });
-                    sentTerms++;
-                    await sleepMs(300);
-                }
-
-                for (let j = 0; j < articlesToSend.length; j++) {
-                    if (isPushAllCancelled) break;
-                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${j + 1}/${articlesToSend.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: articlesToSend[j] });
-                    sentArticles++;
-                    await sleepMs(350);
-                }
-
-                if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArticles} artikel terkirim).`, 'info');
-                } else {
-                    showToast(`Selesai mengirim ${sentTerms} istilah & ${sentArticles} artikel ke Google Sheets!`, 'success');
-                }
-            } catch (err) {
-                showToast('Terjadi kendala saat mengirim data ke Google Sheets.', 'error');
-            } finally {
-                isPushAllRunning = false;
-                isPushAllCancelled = false;
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah & Artikel</span>';
-                }
-                if (cancelBtn) {
-                    cancelBtn.classList.add('hidden');
-                    cancelBtn.classList.remove('inline-flex');
-                }
-            }
+            isPushAllCancelled = false;
+            showToast('Mengirim semua istilah & artikel ke Google Sheets...', 'info');
+            await postPayloadToGoogleSheets({ action: 'syncAll', terms: termsData, articles: articlesData });
+            isPushAllRunning = false;
+            showToast('Permintaan sinkronisasi semua data terkirim ke Sheets.', 'success');
         }
 
-        // =====================================================================
-        // BACKUP, RESTORE & RESET DATA
-        // =====================================================================
+        async function pushAllArticlesToGoogleSheets() {
+            if (!cloudConfig.sheetUrl) {
+                showToast('Hubungkan URL Google Sheets terlebih dahulu.', 'error');
+                return;
+            }
+            showToast('Mengirim semua artikel ke Google Sheets...', 'info');
+            await postPayloadToGoogleSheets({ action: 'syncArticles', articles: articlesData });
+            showToast('Permintaan sinkronisasi artikel terkirim ke Sheets.', 'success');
+        }
+
+        function cancelPushAllToSheets() {
+            isPushAllCancelled = true;
+            isPushAllRunning = false;
+            showToast('Proses pengiriman dibatalkan.', 'info');
+        }
+
         function exportBackupJSON() {
-            const payload = {
+            const backup = {
                 exportedAt: new Date().toISOString(),
                 terms: termsData,
                 articles: articlesData
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `backup_kamus_dm_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `backup-kamus-dm-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('File backup JSON berhasil diunduh.', 'success');
         }
 
         function triggerImportJSON() {
-            document.getElementById('importJsonFileInput').click();
+            const input = document.getElementById('importJsonFileInput');
+            if (input) input.click();
         }
 
         function handleImportJSONFile(event) {
-            const file = event.target.files[0];
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function (e) {
+            reader.onload = (e) => {
                 try {
                     const parsed = JSON.parse(e.target.result);
                     if (Array.isArray(parsed.terms)) termsData = parsed.terms;
                     if (Array.isArray(parsed.articles)) articlesData = parsed.articles;
-                    saveTermsLocal();
-                    saveArticlesLocal();
+                    saveAppState();
                     renderCategoryDropdown();
                     renderTermsGrid();
                     renderArticlesSection();
-                    showToast('Data berhasil dipulihkan dari file JSON!', 'success');
+                    showToast('Data berhasil dipulihkan dari file JSON.', 'success');
                 } catch (err) {
                     showToast('Format file JSON tidak valid.', 'error');
                 }
@@ -1310,238 +1147,273 @@
         }
 
         function openResetConfirmModal() {
+            openConfirmDialog(
+                'Reset ke Data Bawaan',
+                'Seluruh perubahan lokal akan dikembalikan ke daftar istilah dan artikel bawaan awal. Lanjutkan?',
+                () => {
+                    termsData = INITIAL_TERMS.map((t) => ({ ...t }));
+                    articlesData = INITIAL_ARTICLES.map((a) => ({ ...a }));
+                    saveAppState();
+                    renderCategoryDropdown();
+                    renderTermsGrid();
+                    renderArticlesSection();
+                    showToast('Data dikembalikan ke pengaturan bawaan.', 'success');
+                }
+            );
+        }
+
+        function openConfirmDialog(title, message, onYes) {
             const modal = document.getElementById('confirmDialogModal');
-            document.getElementById('confirmDialogTitle').textContent = 'Reset ke Data Bawaan Awal?';
-            document.getElementById('confirmDialogMessage').textContent = 'Data lokal di browser ini akan dikembalikan ke daftar istilah & 28 artikel bawaan awal. Data di Google Sheets Anda tidak terhapus.';
-            document.getElementById('confirmDialogYesBtn').onclick = () => {
-                termsData = JSON.parse(JSON.stringify(INITIAL_TERMS));
-                articlesData = JSON.parse(JSON.stringify(INITIAL_ARTICLES));
-                saveTermsLocal();
-                saveArticlesLocal();
-                renderCategoryDropdown();
-                renderTermsGrid();
-                renderArticlesSection();
-                closeConfirmDialog();
-                showToast('Data lokal dikembalikan ke bawaan awal.', 'info');
-            };
-            modal.classList.remove('hidden');
+            const titleEl = document.getElementById('confirmDialogTitle');
+            const msgEl = document.getElementById('confirmDialogMessage');
+            const yesBtn = document.getElementById('confirmDialogYesBtn');
+
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+            confirmDialogCallback = onYes;
+
+            if (yesBtn) {
+                yesBtn.onclick = () => {
+                    const cb = confirmDialogCallback;
+                    closeConfirmDialog();
+                    if (typeof cb === 'function') cb();
+                };
+            }
+            if (modal) modal.classList.remove('hidden');
         }
 
         function closeConfirmDialog() {
-            document.getElementById('confirmDialogModal').classList.add('hidden');
+            const modal = document.getElementById('confirmDialogModal');
+            if (modal) modal.classList.add('hidden');
+            confirmDialogCallback = null;
         }
 
         // =====================================================================
-        // RENDER & FILTER KAMUS + APPROVAL ISTILAH
+        // RAK BUKU / KAMUS ISTILAH & RUMUS
         // =====================================================================
+        function getApprovedTerms() {
+            return termsData.filter((t) => (t.status || 'approved') === 'approved');
+        }
+
+        function getPendingTerms() {
+            return termsData.filter((t) => t.status === 'pending');
+        }
+
         function renderCategoryDropdown() {
-            const approvedTerms = termsData.filter(t => String(t.status || 'approved').toLowerCase() === 'approved');
             const select = document.getElementById('categorySelect');
             if (!select) return;
 
+            const approved = getApprovedTerms();
             const counts = {};
-            approvedTerms.forEach(t => {
-                const cat = t.category || 'Fundamental & Strategi';
+            approved.forEach((t) => {
+                const cat = t.category || 'Lainnya';
                 counts[cat] = (counts[cat] || 0) + 1;
             });
 
             const allCats = [...CATEGORIES_ORDER];
-            Object.keys(counts).forEach(c => {
+            Object.keys(counts).forEach((c) => {
                 if (!allCats.includes(c)) allCats.push(c);
             });
 
-            let html = `<option value="ALL">Semua (${approvedTerms.length})</option>`;
-            allCats.forEach(cat => {
-                const cCount = counts[cat] || 0;
-                html += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cCount})</option>`;
+            let html = `<option value="ALL">Semua Kategori (${approved.length})</option>`;
+            allCats.forEach((cat) => {
+                const cnt = counts[cat] || 0;
+                html += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cnt})</option>`;
             });
 
             select.innerHTML = html;
             select.value = selectedCategory;
-            if (select.value !== selectedCategory) {
-                selectedCategory = 'ALL';
-                select.value = 'ALL';
-            }
-
-            document.getElementById('navTermCount').textContent = approvedTerms.length;
-            const heroCount = document.getElementById('heroTermCount');
-            if (heroCount) heroCount.textContent = `${approvedTerms.length} istilah & rumus`;
-        }
-
-        function handleCategorySelectChange() {
-            selectedCategory = document.getElementById('categorySelect').value;
-            hasUserOpenedTermsList = selectedCategory !== 'ALL' || document.getElementById('searchInput').value.trim() !== '' || onlyWithFormula;
-            renderTermsGrid();
         }
 
         function handleSearchInput() {
-            const val = document.getElementById('searchInput').value;
+            const input = document.getElementById('searchInput');
             const clearBtn = document.getElementById('clearSearchBtn');
-            if (val.trim() !== '') {
-                clearBtn.classList.remove('hidden');
+            const query = input ? input.value.trim() : '';
+
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', query.length === 0);
+            }
+            if (query.length > 0) {
                 hasUserOpenedTermsList = true;
-            } else {
-                clearBtn.classList.add('hidden');
             }
             renderTermsGrid();
         }
 
         function clearSearchInput() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('clearSearchBtn').classList.add('hidden');
-            renderTermsGrid();
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+            handleSearchInput();
+        }
+
+        function focusSearchInput() {
+            const input = document.getElementById('searchInput');
+            if (input) input.focus();
         }
 
         function toggleFormulaFilter() {
             onlyWithFormula = !onlyWithFormula;
             const btn = document.getElementById('formulaFilterBtn');
+            if (btn) {
+                if (onlyWithFormula) {
+                    btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 transition';
+                } else {
+                    btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+                }
+            }
             if (onlyWithFormula) {
-                btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 transition';
                 hasUserOpenedTermsList = true;
-            } else {
-                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
             }
             renderTermsGrid();
         }
 
-        function focusSearchInput() {
-            document.getElementById('searchInput').focus();
+        function handleCategorySelectChange() {
+            const select = document.getElementById('categorySelect');
+            selectedCategory = select ? select.value : 'ALL';
+            hasUserOpenedTermsList = true;
+            renderTermsGrid();
         }
 
         function openAllTermsList() {
+            selectedCategory = 'ALL';
+            const select = document.getElementById('categorySelect');
+            if (select) select.value = 'ALL';
             hasUserOpenedTermsList = true;
             renderTermsGrid();
         }
 
         function closeTermsList() {
             hasUserOpenedTermsList = false;
-            selectedCategory = 'ALL';
             onlyWithFormula = false;
-            document.getElementById('searchInput').value = '';
-            document.getElementById('clearSearchBtn').classList.add('hidden');
-            document.getElementById('categorySelect').value = 'ALL';
-            document.getElementById('formulaFilterBtn').className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+            selectedCategory = 'ALL';
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+            const select = document.getElementById('categorySelect');
+            if (select) select.value = 'ALL';
+            const btn = document.getElementById('formulaFilterBtn');
+            if (btn) {
+                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+            }
             renderTermsGrid();
         }
 
         function renderTermsGrid() {
-            const pendingTerms = termsData.filter(t => String(t.status || '').toLowerCase() === 'pending');
-            const pendingArticles = articlesData.filter(a => String(a.status || '').toLowerCase() === 'pending');
-            const totalPending = pendingTerms.length + pendingArticles.length;
+            const approved = getApprovedTerms();
+            const pendingTerms = getPendingTerms();
+            const pendingArticles = articlesData.filter((a) => a.status === 'pending');
 
+            const navCount = document.getElementById('navTermCount');
+            const heroCount = document.getElementById('heroTermCount');
+            if (navCount) navCount.textContent = approved.length;
+            if (heroCount) heroCount.textContent = `${approved.length} istilah & rumus`;
+
+            // Banner antrean pending
+            const totalPending = pendingTerms.length + pendingArticles.length;
             const visitorNotice = document.getElementById('visitorPendingNotice');
             const visitorTotal = document.getElementById('visitorPendingTotal');
             if (visitorNotice && visitorTotal) {
-                if (!isAdminMode && totalPending > 0) {
-                    visitorNotice.classList.remove('hidden');
-                    visitorTotal.textContent = totalPending;
-                } else {
-                    visitorNotice.classList.add('hidden');
-                }
+                visitorTotal.textContent = totalPending;
+                visitorNotice.classList.toggle('hidden', isAdminMode || totalPending === 0);
             }
 
             const pendingBox = document.getElementById('pendingTermsBox');
             const pendingList = document.getElementById('pendingTermsList');
-            const pendingCount = document.getElementById('pendingTermCount');
-            if (isAdminMode && pendingTerms.length > 0) {
-                pendingBox.classList.remove('hidden');
-                pendingCount.textContent = pendingTerms.length;
-                pendingList.innerHTML = pendingTerms.map(item => `
-                    <div class="bg-white rounded-2xl border border-amber-300 p-4 space-y-2 shadow-2xs">
+            const pendingCountEl = document.getElementById('pendingTermCount');
+            if (pendingBox && pendingList && pendingCountEl) {
+                pendingCountEl.textContent = pendingTerms.length;
+                pendingBox.classList.toggle('hidden', !isAdminMode || pendingTerms.length === 0);
+                pendingList.innerHTML = pendingTerms.map((item) => `
+                    <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2">
                         <div class="flex items-start justify-between gap-2">
                             <div>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(item.category || 'Umum')}</span>
-                                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(item.term)} ${item.fullName ? `<span class="text-xs font-medium text-slate-500">(${escapeHtml(item.fullName)})</span>` : ''}</h4>
+                                <span class="text-xs font-extrabold text-slate-900">${escapeHtml(item.term)}</span>
+                                ${item.fullName ? `<span class="text-[11px] text-slate-500 block">${escapeHtml(item.fullName)}</span>` : ''}
                             </div>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(item.category)}</span>
                         </div>
-                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
-                        ${item.formula ? `<div class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono-code text-[11px] text-indigo-700">${escapeHtml(item.formula)}</div>` : ''}
-                        <div class="flex items-center gap-2 pt-1">
-                            <button type="button" onclick="approveTerm('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-check"></i> Setujui & Terbitkan
-                            </button>
-                            <button type="button" onclick="rejectTerm('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-trash"></i> Tolak
-                            </button>
+                        <p class="text-xs text-slate-600">${escapeHtml(item.definition)}</p>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button type="button" onclick="rejectPendingTerm('${escapeHtml(item.id)}')" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Tolak</button>
+                            <button type="button" onclick="approvePendingTerm('${escapeHtml(item.id)}')" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Setujui & Terbitkan</button>
                         </div>
                     </div>
                 `).join('');
-            } else {
-                pendingBox.classList.add('hidden');
             }
 
-            const approvedTerms = termsData.filter(t => String(t.status || 'approved').toLowerCase() === 'approved');
-            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const heroCard = document.getElementById('landingHeroCard');
+            const resultContainer = document.getElementById('termsResultContainer');
 
-            const filtered = approvedTerms.filter(item => {
+            if (!hasUserOpenedTermsList && !query && selectedCategory === 'ALL' && !onlyWithFormula) {
+                if (heroCard) heroCard.classList.remove('hidden');
+                if (resultContainer) resultContainer.classList.add('hidden');
+                return;
+            }
+
+            if (heroCard) heroCard.classList.add('hidden');
+            if (resultContainer) resultContainer.classList.remove('hidden');
+
+            const filtered = approved.filter((item) => {
                 if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
-                if (onlyWithFormula && (!item.formula || String(item.formula).trim() === '')) return false;
+                if (onlyWithFormula && !(item.formula && item.formula.trim())) return false;
                 if (query) {
-                    const hay = `${item.term} ${item.fullName || ''} ${item.definition || ''} ${item.formula || ''} ${item.example || ''} ${item.category || ''}`.toLowerCase();
+                    const hay = `${item.term} ${item.fullName || ''} ${item.definition || ''} ${item.formula || ''} ${item.category || ''}`.toLowerCase();
                     if (!hay.includes(query)) return false;
                 }
                 return true;
             });
 
-            const heroCard = document.getElementById('landingHeroCard');
-            const resultContainer = document.getElementById('termsResultContainer');
-
-            if (!hasUserOpenedTermsList && query === '' && selectedCategory === 'ALL' && !onlyWithFormula) {
-                heroCard.classList.remove('hidden');
-                resultContainer.classList.add('hidden');
-                return;
-            }
-
-            heroCard.classList.add('hidden');
-            resultContainer.classList.remove('hidden');
-            document.getElementById('visibleTermsCount').textContent = filtered.length;
+            const visibleCountEl = document.getElementById('visibleTermsCount');
+            if (visibleCountEl) visibleCountEl.textContent = filtered.length;
 
             const grid = document.getElementById('termsGrid');
+            if (!grid) return;
+
             if (filtered.length === 0) {
                 grid.innerHTML = `
                     <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-2">
                         <div class="text-slate-400 text-2xl"><i class="fa-solid fa-folder-open"></i></div>
-                        <div class="text-sm font-bold text-slate-800">Istilah tidak ditemukan</div>
+                        <div class="text-sm font-extrabold text-slate-800">Istilah tidak ditemukan</div>
                         <p class="text-xs text-slate-500">Coba kata kunci lain atau usulkan istilah baru melalui tombol <strong>+ Tulis Istilah</strong>.</p>
                     </div>
                 `;
                 return;
             }
 
-            grid.innerHTML = filtered.map(item => `
-                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-3">
+            grid.innerHTML = filtered.map((item) => `
+                <article class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition p-5 flex flex-col justify-between space-y-3.5">
                     <div class="space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[10px] font-bold">${escapeHtml(item.category || 'Umum')}</span>
-                            ${isAdminMode ? `
-                                <div class="flex items-center gap-1">
-                                    <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit Istilah"><i class="fa-solid fa-pen text-xs"></i></button>
-                                    <button type="button" onclick="deleteTerm('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Istilah"><i class="fa-solid fa-trash text-xs"></i></button>
-                                </div>
-                            ` : ''}
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(item.term)}</h3>
+                                ${item.fullName ? `<div class="text-xs font-semibold text-indigo-600">${escapeHtml(item.fullName)}</div>` : ''}
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">${escapeHtml(item.category)}</span>
                         </div>
-                        <div>
-                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(item.term)}</h3>
-                            ${item.fullName ? `<p class="text-xs font-semibold text-indigo-600">${escapeHtml(item.fullName)}</p>` : ''}
-                        </div>
-                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
-                    </div>
-
-                    <div class="space-y-2 pt-1">
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
                         ${item.formula ? `
-                            <div class="p-3 rounded-2xl bg-slate-900 text-emerald-300 font-mono-code text-xs flex items-center justify-between gap-2">
-                                <span class="break-all">${escapeHtml(item.formula)}</span>
+                            <div class="p-3 rounded-2xl bg-slate-900 text-emerald-300 font-mono-code text-[11px] flex items-center justify-between gap-2">
+                                <span class="break-words">${escapeHtml(item.formula)}</span>
                                 <button type="button" onclick="copyTextToClipboard('${escapeHtml(item.formula).replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-white shrink-0" title="Salin Rumus">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
                             </div>
                         ` : ''}
                         ${item.example ? `
-                            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 leading-relaxed">
-                                <strong class="text-slate-800">Contoh:</strong> ${escapeHtml(item.example)}
+                            <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-slate-700">
+                                <span class="font-extrabold text-indigo-700">Contoh:</span> ${escapeHtml(item.example)}
                             </div>
                         ` : ''}
                     </div>
+                    ${isAdminMode ? `
+                        <div class="pt-2 border-t border-slate-100 flex items-center justify-end gap-2">
+                            <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                                <i class="fa-solid fa-pen mr-1"></i>Edit
+                            </button>
+                            <button type="button" onclick="deleteTermItem('${escapeHtml(item.id)}')" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">
+                                <i class="fa-solid fa-trash mr-1"></i>Hapus
+                            </button>
+                        </div>
+                    ` : ''}
                 </article>
             `).join('');
         }
@@ -1551,7 +1423,7 @@
             document.getElementById('editTermId').value = '';
             document.getElementById('formTermName').value = '';
             document.getElementById('formTermFullName').value = '';
-            document.getElementById('formTermCategory').value = 'Fundamental & Strategi';
+            document.getElementById('formTermCategory').value = CATEGORIES_ORDER[0];
             document.getElementById('formTermDefinition').value = '';
             document.getElementById('formTermFormula').value = '';
             document.getElementById('formTermExample').value = '';
@@ -1559,13 +1431,13 @@
         }
 
         function openEditTermModal(id) {
-            const item = termsData.find(t => String(t.id) === String(id));
+            const item = termsData.find((t) => t.id === id);
             if (!item) return;
             document.getElementById('termModalTitle').textContent = 'Edit Istilah Kamus';
             document.getElementById('editTermId').value = item.id;
             document.getElementById('formTermName').value = item.term || '';
             document.getElementById('formTermFullName').value = item.fullName || '';
-            document.getElementById('formTermCategory').value = item.category || 'Fundamental & Strategi';
+            document.getElementById('formTermCategory').value = item.category || CATEGORIES_ORDER[0];
             document.getElementById('formTermDefinition').value = item.definition || '';
             document.getElementById('formTermFormula').value = item.formula || '';
             document.getElementById('formTermExample').value = item.example || '';
@@ -1577,7 +1449,7 @@
         }
 
         async function submitTermForm() {
-            const editId = document.getElementById('editTermId').value.trim();
+            const id = document.getElementById('editTermId').value.trim();
             const term = document.getElementById('formTermName').value.trim();
             const fullName = document.getElementById('formTermFullName').value.trim();
             const category = document.getElementById('formTermCategory').value;
@@ -1590,167 +1462,148 @@
                 return;
             }
 
-            if (editId) {
-                const idx = termsData.findIndex(t => String(t.id) === String(editId));
+            if (id) {
+                const idx = termsData.findIndex((t) => t.id === id);
                 if (idx !== -1) {
                     termsData[idx] = { ...termsData[idx], term, fullName, category, definition, formula, example };
-                    saveTermsLocal();
-                    renderCategoryDropdown();
-                    renderTermsGrid();
-                    closeTermFormModal();
-                    if (cloudConfig.sheetUrl) {
-                        await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
-                    }
-                    showToast('Perubahan istilah disimpan.', 'success');
                 }
+                showToast('Perubahan istilah disimpan.', 'success');
             } else {
-                const newItem = {
-                    id: 'term-' + Date.now(),
+                const newTerm = {
+                    id: 't-' + Date.now(),
                     term,
                     fullName,
                     category,
-                    module: 'Umum / Tambahan',
+                    module: 'Kontribusi',
                     definition,
                     formula,
                     example,
-                    status: 'pending',
-                    createdAt: Date.now()
+                    status: isAdminMode ? 'approved' : 'pending',
+                    createdAt: Math.floor(Date.now() / 1000)
                 };
-                termsData.unshift(newItem);
-                saveTermsLocal();
-                renderCategoryDropdown();
-                renderTermsGrid();
-                closeTermFormModal();
-
-                if (cloudConfig.sheetUrl) {
-                    await postActionToGoogleSheets({ action: 'create', item: newItem });
-                }
-
+                termsData.unshift(newTerm);
+                await postPayloadToGoogleSheets({ action: 'addTerm', term: newTerm });
                 showToast(
                     isAdminMode
-                        ? 'Istilah masuk ke Antrean Approval. Klik "Setujui & Terbitkan" untuk menayangkannya!'
-                        : 'Istilah terkirim & menunggu persetujuan Admin sebelum masuk ke kamus.',
-                    'info'
+                        ? 'Istilah baru berhasil diterbitkan!'
+                        : 'Terima kasih! Istilah dikirim ke antrean persetujuan Admin.',
+                    'success'
                 );
             }
-        }
 
-        async function approveTerm(id) {
-            const idx = termsData.findIndex(t => String(t.id) === String(id));
-            if (idx === -1) return;
-            termsData[idx].status = 'approved';
-            saveTermsLocal();
+            saveAppState();
             renderCategoryDropdown();
             renderTermsGrid();
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
-            }
-            showToast(`Istilah "${termsData[idx].term}" disetujui & masuk ke kamus!`, 'success');
+            closeTermFormModal();
         }
 
-        async function rejectTerm(id) {
-            termsData = termsData.filter(t => String(t.id) !== String(id));
-            saveTermsLocal();
+        function approvePendingTerm(id) {
+            const item = termsData.find((t) => t.id === id);
+            if (!item) return;
+            item.status = 'approved';
+            saveAppState();
             renderCategoryDropdown();
             renderTermsGrid();
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'delete', id });
-            }
-            showToast('Usulan istilah ditolak & dihapus.', 'info');
+            postPayloadToGoogleSheets({ action: 'updateTermStatus', id, status: 'approved' });
+            showToast(`Istilah "${item.term}" disetujui & diterbitkan!`, 'success');
         }
 
-        function deleteTerm(id) {
-            const modal = document.getElementById('confirmDialogModal');
-            document.getElementById('confirmDialogTitle').textContent = 'Hapus Istilah Ini?';
-            document.getElementById('confirmDialogMessage').textContent = 'Istilah akan dihapus dari daftar kamus dan Google Sheets.';
-            document.getElementById('confirmDialogYesBtn').onclick = async () => {
-                termsData = termsData.filter(t => String(t.id) !== String(id));
-                saveTermsLocal();
+        function rejectPendingTerm(id) {
+            termsData = termsData.filter((t) => t.id !== id);
+            saveAppState();
+            renderCategoryDropdown();
+            renderTermsGrid();
+            showToast('Usulan istilah ditolak dan dihapus.', 'info');
+        }
+
+        function deleteTermItem(id) {
+            openConfirmDialog('Hapus Istilah', 'Yakin ingin menghapus istilah ini dari daftar kamus?', () => {
+                termsData = termsData.filter((t) => t.id !== id);
+                saveAppState();
                 renderCategoryDropdown();
                 renderTermsGrid();
-                closeConfirmDialog();
-                if (cloudConfig.sheetUrl) {
-                    await postActionToGoogleSheets({ action: 'delete', id });
-                }
                 showToast('Istilah berhasil dihapus.', 'info');
-            };
-            modal.classList.remove('hidden');
+            });
         }
 
         // =====================================================================
-        // RENDER ARTIKEL & APPROVAL ARTIKEL
+        // ARTIKEL PANDUAN
         // =====================================================================
+        function getApprovedArticles() {
+            return articlesData.filter((a) => (a.status || 'approved') === 'approved');
+        }
+
         function renderArticlesSection() {
-            const approvedArticles = articlesData.filter(a => String(a.status || 'approved').toLowerCase() === 'approved');
-            const pendingArticles = articlesData.filter(a => String(a.status || '').toLowerCase() === 'pending');
+            const approved = getApprovedArticles();
+            const pending = articlesData.filter((a) => a.status === 'pending');
 
-            document.getElementById('navArticleCount').textContent = approvedArticles.length;
+            const navArtCount = document.getElementById('navArticleCount');
+            if (navArtCount) navArtCount.textContent = approved.length;
 
+            // Render kategori pills
+            const pillsEl = document.getElementById('articleCategoryPills');
+            if (pillsEl) {
+                const cats = ['ALL', ...new Set(approved.map((a) => a.category).filter(Boolean))];
+                pillsEl.innerHTML = cats.map((cat) => {
+                    const isActive = cat === selectedArticleCategory;
+                    const label = cat === 'ALL' ? `Semua Artikel (${approved.length})` : cat;
+                    return `
+                        <button type="button" onclick="selectArticleCategory('${escapeHtml(cat)}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                            isActive
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }">
+                            ${escapeHtml(label)}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // Pending articles (Mode Admin)
             const pendingBox = document.getElementById('pendingArticlesBox');
             const pendingList = document.getElementById('pendingArticlesList');
             const pendingCount = document.getElementById('pendingArticleCount');
-            if (isAdminMode && pendingArticles.length > 0) {
-                pendingBox.classList.remove('hidden');
-                pendingCount.textContent = pendingArticles.length;
-                pendingList.innerHTML = pendingArticles.map(art => `
-                    <div class="bg-white rounded-2xl border border-amber-300 p-4 space-y-2 shadow-2xs">
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(art.category || 'Artikel')}</span>
-                        <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(art.title)}</h4>
-                        <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(art.summary)}</p>
-                        <div class="flex flex-wrap items-center gap-2 pt-1">
-                            <button type="button" onclick="openArticleReader('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
-                                Baca Isi
-                            </button>
-                            <button type="button" onclick="approveArticle('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-check"></i> Setujui & Terbitkan
-                            </button>
-                            <button type="button" onclick="rejectArticle('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center gap-1">
-                                <i class="fa-solid fa-trash"></i> Tolak
-                            </button>
+            if (pendingBox && pendingList && pendingCount) {
+                pendingCount.textContent = pending.length;
+                pendingBox.classList.toggle('hidden', !isAdminMode || pending.length === 0);
+                pendingList.innerHTML = pending.map((art) => `
+                    <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2">
+                        <div class="text-xs font-extrabold text-slate-900">${escapeHtml(art.title)}</div>
+                        <p class="text-[11px] text-slate-600">${escapeHtml(art.summary)}</p>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button type="button" onclick="openArticleReaderModal('${escapeHtml(art.id)}')" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Pratinjau</button>
+                            <button type="button" onclick="rejectPendingArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">Tolak</button>
+                            <button type="button" onclick="approvePendingArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Terbitkan</button>
                         </div>
                     </div>
                 `).join('');
-            } else {
-                pendingBox.classList.add('hidden');
             }
 
-            const cats = ['ALL', 'Spreadsheet & Data', 'Performance & Paid Ads', 'Analytics & Tracking', 'SEO & Konten', 'Strategi & Funnel'];
-            const pillsEl = document.getElementById('articleCategoryPills');
-            pillsEl.innerHTML = cats.map(c => {
-                const active = selectedArticleCategory === c;
-                const label = c === 'ALL' ? `Semua Artikel (${approvedArticles.length})` : c;
-                return `
-                    <button type="button" onclick="selectArticleCategory('${escapeHtml(c)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                        ${escapeHtml(label)}
-                    </button>
-                `;
-            }).join('');
-
-            const filtered = selectedArticleCategory === 'ALL'
-                ? approvedArticles
-                : approvedArticles.filter(a => a.category === selectedArticleCategory);
-
             const grid = document.getElementById('articlesGrid');
-            grid.innerHTML = filtered.map(art => `
-                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-4">
-                    <div class="space-y-2.5">
+            if (!grid) return;
+
+            const filtered = approved.filter((a) => selectedArticleCategory === 'ALL' || a.category === selectedArticleCategory);
+            grid.innerHTML = filtered.map((art) => `
+                <article class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs hover:shadow-md transition p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-bold">${escapeHtml(art.category || 'Panduan')}</span>
                             <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
                         </div>
-                        <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
                         <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(art.summary)}</p>
                     </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <span class="text-[11px] text-slate-500 font-medium">Oleh ${escapeHtml(art.author || 'Tim Redaksi')}</span>
-                        <div class="flex items-center gap-2">
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-500 font-medium truncate">Oleh ${escapeHtml(art.author || 'Tim Kamus DM')}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
                             ${isAdminMode ? `
-                                <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Artikel"><i class="fa-solid fa-trash text-xs"></i></button>
+                                <button type="button" onclick="deleteArticleItem('${escapeHtml(art.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold" title="Hapus Artikel">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
                             ` : ''}
-                            <button type="button" onclick="openArticleReader('${escapeHtml(art.id)}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold transition">
-                                Baca Panduan <i class="fa-solid fa-arrow-right ml-1"></i>
+                            <button type="button" onclick="openArticleReaderModal('${escapeHtml(art.id)}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold flex items-center gap-1.5 transition">
+                                <span>Baca Panduan</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
                             </button>
                         </div>
                     </div>
@@ -1763,24 +1616,9 @@
             renderArticlesSection();
         }
 
-        function openArticleReader(id) {
-            const art = articlesData.find(a => String(a.id) === String(id));
-            if (!art) return;
-            document.getElementById('readerArtCategory').textContent = art.category || 'Panduan';
-            document.getElementById('readerArtTitle').textContent = art.title;
-            document.getElementById('readerArtMeta').textContent = `Oleh ${art.author || 'Tim Redaksi'} • ${art.readTime || '5 menit baca'}`;
-            document.getElementById('readerArtContent').innerHTML = art.content || '';
-            document.getElementById('articleReaderModal').classList.remove('hidden');
-        }
-
-        function closeArticleReaderModal() {
-            document.getElementById('articleReaderModal').classList.add('hidden');
-        }
-
         function openArticleFormModal() {
             document.getElementById('formArtTitle').value = '';
             document.getElementById('formArtAuthor').value = '';
-            document.getElementById('formArtCategory').value = 'Spreadsheet & Data';
             document.getElementById('formArtSummary').value = '';
             document.getElementById('formArtContent').value = '';
             document.getElementById('articleFormModal').classList.remove('hidden');
@@ -1792,7 +1630,7 @@
 
         async function submitArticleForm() {
             const title = document.getElementById('formArtTitle').value.trim();
-            const author = document.getElementById('formArtAuthor').value.trim() || 'Kontributor Kamus DM';
+            const author = document.getElementById('formArtAuthor').value.trim() || 'Kontributor Komunitas';
             const category = document.getElementById('formArtCategory').value;
             const summary = document.getElementById('formArtSummary').value.trim();
             const rawContent = document.getElementById('formArtContent').value.trim();
@@ -1804,354 +1642,496 @@
 
             const formattedContent = rawContent.includes('<')
                 ? rawContent
-                : rawContent.split(/\n+/).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+                : rawContent.split(/\n+/).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
 
             const newArticle = {
                 id: 'art-' + Date.now(),
                 title,
                 author,
                 category,
-                source: 'Kontribusi Pengguna',
+                source: 'Kontribusi Pembaca',
                 readTime: Math.max(2, Math.ceil(rawContent.split(/\s+/).length / 180)) + ' menit baca',
+                status: isAdminMode ? 'approved' : 'pending',
                 summary,
-                content: formattedContent,
-                status: 'pending'
+                content: formattedContent
             };
 
             articlesData.unshift(newArticle);
-            saveArticlesLocal();
+            saveAppState();
             renderArticlesSection();
             renderTermsGrid();
             closeArticleFormModal();
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'create_article', article: newArticle });
-            }
+            await postPayloadToGoogleSheets({ action: 'addArticle', article: newArticle });
 
             showToast(
                 isAdminMode
-                    ? 'Artikel masuk ke Antrean Approval. Klik "Setujui & Terbitkan" untuk menayangkannya!'
-                    : 'Artikel terkirim & menunggu persetujuan Admin sebelum tampil di daftar artikel.',
-                'info'
+                    ? 'Artikel baru berhasil diterbitkan!'
+                    : 'Terima kasih! Artikel dikirim ke antrean persetujuan Admin.',
+                'success'
             );
         }
 
-        async function approveArticle(id) {
-            const idx = articlesData.findIndex(a => String(a.id) === String(id));
-            if (idx === -1) return;
-            articlesData[idx].status = 'approved';
-            saveArticlesLocal();
+        function approvePendingArticle(id) {
+            const art = articlesData.find((a) => a.id === id);
+            if (!art) return;
+            art.status = 'approved';
+            saveAppState();
             renderArticlesSection();
             renderTermsGrid();
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'update_article', article: articlesData[idx] });
-            }
-            showToast('Artikel disetujui & diterbitkan!', 'success');
+            showToast('Artikel berhasil diterbitkan!', 'success');
         }
 
-        async function rejectArticle(id) {
-            articlesData = articlesData.filter(a => String(a.id) !== String(id));
-            saveArticlesLocal();
+        function rejectPendingArticle(id) {
+            articlesData = articlesData.filter((a) => a.id !== id);
+            saveAppState();
             renderArticlesSection();
             renderTermsGrid();
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'delete_article', id });
-            }
-            showToast('Usulan artikel ditolak & dihapus.', 'info');
+            showToast('Usulan artikel ditolak.', 'info');
         }
 
-        function deleteArticle(id) {
-            const modal = document.getElementById('confirmDialogModal');
-            document.getElementById('confirmDialogTitle').textContent = 'Hapus Artikel Ini?';
-            document.getElementById('confirmDialogMessage').textContent = 'Artikel akan dihapus dari aplikasi dan Google Sheets.';
-            document.getElementById('confirmDialogYesBtn').onclick = async () => {
-                articlesData = articlesData.filter(a => String(a.id) !== String(id));
-                saveArticlesLocal();
+        function deleteArticleItem(id) {
+            openConfirmDialog('Hapus Artikel', 'Yakin ingin menghapus artikel ini?', () => {
+                articlesData = articlesData.filter((a) => a.id !== id);
+                saveAppState();
                 renderArticlesSection();
-                closeConfirmDialog();
-                if (cloudConfig.sheetUrl) {
-                    await postActionToGoogleSheets({ action: 'delete_article', id });
-                }
-                showToast('Artikel dihapus.', 'info');
-            };
-            modal.classList.remove('hidden');
+                showToast('Artikel berhasil dihapus.', 'info');
+            });
+        }
+
+        function openArticleReaderModal(id) {
+            const art = articlesData.find((a) => a.id === id);
+            if (!art) return;
+            document.getElementById('readerArtCategory').textContent = art.category || 'Panduan';
+            document.getElementById('readerArtTitle').textContent = art.title;
+            document.getElementById('readerArtMeta').textContent = `Oleh ${art.author || 'Tim Kamus DM'} • ${art.readTime || '5 menit baca'}`;
+            document.getElementById('readerArtContent').innerHTML = art.content || `<p>${escapeHtml(art.summary)}</p>`;
+            document.getElementById('articleReaderModal').classList.remove('hidden');
+        }
+
+        function closeArticleReaderModal() {
+            document.getElementById('articleReaderModal').classList.add('hidden');
         }
 
         // =====================================================================
-        // KALKULATOR METRIK DIGITAL MARKETING (9 PAKET RUMUS + PINTASAN METRIK)
+        // KALKULATOR METRIK DIGITAL MARKETING (TERPISAH PER RUMUS & DEFAULT 0)
         // =====================================================================
-        const CALC_QUICK_PILLS = [
-            { label: 'ROAS', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CPP / CPO', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CPC', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CTR', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CPM', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CVR', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CIR', formulaId: 'simulasi-iklan-utama' },
-            { label: 'CAC', formulaId: 'cac-lengkap' },
-            { label: 'AOV & Basket', formulaId: 'aov-basket-size' },
-            { label: 'LTV : CAC', formulaId: 'ltv-cac' },
-            { label: 'BEP ROAS', formulaId: 'bep-roas' },
-            { label: 'MER & ROI', formulaId: 'mer-profit' },
-            { label: 'Funnel CVR', formulaId: 'funnel-cvr' },
-            { label: 'CPL', formulaId: 'video-leads-app' },
-            { label: 'CPV & VTR', formulaId: 'video-leads-app' },
-            { label: 'CPI', formulaId: 'video-leads-app' },
-            { label: 'Retention & Churn', formulaId: 'retention-growth' }
-        ];
-
         const CALC_FORMULAS = [
             {
-                id: 'simulasi-iklan-utama',
+                id: 'roas',
                 number: '1',
-                shortTitle: 'ROAS, CPP/CPO, CPC, CTR, CPM, CVR',
-                title: '1. Simulasi Iklan Utama (ROAS, CPP/CPO/CPA, CPC, CTR, CPM, CVR, CIR)',
-                formulaText: 'CTR = (Klik ÷ Tayangan) × 100% | CPC = Spend ÷ Klik | CPM = (Spend ÷ Tayangan) × 1.000 | CVR = (Order ÷ Klik) × 100% | CPP/CPO = Spend ÷ Order | ROAS = Omzet ÷ Spend | CIR = (Spend ÷ Omzet) × 100%',
-                explanation: 'Gunakan simulasi ini untuk membaca efisiensi iklan dari atas ke bawah (top-of-funnel hingga transaksi). CPP (Cost Per Purchase) / CPO (Cost Per Order) / CPA menunjukkan biaya per pembelian.',
+                pillLabel: 'ROAS',
+                shortTitle: 'ROAS (Return on Ad Spend)',
+                title: '1. Kalkulator ROAS (Return on Ad Spend)',
+                formulaText: 'ROAS = Total Omzet Iklan (Revenue) ÷ Biaya Iklan (Ad Spend)',
+                explanation: 'Mengukur berapa rupiah pendapatan kotor yang dihasilkan dari setiap Rp 1 biaya iklan yang dikeluarkan.',
                 inputs: [
-                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', defaultVal: 5000000, sampleVal: 5000000, step: 'any' },
-                    { key: 'impressions', label: 'Tayangan / Impressions', defaultVal: 250000, sampleVal: 250000, step: 'any' },
-                    { key: 'clicks', label: 'Jumlah Klik / Clicks', defaultVal: 4500, sampleVal: 4500, step: 'any' },
-                    { key: 'conversions', label: 'Konversi / Purchase / Order', defaultVal: 135, sampleVal: 135, step: 'any' },
-                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 27000000, sampleVal: 27000000, step: 'any' }
+                    { key: 'revenue', label: 'Total Omzet dari Iklan / Revenue (Rp)', sampleVal: 27000000 },
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 5000000 }
+                ],
+                compute: (v) => {
+                    const roas = safeDiv(v.revenue, v.spend);
+                    const grossProfit = v.revenue - v.spend;
+                    return [
+                        { label: 'HASIL ROAS', value: fmtMult(roas), sub: 'Revenue ÷ Ad Spend', tone: roas >= 1 ? 'emerald' : 'indigo' },
+                        { label: 'SELISIH OMZET − SPEND', value: fmtRp(grossProfit), sub: 'Pendapatan Kotor Setelah Biaya Iklan', tone: grossProfit >= 0 ? 'slate' : 'rose' }
+                    ];
+                }
+            },
+            {
+                id: 'cpp-cpo',
+                number: '2',
+                pillLabel: 'CPP / CPO / CPA',
+                shortTitle: 'CPP / CPO / CPA (Biaya per Order)',
+                title: '2. Kalkulator CPP / CPO / CPA (Cost Per Purchase / Order / Action)',
+                formulaText: 'CPP / CPO / CPA = Total Biaya Iklan (Ad Spend) ÷ Jumlah Pembelian / Konversi',
+                explanation: 'Menghitung rata-rata biaya iklan yang dibutuhkan untuk menghasilkan 1 transaksi pembelian atau konversi.',
+                inputs: [
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 5000000 },
+                    { key: 'orders', label: 'Jumlah Pembelian / Order / Konversi', sampleVal: 125 }
+                ],
+                compute: (v) => {
+                    const cpp = safeDiv(v.spend, v.orders);
+                    return [
+                        { label: 'CPP / CPO / CPA', value: fmtRp(cpp), sub: 'Ad Spend ÷ Jumlah Order', tone: 'amber' }
+                    ];
+                }
+            },
+            {
+                id: 'ctr',
+                number: '3',
+                pillLabel: 'CTR',
+                shortTitle: 'CTR (Click-Through Rate)',
+                title: '3. Kalkulator CTR (Click-Through Rate)',
+                formulaText: 'CTR (%) = (Jumlah Klik ÷ Jumlah Tayangan / Impressions) × 100%',
+                explanation: 'Mengukur persentase orang yang mengklik iklan setelah melihat tayangan iklan tersebut.',
+                inputs: [
+                    { key: 'clicks', label: 'Jumlah Klik / Clicks', sampleVal: 4500 },
+                    { key: 'impressions', label: 'Jumlah Tayangan / Impressions', sampleVal: 250000 }
                 ],
                 compute: (v) => {
                     const ctr = safeDiv(v.clicks, v.impressions) * 100;
-                    const cpc = safeDiv(v.spend, v.clicks);
-                    const cpm = safeDiv(v.spend, v.impressions) * 1000;
-                    const cvr = safeDiv(v.conversions, v.clicks) * 100;
-                    const cpp = safeDiv(v.spend, v.conversions);
-                    const roas = safeDiv(v.revenue, v.spend);
-                    const cir = safeDiv(v.spend, v.revenue) * 100;
-                    const grossProfit = v.revenue - v.spend;
                     return [
-                        { label: 'ROAS', value: fmtMult(roas), sub: 'Omzet ÷ Spend', tone: roas >= 1 ? 'emerald' : 'rose' },
-                        { label: 'CPP / CPO / CPA', value: fmtRp(cpp), sub: 'Spend ÷ Purchase', tone: 'amber' },
-                        { label: 'CPC', value: fmtRp(cpc), sub: 'Spend ÷ Klik', tone: 'slate' },
-                        { label: 'CTR', value: fmtPct(ctr), sub: 'Klik ÷ Tayangan', tone: 'indigo' },
-                        { label: 'CPM', value: fmtRp(cpm), sub: 'Per 1.000 Tayangan', tone: 'slate' },
-                        { label: 'CVR', value: fmtPct(cvr), sub: 'Purchase ÷ Klik', tone: 'sky' },
-                        { label: 'CIR (Cost Income Ratio)', value: fmtPct(cir), sub: 'Spend ÷ Omzet', tone: 'slate' },
-                        { label: 'GROSS AD PROFIT', value: fmtRp(grossProfit), sub: 'Omzet − Spend', tone: grossProfit >= 0 ? 'emerald' : 'rose' }
+                        { label: 'HASIL CTR', value: fmtPct(ctr), sub: '(Clicks ÷ Impressions) × 100%', tone: 'indigo' }
                     ];
                 }
             },
             {
-                id: 'cac-lengkap',
-                number: '2',
-                shortTitle: 'CAC & First Purchase CAC',
-                title: '2. Kalkulator CAC (Paid CAC, Fully-Loaded CAC & First Purchase CAC)',
-                formulaText: 'Total Biaya Akuisisi = Ad Spend + Biaya Marketing/Gaji Tim | CAC = Total Biaya Akuisisi ÷ Pelanggan Baru | First Purchase CAC = Total Biaya Akuisisi ÷ Pembeli Pertama Kali | Paid-Only CAC = Ad Spend ÷ Pelanggan Baru',
-                explanation: 'Menghitung biaya akuisisi pelanggan baru (CAC), membedakan Paid CAC murni vs Fully-Loaded CAC (termasuk biaya tim/operasional) serta First Purchase CAC.',
-                inputs: [
-                    { key: 'adSpend', label: 'Ad Spend / Biaya Iklan (Rp)', defaultVal: 8000000, sampleVal: 8000000, step: 'any' },
-                    { key: 'teamCost', label: 'Biaya Marketing / Gaji Tim (Rp)', defaultVal: 4500000, sampleVal: 4500000, step: 'any' },
-                    { key: 'newCustomers', label: 'Jumlah Pelanggan Baru', defaultVal: 125, sampleVal: 125, step: 'any' },
-                    { key: 'firstBuyers', label: 'Jumlah Pembeli Pertama Kali (First Purchase)', defaultVal: 100, sampleVal: 100, step: 'any' }
-                ],
-                compute: (v) => {
-                    const totalCost = v.adSpend + v.teamCost;
-                    const cac = safeDiv(totalCost, v.newCustomers);
-                    const firstPurchaseCac = safeDiv(totalCost, v.firstBuyers);
-                    const paidOnlyCac = safeDiv(v.adSpend, v.newCustomers);
-                    return [
-                        { label: 'TOTAL BIAYA AKUISISI', value: fmtRp(totalCost), sub: 'Ad Spend + Gaji/Biaya Tim', tone: 'slate' },
-                        { label: 'CAC (ALL NEW CUST)', value: fmtRp(cac), sub: 'Total Biaya ÷ Pelanggan Baru', tone: 'indigo' },
-                        { label: 'FIRST PURCHASE CAC', value: fmtRp(firstPurchaseCac), sub: 'Total Biaya ÷ First Buyers', tone: 'emerald' },
-                        { label: 'PAID-ONLY CAC', value: fmtRp(paidOnlyCac), sub: 'Ad Spend ÷ Pelanggan Baru', tone: 'amber' }
-                    ];
-                }
-            },
-            {
-                id: 'aov-basket-size',
-                number: '3',
-                shortTitle: 'AOV & Basket Size',
-                title: '3. Kalkulator AOV (Average Order Value) & Average Basket Size (ABS)',
-                formulaText: 'AOV = Total Omzet ÷ Total Order | First Purchase AOV = Omzet Pembelian Pertama ÷ Order Pertama | Average Basket Size (ABS) = Total Unit Terjual ÷ Total Order | Harga Rata-Rata per Item = Total Omzet ÷ Total Unit',
-                explanation: 'Mengukur rata-rata nilai transaksi per pesanan (AOV) serta rata-rata jumlah produk per keranjang (ABS) untuk strategi bundling dan upselling.',
-                inputs: [
-                    { key: 'totalRevenue', label: 'Total Omzet / Revenue (Rp)', defaultVal: 45000000, sampleVal: 45000000, step: 'any' },
-                    { key: 'totalOrders', label: 'Total Jumlah Order / Transaksi', defaultVal: 225, sampleVal: 225, step: 'any' },
-                    { key: 'totalUnits', label: 'Total Kuantitas / Item Terjual', defaultVal: 540, sampleVal: 540, step: 'any' },
-                    { key: 'firstRevenue', label: 'Omzet Pembelian Pertama (Rp)', defaultVal: 24000000, sampleVal: 24000000, step: 'any' },
-                    { key: 'firstOrders', label: 'Jumlah Order Pembelian Pertama', defaultVal: 150, sampleVal: 150, step: 'any' }
-                ],
-                compute: (v) => {
-                    const aov = safeDiv(v.totalRevenue, v.totalOrders);
-                    const firstAov = safeDiv(v.firstRevenue, v.firstOrders);
-                    const abs = safeDiv(v.totalUnits, v.totalOrders);
-                    const avgItemPrice = safeDiv(v.totalRevenue, v.totalUnits);
-                    return [
-                        { label: 'AOV OVERALL', value: fmtRp(aov), sub: 'Total Omzet ÷ Total Order', tone: 'indigo' },
-                        { label: 'AOV FIRST PURCHASE', value: fmtRp(firstAov), sub: 'Omzet Pertama ÷ Order Pertama', tone: 'sky' },
-                        { label: 'AVERAGE BASKET SIZE', value: fmtNum(abs, 2) + ' pcs', sub: 'Total Unit ÷ Total Order', tone: 'emerald' },
-                        { label: 'HARGA RATA-RATA / ITEM', value: fmtRp(avgItemPrice), sub: 'Total Omzet ÷ Total Unit', tone: 'slate' }
-                    ];
-                }
-            },
-            {
-                id: 'ltv-cac',
+                id: 'cpc',
                 number: '4',
-                shortTitle: 'LTV & Rasio LTV:CAC',
-                title: '4. Kalkulator CLV / LTV & Rasio LTV:CAC',
-                formulaText: 'LTV Gross = AOV × Frekuensi Beli/Tahun × Durasi Pelanggan (Tahun) | LTV Net Margin = LTV Gross × Gross Margin (%) | Rasio LTV:CAC = LTV Net ÷ CAC | Payback Period = CAC ÷ (LTV Net ÷ Bulan)',
-                explanation: 'Menilai kelayakan profitabilitas jangka panjang. Idealnya rasio LTV:CAC berada di atas 3.0x agar bisnis sehat dan siap scale-up.',
+                pillLabel: 'CPC',
+                shortTitle: 'CPC (Cost Per Click)',
+                title: '4. Kalkulator CPC (Cost Per Click)',
+                formulaText: 'CPC = Total Biaya Iklan (Ad Spend) ÷ Total Klik (Clicks)',
+                explanation: 'Menghitung rata-rata biaya yang Anda bayarkan untuk setiap 1 kali klik pada iklan.',
                 inputs: [
-                    { key: 'aov', label: 'Rata-Rata Nilai Order / AOV (Rp)', defaultVal: 200000, sampleVal: 200000, step: 'any' },
-                    { key: 'freqPerYear', label: 'Frekuensi Beli per Tahun (kali)', defaultVal: 4, sampleVal: 4, step: 'any' },
-                    { key: 'lifespanYears', label: 'Rata-Rata Lama Bertahan (Tahun)', defaultVal: 2.5, sampleVal: 2.5, step: 'any' },
-                    { key: 'marginPct', label: 'Gross Profit Margin (%)', defaultVal: 60, sampleVal: 60, step: 'any' },
-                    { key: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', defaultVal: 180000, sampleVal: 180000, step: 'any' }
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 5000000 },
+                    { key: 'clicks', label: 'Total Klik / Clicks', sampleVal: 2500 }
+                ],
+                compute: (v) => {
+                    const cpc = safeDiv(v.spend, v.clicks);
+                    return [
+                        { label: 'HASIL CPC', value: fmtRp(cpc), sub: 'Ad Spend ÷ Total Clicks', tone: 'sky' }
+                    ];
+                }
+            },
+            {
+                id: 'cpm',
+                number: '5',
+                pillLabel: 'CPM',
+                shortTitle: 'CPM (Cost Per 1.000 Impressions)',
+                title: '5. Kalkulator CPM (Cost Per Mille / 1.000 Tayangan)',
+                formulaText: 'CPM = (Total Biaya Iklan ÷ Total Tayangan) × 1.000',
+                explanation: 'Mengukur biaya yang dikeluarkan untuk mendapatkan setiap 1.000 kali tayangan iklan di layar audiens.',
+                inputs: [
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 3000000 },
+                    { key: 'impressions', label: 'Total Tayangan / Impressions', sampleVal: 150000 }
+                ],
+                compute: (v) => {
+                    const cpm = safeDiv(v.spend, v.impressions) * 1000;
+                    return [
+                        { label: 'HASIL CPM', value: fmtRp(cpm), sub: 'Biaya per 1.000 Tayangan', tone: 'slate' }
+                    ];
+                }
+            },
+            {
+                id: 'cvr',
+                number: '6',
+                pillLabel: 'CVR',
+                shortTitle: 'CVR (Conversion Rate)',
+                title: '6. Kalkulator CVR (Conversion Rate)',
+                formulaText: 'CVR (%) = (Jumlah Konversi / Order ÷ Total Klik / Pengunjung) × 100%',
+                explanation: 'Mengukur persentase pengunjung atau klik yang berhasil menyelesaikan tindakan tujuan (pembelian / pendaftaran).',
+                inputs: [
+                    { key: 'conversions', label: 'Jumlah Konversi / Pembelian', sampleVal: 135 },
+                    { key: 'clicks', label: 'Total Klik / Pengunjung Landing Page', sampleVal: 4500 }
+                ],
+                compute: (v) => {
+                    const cvr = safeDiv(v.conversions, v.clicks) * 100;
+                    return [
+                        { label: 'HASIL CVR', value: fmtPct(cvr), sub: '(Konversi ÷ Klik) × 100%', tone: 'emerald' }
+                    ];
+                }
+            },
+            {
+                id: 'cir',
+                number: '7',
+                pillLabel: 'CIR',
+                shortTitle: 'CIR (Cost Income Ratio)',
+                title: '7. Kalkulator CIR (Cost Income Ratio)',
+                formulaText: 'CIR (%) = (Biaya Iklan ÷ Total Omzet) × 100%',
+                explanation: 'Kebalikan dari ROAS dalam bentuk persentase; menunjukkan berapa persen porsi omzet yang habis untuk biaya iklan.',
+                inputs: [
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 5000000 },
+                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', sampleVal: 25000000 }
+                ],
+                compute: (v) => {
+                    const cir = safeDiv(v.spend, v.revenue) * 100;
+                    return [
+                        { label: 'HASIL CIR', value: fmtPct(cir), sub: '(Ad Spend ÷ Revenue) × 100%', tone: 'amber' }
+                    ];
+                }
+            },
+            {
+                id: 'cac',
+                number: '8',
+                pillLabel: 'CAC',
+                shortTitle: 'CAC (Customer Acquisition Cost)',
+                title: '8. Kalkulator CAC (Customer Acquisition Cost)',
+                formulaText: 'CAC = (Biaya Iklan + Biaya Marketing/Tim) ÷ Jumlah Pelanggan Baru',
+                explanation: 'Menghitung total biaya rata-rata untuk mendapatkan satu pelanggan baru yang bertransaksi.',
+                inputs: [
+                    { key: 'adSpend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 8000000 },
+                    { key: 'marketingCost', label: 'Biaya Marketing / Gaji Tim (Rp)', sampleVal: 4500000 },
+                    { key: 'newCustomers', label: 'Jumlah Pelanggan Baru', sampleVal: 125 }
+                ],
+                compute: (v) => {
+                    const totalCost = v.adSpend + v.marketingCost;
+                    const cac = safeDiv(totalCost, v.newCustomers);
+                    return [
+                        { label: 'TOTAL BIAYA AKUISISI', value: fmtRp(totalCost), sub: 'Ad Spend + Biaya Marketing', tone: 'slate' },
+                        { label: 'HASIL CAC', value: fmtRp(cac), sub: 'Total Biaya ÷ Pelanggan Baru', tone: 'indigo' }
+                    ];
+                }
+            },
+            {
+                id: 'aov',
+                number: '9',
+                pillLabel: 'AOV',
+                shortTitle: 'AOV (Average Order Value)',
+                title: '9. Kalkulator AOV (Average Order Value)',
+                formulaText: 'AOV = Total Omzet (Revenue) ÷ Total Jumlah Order',
+                explanation: 'Mengukur rata-rata nilai rupiah yang dibelanjakan pelanggan dalam satu kali transaksi pesanan.',
+                inputs: [
+                    { key: 'revenue', label: 'Total Omzet / Revenue (Rp)', sampleVal: 45000000 },
+                    { key: 'orders', label: 'Total Jumlah Order / Transaksi', sampleVal: 225 }
+                ],
+                compute: (v) => {
+                    const aov = safeDiv(v.revenue, v.orders);
+                    return [
+                        { label: 'HASIL AOV', value: fmtRp(aov), sub: 'Total Omzet ÷ Total Order', tone: 'indigo' }
+                    ];
+                }
+            },
+            {
+                id: 'basket-size',
+                number: '10',
+                pillLabel: 'Basket Size',
+                shortTitle: 'Average Basket Size (ABS)',
+                title: '10. Kalkulator Average Basket Size (ABS)',
+                formulaText: 'Average Basket Size = Total Unit / Kuantitas Terjual ÷ Total Jumlah Order',
+                explanation: 'Menghitung rata-rata jumlah item produk yang dibeli pelanggan dalam setiap kali checkout.',
+                inputs: [
+                    { key: 'units', label: 'Total Kuantitas / Unit Terjual', sampleVal: 540 },
+                    { key: 'orders', label: 'Total Jumlah Order / Transaksi', sampleVal: 225 }
+                ],
+                compute: (v) => {
+                    const abs = safeDiv(v.units, v.orders);
+                    return [
+                        { label: 'AVERAGE BASKET SIZE', value: fmtNum(abs, 2) + ' item/order', sub: 'Total Unit ÷ Total Order', tone: 'emerald' }
+                    ];
+                }
+            },
+            {
+                id: 'ltv',
+                number: '11',
+                pillLabel: 'LTV / CLV',
+                shortTitle: 'LTV / CLV (Customer Lifetime Value)',
+                title: '11. Kalkulator LTV / CLV (Customer Lifetime Value)',
+                formulaText: 'LTV Gross = AOV × Frekuensi Beli/Tahun × Lama Bertahan (Tahun) | LTV Net = LTV Gross × Gross Margin (%)',
+                explanation: 'Memperkirakan total pendapatan maupun laba kotor yang dihasilkan satu pelanggan selama berlangganan atau berbelanja.',
+                inputs: [
+                    { key: 'aov', label: 'Rata-Rata Nilai Order / AOV (Rp)', sampleVal: 200000 },
+                    { key: 'freqPerYear', label: 'Frekuensi Beli per Tahun (kali)', sampleVal: 4 },
+                    { key: 'lifespanYears', label: 'Lama Pelanggan Bertahan (Tahun)', sampleVal: 2.5 },
+                    { key: 'marginPct', label: 'Gross Profit Margin (%)', sampleVal: 60 }
                 ],
                 compute: (v) => {
                     const ltvGross = v.aov * v.freqPerYear * v.lifespanYears;
                     const ltvNet = ltvGross * (v.marginPct / 100);
-                    const ratio = safeDiv(ltvNet, v.cac);
-                    const monthlyNetVal = safeDiv(ltvNet, v.lifespanYears * 12);
-                    const paybackMonths = safeDiv(v.cac, monthlyNetVal);
                     return [
-                        { label: 'LTV (GROSS REVENUE)', value: fmtRp(ltvGross), sub: 'AOV × Freq × Lifespan', tone: 'slate' },
-                        { label: 'LTV (PROFIT MARGIN)', value: fmtRp(ltvNet), sub: 'LTV Gross × Margin %', tone: 'indigo' },
-                        { label: 'RASIO LTV : CAC', value: fmtMult(ratio), sub: ratio >= 3 ? 'Sehat (Target ≥ 3.0x)' : 'Perlu Optimasi (< 3.0x)', tone: ratio >= 3 ? 'emerald' : 'amber' },
-                        { label: 'CAC PAYBACK PERIOD', value: fmtNum(paybackMonths, 1) + ' bln', sub: 'Estimasi Balik Modal CAC', tone: 'sky' }
+                        { label: 'LTV GROSS (OMZET)', value: fmtRp(ltvGross), sub: 'AOV × Frekuensi × Tahun', tone: 'slate' },
+                        { label: 'LTV NET (PROFIT)', value: fmtRp(ltvNet), sub: 'LTV Gross × Margin (%)', tone: 'indigo' }
+                    ];
+                }
+            },
+            {
+                id: 'ltv-cac-ratio',
+                number: '12',
+                pillLabel: 'LTV : CAC',
+                shortTitle: 'Rasio LTV : CAC',
+                title: '12. Kalkulator Rasio LTV : CAC',
+                formulaText: 'Rasio LTV : CAC = Nilai LTV ÷ Biaya Akuisisi (CAC)',
+                explanation: 'Membandingkan nilai seumur hidup pelanggan dengan biaya akuisisinya. Standar bisnis sehat umumnya ≥ 3.0x.',
+                inputs: [
+                    { key: 'ltv', label: 'Nilai LTV Pelanggan (Rp)', sampleVal: 1200000 },
+                    { key: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', sampleVal: 300000 }
+                ],
+                compute: (v) => {
+                    const ratio = safeDiv(v.ltv, v.cac);
+                    return [
+                        { label: 'RASIO LTV : CAC', value: fmtMult(ratio), sub: ratio >= 3 ? 'Sehat (Ideal ≥ 3.0x)' : 'Perlu Optimasi (< 3.0x)', tone: ratio >= 3 ? 'emerald' : 'amber' }
                     ];
                 }
             },
             {
                 id: 'bep-roas',
-                number: '5',
+                number: '13',
+                pillLabel: 'BEP ROAS',
                 shortTitle: 'Break-Even ROAS & Max CPA',
-                title: '5. Kalkulator Break-Even ROAS, Max CPA & Break-Even CVR',
-                formulaText: 'Net Margin / Unit = Harga Jual − HPP − Biaya Variabel | Margin (%) = (Net Margin ÷ Harga Jual) × 100% | Break-Even ROAS = 1 ÷ Margin (%) | Max CPA / Break-Even CAC = Net Margin per Order | Break-Even CVR = (CPC ÷ Max CPA) × 100%',
-                explanation: 'Hitung batas impas sebelum menjalankan iklan agar Anda tahu angka ROAS minimum, batas maksimal CPA/CPP, dan CVR minimum yang dibutuhkan agar tidak merugi.',
+                title: '13. Kalkulator Break-Even ROAS & Batas Maksimal CPA',
+                formulaText: 'Profit per Unit = Harga Jual − HPP − Biaya Variabel | Break-Even ROAS = Harga Jual ÷ Profit per Unit',
+                explanation: 'Menentukan batas minimal ROAS dan batas maksimal biaya per order agar kampanye iklan tidak mengalami kerugian.',
                 inputs: [
-                    { key: 'sellingPrice', label: 'Harga Jual Produk / AOV (Rp)', defaultVal: 250000, sampleVal: 250000, step: 'any' },
-                    { key: 'cogs', label: 'Modal Produk / HPP (Rp)', defaultVal: 100000, sampleVal: 100000, step: 'any' },
-                    { key: 'varCost', label: 'Biaya Packing, Admin & Ongkir (Rp)', defaultVal: 25000, sampleVal: 25000, step: 'any' },
-                    { key: 'estCpc', label: 'Estimasi CPC Iklan (Rp)', defaultVal: 2500, sampleVal: 2500, step: 'any' }
+                    { key: 'price', label: 'Harga Jual Produk (Rp)', sampleVal: 250000 },
+                    { key: 'cogs', label: 'Modal Produk / HPP (Rp)', sampleVal: 100000 },
+                    { key: 'varCost', label: 'Biaya Packing, Admin & Ongkir (Rp)', sampleVal: 25000 }
                 ],
                 compute: (v) => {
-                    const netMargin = v.sellingPrice - v.cogs - v.varCost;
-                    const marginRatio = safeDiv(netMargin, v.sellingPrice);
-                    const bepRoas = marginRatio > 0 ? 1 / marginRatio : 0;
-                    const maxCpa = netMargin;
-                    const bepCvr = safeDiv(v.estCpc, maxCpa) * 100;
+                    const netMargin = v.price - v.cogs - v.varCost;
+                    const bepRoas = safeDiv(v.price, netMargin);
                     return [
-                        { label: 'MARGIN BERSIH / ORDER', value: fmtRp(netMargin), sub: 'Margin: ' + fmtPct(marginRatio * 100), tone: netMargin > 0 ? 'slate' : 'rose' },
-                        { label: 'BREAK-EVEN ROAS', value: fmtMult(bepRoas), sub: 'Batas Minimal Impas', tone: 'indigo' },
-                        { label: 'MAX CPA / BEP CAC', value: fmtRp(maxCpa), sub: 'Batas Maksimal Biaya/Order', tone: 'amber' },
-                        { label: 'BREAK-EVEN CVR', value: fmtPct(bepCvr), sub: 'Min. CVR pada CPC tsb', tone: 'sky' }
+                        { label: 'PROFIT BERSIH / ORDER', value: fmtRp(netMargin), sub: 'Batas Max CPA / CPP', tone: netMargin >= 0 ? 'slate' : 'rose' },
+                        { label: 'BREAK-EVEN ROAS', value: fmtMult(bepRoas), sub: 'Batas Minimal Impas Iklan', tone: 'indigo' }
                     ];
                 }
             },
             {
-                id: 'mer-profit',
-                number: '6',
-                shortTitle: 'MER & Profit Bersih',
-                title: '6. Kalkulator MER (Marketing Efficiency Ratio), Marketing ROI & Net Profit',
-                formulaText: 'MER = Total Omzet Bisnis ÷ Total Ad Spend | Gross Profit = Total Omzet − Total HPP | Net Profit = Gross Profit − Total Ad Spend − Operasional | Marketing ROI = ((Gross Profit − Total Spend) ÷ Total Spend) × 100%',
-                explanation: 'Digunakan oleh Business Owner / CEO untuk melihat kesehatan profit menyeluruh (gabungan iklan berbayar & organik) setelah dikurangi HPP dan operasional.',
+                id: 'mer',
+                number: '14',
+                pillLabel: 'MER',
+                shortTitle: 'MER (Marketing Efficiency Ratio)',
+                title: '14. Kalkulator MER (Marketing Efficiency Ratio)',
+                formulaText: 'MER = Total Seluruh Omzet Bisnis (Organik + Iklan) ÷ Total Ad Spend Semua Channel',
+                explanation: 'Mengukur efisiensi pemasaran secara menyeluruh di tingkat perusahaan (blended ROAS).',
                 inputs: [
-                    { key: 'blendedRevenue', label: 'Total Omzet Keseluruhan (Rp)', defaultVal: 120000000, sampleVal: 120000000, step: 'any' },
-                    { key: 'totalAdSpend', label: 'Total Ad Spend Semua Channel (Rp)', defaultVal: 24000000, sampleVal: 24000000, step: 'any' },
-                    { key: 'totalCogs', label: 'Total Modal Produk / HPP (Rp)', defaultVal: 48000000, sampleVal: 48000000, step: 'any' },
-                    { key: 'opex', label: 'Biaya Operasional & Tim (Rp)', defaultVal: 18000000, sampleVal: 18000000, step: 'any' }
+                    { key: 'totalRevenue', label: 'Total Omzet Keseluruhan Bisnis (Rp)', sampleVal: 120000000 },
+                    { key: 'totalSpend', label: 'Total Biaya Iklan Semua Channel (Rp)', sampleVal: 24000000 }
                 ],
                 compute: (v) => {
-                    const mer = safeDiv(v.blendedRevenue, v.totalAdSpend);
-                    const grossProfit = v.blendedRevenue - v.totalCogs;
-                    const netProfit = grossProfit - v.totalAdSpend - v.opex;
-                    const mktRoi = safeDiv(grossProfit - v.totalAdSpend, v.totalAdSpend) * 100;
-                    const netMarginPct = safeDiv(netProfit, v.blendedRevenue) * 100;
+                    const mer = safeDiv(v.totalRevenue, v.totalSpend);
                     return [
-                        { label: 'MER (BLENDED ROAS)', value: fmtMult(mer), sub: 'Total Omzet ÷ Total Spend', tone: 'indigo' },
-                        { label: 'NET PROFIT BERSIH', value: fmtRp(netProfit), sub: 'Net Margin: ' + fmtPct(netMarginPct), tone: netProfit >= 0 ? 'emerald' : 'rose' },
-                        { label: 'MARKETING ROI', value: fmtPct(mktRoi), sub: '(Gross Profit − Spend) ÷ Spend', tone: mktRoi >= 0 ? 'sky' : 'rose' },
-                        { label: 'GROSS PROFIT', value: fmtRp(grossProfit), sub: 'Omzet − HPP', tone: 'slate' }
+                        { label: 'HASIL MER', value: fmtMult(mer), sub: 'Total Omzet ÷ Total Ad Spend', tone: 'indigo' }
                     ];
                 }
             },
             {
-                id: 'funnel-cvr',
-                number: '7',
-                shortTitle: 'Funnel Konversi',
-                title: '7. Kalkulator Funnel Konversi E-Commerce (Session → ATC → Checkout → Purchase)',
-                formulaText: 'ATC Rate = (Add to Cart ÷ Sessions) × 100% | Checkout Rate = (Initiate Checkout ÷ Add to Cart) × 100% | Purchase Completion = (Purchases ÷ Checkout) × 100% | Overall Funnel CVR = (Purchases ÷ Sessions) × 100%',
-                explanation: 'Mendeteksi titik kebocoran terparah pada website atau landing page Anda, dari pengunjung masuk hingga selesai pembayaran.',
+                id: 'marketing-roi',
+                number: '15',
+                pillLabel: 'Marketing ROI',
+                shortTitle: 'Marketing ROI (Return on Investment)',
+                title: '15. Kalkulator Marketing ROI',
+                formulaText: 'Marketing ROI (%) = ((Gross Profit − Biaya Marketing) ÷ Biaya Marketing) × 100%',
+                explanation: 'Menghitung persentase keuntungan bersih investasi pemasaran setelah memperhitungkan modal produk (HPP).',
                 inputs: [
-                    { key: 'sessions', label: 'Total Sessions / Pengunjung LP', defaultVal: 10000, sampleVal: 10000, step: 'any' },
-                    { key: 'atc', label: 'Add to Cart (ATC)', defaultVal: 1200, sampleVal: 1200, step: 'any' },
-                    { key: 'checkout', label: 'Initiate Checkout', defaultVal: 600, sampleVal: 600, step: 'any' },
-                    { key: 'purchases', label: 'Completed Purchases / Paid', defaultVal: 300, sampleVal: 300, step: 'any' }
+                    { key: 'grossProfit', label: 'Laba Kotor / Gross Profit (Omzet − HPP) (Rp)', sampleVal: 72000000 },
+                    { key: 'marketingCost', label: 'Total Biaya Marketing & Iklan (Rp)', sampleVal: 24000000 }
                 ],
                 compute: (v) => {
-                    const atcRate = safeDiv(v.atc, v.sessions) * 100;
-                    const checkoutRate = safeDiv(v.checkout, v.atc) * 100;
-                    const purchaseCompletion = safeDiv(v.purchases, v.checkout) * 100;
-                    const overallCvr = safeDiv(v.purchases, v.sessions) * 100;
+                    const roi = safeDiv(v.grossProfit - v.marketingCost, v.marketingCost) * 100;
+                    const netAfterMkt = v.grossProfit - v.marketingCost;
                     return [
-                        { label: 'ADD TO CART RATE', value: fmtPct(atcRate), sub: 'ATC ÷ Sessions', tone: 'sky' },
-                        { label: 'ATC → CHECKOUT RATE', value: fmtPct(checkoutRate), sub: 'Checkout ÷ ATC', tone: 'indigo' },
-                        { label: 'CHECKOUT → PAID RATE', value: fmtPct(purchaseCompletion), sub: 'Purchase ÷ Checkout', tone: 'amber' },
-                        { label: 'OVERALL FUNNEL CVR', value: fmtPct(overallCvr), sub: 'Purchase ÷ Sessions', tone: 'emerald' }
+                        { label: 'MARKETING ROI', value: fmtPct(roi), sub: '((Gross Profit − Biaya) ÷ Biaya) × 100%', tone: roi >= 0 ? 'emerald' : 'rose' },
+                        { label: 'LABA SETELAH MARKETING', value: fmtRp(netAfterMkt), sub: 'Gross Profit − Biaya Marketing', tone: 'slate' }
                     ];
                 }
             },
             {
-                id: 'video-leads-app',
-                number: '8',
-                shortTitle: 'CPV, VTR, CPL & CPI (Video, Leads & App)',
-                title: '8. Kalkulator Video Ads (CPV & VTR), Lead Generation (CPL) & App Install (CPI)',
-                formulaText: 'CPV = Ad Spend ÷ Video Views | VTR (View-Through Rate) = (Video Views ÷ Impressions) × 100% | CPL (Cost Per Lead) = Ad Spend ÷ Total Leads | CPI (Cost Per Install) = Ad Spend ÷ Total Installs',
-                explanation: 'Cocok untuk kampanye video awareness (TikTok/YouTube/Reels), kampanye pengumpulan prospek (Leads Form/WhatsApp), maupun kampanye instalasi aplikasi (CPI).',
+                id: 'cpl',
+                number: '16',
+                pillLabel: 'CPL',
+                shortTitle: 'CPL (Cost Per Lead)',
+                title: '16. Kalkulator CPL (Cost Per Lead)',
+                formulaText: 'CPL = Total Biaya Iklan (Ad Spend) ÷ Jumlah Leads / Prospek Masuk',
+                explanation: 'Menghitung biaya rata-rata untuk memperoleh satu prospek (isi formulir atau chat WhatsApp).',
                 inputs: [
-                    { key: 'spend', label: 'Ad Spend / Biaya Iklan (Rp)', defaultVal: 3000000, sampleVal: 3000000, step: 'any' },
-                    { key: 'impressions', label: 'Impressions / Tayangan', defaultVal: 150000, sampleVal: 150000, step: 'any' },
-                    { key: 'videoViews', label: 'Jumlah Video Views / ThruPlay', defaultVal: 45000, sampleVal: 45000, step: 'any' },
-                    { key: 'leads', label: 'Jumlah Leads / Prospek Masuk', defaultVal: 120, sampleVal: 120, step: 'any' },
-                    { key: 'closingCustomers', label: 'Leads Closing / App Installs', defaultVal: 30, sampleVal: 30, step: 'any' }
+                    { key: 'spend', label: 'Biaya Iklan / Ad Spend (Rp)', sampleVal: 3000000 },
+                    { key: 'leads', label: 'Jumlah Leads / Prospek Masuk', sampleVal: 120 }
                 ],
                 compute: (v) => {
-                    const cpv = safeDiv(v.spend, v.videoViews);
-                    const vtr = safeDiv(v.videoViews, v.impressions) * 100;
                     const cpl = safeDiv(v.spend, v.leads);
-                    const cpiOrClosingCpa = safeDiv(v.spend, v.closingCustomers);
                     return [
-                        { label: 'CPV (COST PER VIEW)', value: fmtRp(cpv), sub: 'Spend ÷ Video Views', tone: 'slate' },
-                        { label: 'VTR (VIEW RATE)', value: fmtPct(vtr), sub: 'Views ÷ Impressions', tone: 'sky' },
-                        { label: 'CPL (COST PER LEAD)', value: fmtRp(cpl), sub: 'Spend ÷ Total Leads', tone: 'indigo' },
-                        { label: 'CPI / COST PER CLOSING', value: fmtRp(cpiOrClosingCpa), sub: 'Spend ÷ Installs / Closing', tone: 'emerald' }
+                        { label: 'HASIL CPL', value: fmtRp(cpl), sub: 'Ad Spend ÷ Jumlah Leads', tone: 'indigo' }
                     ];
                 }
             },
             {
-                id: 'retention-growth',
-                number: '9',
-                shortTitle: 'Engagement, Retention & Growth',
-                title: '9. Kalkulator Social Engagement Rate, Customer Retention, Churn & Growth Rate',
-                formulaText: 'Engagement Rate (ER) = (Total Interaksi ÷ Reach/Followers) × 100% | Retention Rate = ((Pelanggan Akhir − Pelanggan Baru) ÷ Pelanggan Awal) × 100% | Churn Rate = 100% − Retention Rate | Growth Rate = ((Periode Ini − Periode Lalu) ÷ Periode Lalu) × 100%',
-                explanation: 'Mengukur kekuatan interaksi konten media sosial, tingkat kesetiaan pelanggan (retention vs churn), dan persentase pertumbuhan bisnis (MoM / YoY).',
+                id: 'cpv-vtr',
+                number: '17',
+                pillLabel: 'CPV & VTR',
+                shortTitle: 'CPV & VTR (Video Ads)',
+                title: '17. Kalkulator CPV (Cost Per View) & VTR (View-Through Rate)',
+                formulaText: 'CPV = Biaya Iklan ÷ Video Views | VTR (%) = (Video Views ÷ Impressions) × 100%',
+                explanation: 'Mengevaluasi efisiensi biaya tonton video (CPV) dan daya tarik visual video terhadap tayangan (VTR).',
                 inputs: [
-                    { key: 'interactions', label: 'Total Interaksi (Like, Comment, Share, Save)', defaultVal: 1850, sampleVal: 1850, step: 'any' },
-                    { key: 'reachOrFollowers', label: 'Total Reach atau Jumlah Followers', defaultVal: 35000, sampleVal: 35000, step: 'any' },
-                    { key: 'startCust', label: 'Pelanggan Awal Periode', defaultVal: 500, sampleVal: 500, step: 'any' },
-                    { key: 'newCust', label: 'Pelanggan Baru Masuk', defaultVal: 120, sampleVal: 120, step: 'any' },
-                    { key: 'endCust', label: 'Total Pelanggan Akhir Periode', defaultVal: 560, sampleVal: 560, step: 'any' },
-                    { key: 'prevMetric', label: 'Omzet / Metrik Periode Lalu (Rp)', defaultVal: 80000000, sampleVal: 80000000, step: 'any' },
-                    { key: 'currMetric', label: 'Omzet / Metrik Periode Ini (Rp)', defaultVal: 104000000, sampleVal: 104000000, step: 'any' }
+                    { key: 'spend', label: 'Biaya Iklan Video (Rp)', sampleVal: 3000000 },
+                    { key: 'views', label: 'Jumlah Video Views / ThruPlay', sampleVal: 45000 },
+                    { key: 'impressions', label: 'Jumlah Tayangan / Impressions', sampleVal: 150000 }
                 ],
                 compute: (v) => {
-                    const er = safeDiv(v.interactions, v.reachOrFollowers) * 100;
-                    const retention = safeDiv(v.endCust - v.newCust, v.startCust) * 100;
-                    const churn = Math.max(0, 100 - retention);
-                    const growth = safeDiv(v.currMetric - v.prevMetric, v.prevMetric) * 100;
+                    const cpv = safeDiv(v.spend, v.views);
+                    const vtr = safeDiv(v.views, v.impressions) * 100;
                     return [
-                        { label: 'ENGAGEMENT RATE (ER)', value: fmtPct(er), sub: 'Interaksi ÷ Reach/Followers', tone: 'indigo' },
-                        { label: 'RETENTION RATE', value: fmtPct(retention), sub: '(Akhir − Baru) ÷ Awal', tone: 'emerald' },
-                        { label: 'CHURN RATE', value: fmtPct(churn), sub: '100% − Retention Rate', tone: churn <= 15 ? 'sky' : 'amber' },
-                        { label: 'GROWTH RATE (MoM/YoY)', value: (growth >= 0 ? '+' : '') + fmtPct(growth), sub: '(Sekarang − Lalu) ÷ Lalu', tone: growth >= 0 ? 'emerald' : 'rose' }
+                        { label: 'CPV (COST PER VIEW)', value: fmtRp(cpv), sub: 'Ad Spend ÷ Video Views', tone: 'slate' },
+                        { label: 'VTR (VIEW RATE)', value: fmtPct(vtr), sub: '(Views ÷ Impressions) × 100%', tone: 'sky' }
+                    ];
+                }
+            },
+            {
+                id: 'cpi',
+                number: '18',
+                pillLabel: 'CPI',
+                shortTitle: 'CPI (Cost Per Install)',
+                title: '18. Kalkulator CPI (Cost Per Install)',
+                formulaText: 'CPI = Total Biaya Iklan Aplikasi ÷ Jumlah Instalasi Aplikasi',
+                explanation: 'Mengukur biaya rata-rata yang dikeluarkan untuk setiap satu kali instalasi aplikasi mobile.',
+                inputs: [
+                    { key: 'spend', label: 'Biaya Iklan App Campaign (Rp)', sampleVal: 6000000 },
+                    { key: 'installs', label: 'Jumlah Instalasi Aplikasi (Installs)', sampleVal: 400 }
+                ],
+                compute: (v) => {
+                    const cpi = safeDiv(v.spend, v.installs);
+                    return [
+                        { label: 'HASIL CPI', value: fmtRp(cpi), sub: 'Ad Spend ÷ Total Installs', tone: 'emerald' }
+                    ];
+                }
+            },
+            {
+                id: 'engagement-rate',
+                number: '19',
+                pillLabel: 'Engagement Rate',
+                shortTitle: 'Engagement Rate (ER Media Sosial)',
+                title: '19. Kalkulator Engagement Rate (ER)',
+                formulaText: 'Engagement Rate (%) = (Total Interaksi ÷ Total Reach atau Followers) × 100%',
+                explanation: 'Mengukur seberapa aktif audiens berinteraksi (Like, Comment, Share, Save) terhadap konten media sosial Anda.',
+                inputs: [
+                    { key: 'interactions', label: 'Total Interaksi (Like, Comment, Share, Save)', sampleVal: 1850 },
+                    { key: 'audience', label: 'Total Reach atau Jumlah Followers', sampleVal: 35000 }
+                ],
+                compute: (v) => {
+                    const er = safeDiv(v.interactions, v.audience) * 100;
+                    return [
+                        { label: 'ENGAGEMENT RATE (ER)', value: fmtPct(er), sub: '(Interaksi ÷ Reach/Followers) × 100%', tone: 'indigo' }
+                    ];
+                }
+            },
+            {
+                id: 'retention-churn',
+                number: '20',
+                pillLabel: 'Retention & Churn',
+                shortTitle: 'Customer Retention & Churn Rate',
+                title: '20. Kalkulator Customer Retention Rate & Churn Rate',
+                formulaText: 'Retention Rate (%) = ((Pelanggan Akhir − Pelanggan Baru) ÷ Pelanggan Awal) × 100% | Churn Rate (%) = 100% − Retention Rate',
+                explanation: 'Mengukur persentase pelanggan lama yang tetap bertahan berbelanja serta persentase pelanggan yang berhenti.',
+                inputs: [
+                    { key: 'startCust', label: 'Jumlah Pelanggan Awal Periode', sampleVal: 500 },
+                    { key: 'newCust', label: 'Pelanggan Baru Masuk Selama Periode', sampleVal: 120 },
+                    { key: 'endCust', label: 'Total Pelanggan di Akhir Periode', sampleVal: 560 }
+                ],
+                compute: (v) => {
+                    const retention = safeDiv(v.endCust - v.newCust, v.startCust) * 100;
+                    const churn = v.startCust > 0 ? Math.max(0, 100 - retention) : 0;
+                    return [
+                        { label: 'RETENTION RATE', value: fmtPct(retention), sub: '((Akhir − Baru) ÷ Awal) × 100%', tone: 'emerald' },
+                        { label: 'CHURN RATE', value: fmtPct(churn), sub: '100% − Retention Rate', tone: 'amber' }
+                    ];
+                }
+            },
+            {
+                id: 'growth-rate',
+                number: '21',
+                pillLabel: 'Growth Rate',
+                shortTitle: 'Growth Rate (MoM / YoY)',
+                title: '21. Kalkulator Growth Rate (Persentase Pertumbuhan)',
+                formulaText: 'Growth Rate (%) = ((Nilai Periode Ini − Nilai Periode Lalu) ÷ Nilai Periode Lalu) × 100%',
+                explanation: 'Menghitung persentase kenaikan atau penurunan omzet, traffic, maupun penjualan dibandingkan periode sebelumnya.',
+                inputs: [
+                    { key: 'prevVal', label: 'Nilai Periode Sebelumnya (Rp / Angka)', sampleVal: 80000000 },
+                    { key: 'currVal', label: 'Nilai Periode Saat Ini (Rp / Angka)', sampleVal: 104000000 }
+                ],
+                compute: (v) => {
+                    const growth = safeDiv(v.currVal - v.prevVal, v.prevVal) * 100;
+                    return [
+                        { label: 'GROWTH RATE', value: (growth > 0 ? '+' : '') + fmtPct(growth), sub: '((Sekarang − Lalu) ÷ Lalu) × 100%', tone: growth >= 0 ? 'emerald' : 'rose' }
                     ];
                 }
             }
@@ -2170,7 +2150,7 @@
             }
             formula.inputs.forEach((inp) => {
                 if (calcInputState[formula.id][inp.key] === undefined) {
-                    calcInputState[formula.id][inp.key] = inp.defaultVal;
+                    calcInputState[formula.id][inp.key] = 0;
                 }
             });
         }
@@ -2206,7 +2186,7 @@
                 calcInputState[formula.id][inp.key] = 0;
             });
             renderCalculator();
-            showToast('Input kalkulator direset ke 0.', 'info');
+            showToast('Input kalkulator dinolkan.', 'info');
         }
 
         function copyActiveCalcFormula() {
@@ -2217,52 +2197,55 @@
         function renderCalcFormulaMenu() {
             const pillsEl = document.getElementById('calcMetricQuickPills');
             if (pillsEl) {
-                pillsEl.innerHTML = CALC_QUICK_PILLS.map((p) => {
-                    const isActive = p.formulaId === activeCalcId;
-                    return `
-                        <button
-                            type="button"
-                            data-formula-id="${escapeAttr(p.formulaId)}"
-                            class="calc-selector-btn px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                                isActive
-                                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'
-                            }"
-                        >${escapeHtml(p.label)}</button>
-                    `;
-                }).join('');
-                pillsEl.onclick = (e) => {
-                    const btn = e.target.closest('[data-formula-id]');
-                    if (btn) selectCalcFormula(btn.getAttribute('data-formula-id'));
-                };
+                pillsEl.innerHTML = '';
+                CALC_FORMULAS.forEach((f) => {
+                    const isActive = f.id === activeCalcId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = f.pillLabel;
+                    btn.className = `px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                        isActive
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200'
+                    }`;
+                    btn.addEventListener('click', () => {
+                        selectCalcFormula(f.id);
+                    });
+                    pillsEl.appendChild(btn);
+                });
             }
 
             const menuEl = document.getElementById('calcFormulaMenu');
-            if (!menuEl) return;
+            if (menuEl) {
+                menuEl.innerHTML = '';
+                CALC_FORMULAS.forEach((f) => {
+                    const isActive = f.id === activeCalcId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `text-left px-3.5 py-2.5 rounded-2xl border transition flex items-center gap-2.5 cursor-pointer ${
+                        isActive
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-indigo-50/60 hover:border-indigo-200'
+                    }`;
 
-            menuEl.innerHTML = CALC_FORMULAS.map((f) => {
-                const isActive = f.id === activeCalcId;
-                return `
-                    <button
-                        type="button"
-                        data-formula-id="${escapeAttr(f.id)}"
-                        class="calc-selector-btn text-left px-3.5 py-2.5 rounded-2xl border transition flex items-center gap-2.5 cursor-pointer ${
-                            isActive
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                                : 'bg-slate-50/80 text-slate-700 border-slate-200/80 hover:bg-indigo-50/60 hover:border-indigo-200'
-                        }"
-                    >
-                        <span class="pointer-events-none w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-white text-indigo-600 border border-slate-200'
-                        }">${escapeHtml(f.number)}</span>
-                        <span class="pointer-events-none text-xs font-bold leading-snug truncate">${escapeHtml(f.shortTitle)}</span>
-                    </button>
-                `;
-            }).join('');
-            menuEl.onclick = (e) => {
-                const btn = e.target.closest('[data-formula-id]');
-                if (btn) selectCalcFormula(btn.getAttribute('data-formula-id'));
-            };
+                    const badge = document.createElement('span');
+                    badge.textContent = f.number;
+                    badge.className = `w-6 h-6 rounded-full text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-white text-indigo-600 border border-slate-200'
+                    }`;
+
+                    const labelSpan = document.createElement('span');
+                    labelSpan.textContent = f.shortTitle;
+                    labelSpan.className = 'text-xs font-bold leading-snug truncate';
+
+                    btn.appendChild(badge);
+                    btn.appendChild(labelSpan);
+                    btn.addEventListener('click', () => {
+                        selectCalcFormula(f.id);
+                    });
+                    menuEl.appendChild(btn);
+                });
+            }
         }
 
         function renderCalcOutputsOnly() {
@@ -2309,27 +2292,43 @@
             const descEl = document.getElementById('calcActiveDesc');
             const formulaTextEl = document.getElementById('calcActiveFormulaText');
             const inputsEl = document.getElementById('calcInputsGrid');
+            const copyBtn = document.getElementById('btnCopyActiveCalcFormula');
 
             if (titleEl) titleEl.textContent = formula.title;
             if (descEl) descEl.textContent = formula.explanation;
             if (formulaTextEl) formulaTextEl.textContent = formula.formulaText;
+            if (copyBtn) {
+                copyBtn.onclick = () => copyActiveCalcFormula();
+            }
 
             if (inputsEl) {
-                inputsEl.innerHTML = formula.inputs.map((inp) => {
+                inputsEl.innerHTML = '';
+                formula.inputs.forEach((inp) => {
                     const currentVal = calcInputState[formula.id][inp.key];
-                    return `
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(inp.label)}</label>
-                            <input
-                                type="number"
-                                step="${escapeAttr(inp.step || 'any')}"
-                                value="${escapeAttr(currentVal)}"
-                                oninput="onCalcFieldInput('${escapeAttr(formula.id)}', '${escapeAttr(inp.key)}', this.value)"
-                                class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition"
-                            >
-                        </div>
-                    `;
-                }).join('');
+                    const wrap = document.createElement('div');
+
+                    const lbl = document.createElement('label');
+                    lbl.textContent = inp.label;
+                    lbl.className = 'block text-xs font-bold text-slate-700 mb-1';
+
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.step = 'any';
+                    input.placeholder = '0';
+                    input.value = currentVal === 0 ? '0' : String(currentVal);
+                    input.className = 'w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition';
+
+                    input.addEventListener('focus', () => {
+                        if (input.value === '0') input.select();
+                    });
+                    input.addEventListener('input', () => {
+                        onCalcFieldInput(formula.id, inp.key, input.value);
+                    });
+
+                    wrap.appendChild(lbl);
+                    wrap.appendChild(input);
+                    inputsEl.appendChild(wrap);
+                });
             }
 
             renderCalcOutputsOnly();
