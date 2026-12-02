@@ -69,10 +69,10 @@
 
     <!-- ==================== HEADER UTAMA ==================== -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
             <!-- Kiri: Logo KAMUS DM + Judul + Badge PRO (Klik untuk kembali ke Home) -->
-            <button type="button" onclick="goHome()" title="Kembali ke Beranda (Home)" class="flex items-center gap-3 shrink-0 text-left group cursor-pointer focus:outline-none">
-                <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-slate-900 bg-black flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+            <button type="button" onclick="goHome()" title="Kembali ke Beranda (Home)" class="flex items-center gap-2.5 shrink-0 text-left group cursor-pointer focus:outline-none">
+                <div class="w-10 h-10 rounded-full overflow-hidden border-2 border-slate-900 bg-black flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                     <svg viewBox="0 0 120 120" class="w-full h-full block" preserveAspectRatio="xMidYMid meet" aria-label="Logo Kamus DM">
                         <rect width="120" height="120" fill="#000000"/>
                         <text x="60" y="13" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7">KAMUS KAMUS KAMUS</text>
@@ -83,29 +83,29 @@
                     </svg>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
-                        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-extrabold tracking-wider">PRO</span>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
+                        <span class="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-extrabold tracking-wider">PRO</span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar Untuk pemula</p>
+                    <p class="text-[11px] text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar Untuk pemula</p>
                 </div>
             </button>
 
             <!-- Kanan: Navigasi Tab, Menu Data, Status Cloud, Mode Admin, Tulis Istilah -->
-            <div class="flex flex-wrap items-center gap-2 lg:justify-end relative z-10">
+            <div class="flex flex-wrap xl:flex-nowrap items-center gap-1.5 xl:justify-end relative z-10">
                 <!-- Pill Tab Navigasi -->
                 <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 shrink-0">
-                    <button type="button" id="tabBtnKamus" onclick="openRakBukuAllTerms()" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition whitespace-nowrap cursor-pointer">
+                    <button type="button" id="tabBtnKamus" onclick="openRakBukuAllTerms()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 bg-white text-indigo-600 shadow-xs transition whitespace-nowrap cursor-pointer">
                         <i class="fa-solid fa-book-open pointer-events-none"></i>
                         <span class="pointer-events-none">Rak Buku</span>
                         <span class="text-slate-400 font-semibold pointer-events-none">(<span id="navTermCount">0</span>)</span>
                     </button>
-                    <button type="button" id="tabBtnArtikel" onclick="switchMainTab('artikel')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
+                    <button type="button" id="tabBtnArtikel" onclick="switchMainTab('artikel')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
                         <i class="fa-solid fa-newspaper pointer-events-none"></i>
                         <span class="pointer-events-none">Artikel</span>
                         <span class="text-slate-400 font-semibold pointer-events-none">(<span id="navArticleCount">0</span>)</span>
                     </button>
-                    <button type="button" id="tabBtnKalkulator" onclick="switchMainTab('kalkulator')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
+                    <button type="button" id="tabBtnKalkulator" onclick="switchMainTab('kalkulator')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
                         <i class="fa-solid fa-calculator pointer-events-none"></i>
                         <span class="pointer-events-none">Kalkulator</span>
                     </button>
@@ -113,10 +113,10 @@
 
                 <!-- Dropdown Menu Data (Wajib PIN Admin jika masih Mode Baca) -->
                 <div class="relative shrink-0" id="dataMenuWrapper">
-                    <button type="button" onclick="handleDataMenuClick(event)" class="px-3 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 shadow-2xs transition whitespace-nowrap">
+                    <button type="button" onclick="handleDataMenuClick(event)" class="px-2.5 py-1.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 shadow-2xs transition whitespace-nowrap">
                         <i class="fa-solid fa-database text-indigo-600"></i>
                         <span>Data</span>
-                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
                     </button>
 
                     <!-- Isi Dropdown Data (7 Menu Lengkap) -->
@@ -155,19 +155,19 @@
                 </div>
 
                 <!-- Status Koneksi Google Sheets -->
-                <button type="button" id="cloudStatusBtn" onclick="handleCloudStatusClick()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition shrink-0 whitespace-nowrap">
+                <button type="button" id="cloudStatusBtn" onclick="handleCloudStatusClick()" class="px-2.5 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 transition shrink-0 whitespace-nowrap">
                     <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
                     <span id="cloudStatusText">Mode Lokal</span>
                 </button>
 
                 <!-- Tombol Mode Baca / Mode Admin -->
-                <button type="button" id="adminToggleBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition shrink-0 whitespace-nowrap">
+                <button type="button" id="adminToggleBtn" onclick="toggleAdminMode()" class="px-2.5 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1 transition shrink-0 whitespace-nowrap">
                     <i id="adminToggleIcon" class="fa-solid fa-lock text-slate-500"></i>
                     <span id="adminToggleText">Mode Baca</span>
                 </button>
 
                 <!-- Tombol + Tulis Istilah (Langsung Terbuka Tanpa PIN, Masuk ke Antrean Approval) -->
-                <button type="button" onclick="openAddTermModal()" class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-indigo-200 transition shrink-0 whitespace-nowrap">
+                <button type="button" onclick="openAddTermModal()" class="px-3 py-1.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm shadow-indigo-200 transition shrink-0 whitespace-nowrap">
                     <i class="fa-solid fa-plus"></i>
                     <span>Tulis Istilah</span>
                 </button>
@@ -918,9 +918,9 @@
                 }
                 if (buttons[key]) {
                     if (key === tabName) {
-                        buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition';
+                        buttons[key].className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 bg-white text-indigo-600 shadow-xs transition whitespace-nowrap cursor-pointer';
                     } else {
-                        buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
+                        buttons[key].className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer';
                     }
                 }
             });
