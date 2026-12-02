@@ -87,27 +87,27 @@
                         <h1 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
                         <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-extrabold tracking-wider">PRO</span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar Untuk pemula</p>
                 </div>
             </button>
 
             <!-- Kanan: Navigasi Tab, Menu Data, Status Cloud, Mode Admin, Tulis Istilah -->
-            <div class="flex flex-wrap items-center gap-2 lg:justify-end">
+            <div class="flex flex-wrap items-center gap-2 lg:justify-end relative z-10">
                 <!-- Pill Tab Navigasi -->
                 <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80 shrink-0">
-                    <button type="button" id="tabBtnKamus" onclick="switchMainTab('kamus')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition whitespace-nowrap">
-                        <i class="fa-solid fa-book-open"></i>
-                        <span>Rak Buku</span>
-                        <span class="text-slate-400 font-semibold">(<span id="navTermCount">0</span>)</span>
+                    <button type="button" id="tabBtnKamus" onclick="openRakBukuAllTerms()" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-book-open pointer-events-none"></i>
+                        <span class="pointer-events-none">Rak Buku</span>
+                        <span class="text-slate-400 font-semibold pointer-events-none">(<span id="navTermCount">0</span>)</span>
                     </button>
-                    <button type="button" id="tabBtnArtikel" onclick="switchMainTab('artikel')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
-                        <i class="fa-solid fa-newspaper"></i>
-                        <span>Artikel</span>
-                        <span class="text-slate-400 font-semibold">(<span id="navArticleCount">0</span>)</span>
+                    <button type="button" id="tabBtnArtikel" onclick="switchMainTab('artikel')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-newspaper pointer-events-none"></i>
+                        <span class="pointer-events-none">Artikel</span>
+                        <span class="text-slate-400 font-semibold pointer-events-none">(<span id="navArticleCount">0</span>)</span>
                     </button>
-                    <button type="button" id="tabBtnKalkulator" onclick="switchMainTab('kalkulator')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
-                        <i class="fa-solid fa-calculator"></i>
-                        <span>Kalkulator</span>
+                    <button type="button" id="tabBtnKalkulator" onclick="switchMainTab('kalkulator')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-calculator pointer-events-none"></i>
+                        <span class="pointer-events-none">Kalkulator</span>
                     </button>
                 </div>
 
@@ -828,6 +828,25 @@
         function goHome() {
             switchMainTab('kamus');
             closeTermsList();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openRakBukuAllTerms() {
+            switchMainTab('kamus');
+            onlyWithFormula = false;
+            selectedCategory = 'ALL';
+            const input = document.getElementById('searchInput');
+            if (input) input.value = '';
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            const select = document.getElementById('categorySelect');
+            if (select) select.value = 'ALL';
+            const btn = document.getElementById('formulaFilterBtn');
+            if (btn) {
+                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+            }
+            hasUserOpenedTermsList = true;
+            renderTermsGrid();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
