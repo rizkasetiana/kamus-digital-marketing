@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perpustakaan Digital Marketing — Kamus Istilah, Rumus, Artikel & Kalkulator untuk Pemula belajar</title>
+    <title>Perpustakaan Digital Marketing — Kamus Istilah, Rumus, Artikel & Kalkulator</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -60,6 +60,7 @@
             border-radius: 0 0.75rem 0.75rem 0;
             color: #1e1b4b;
             font-size: 0.9rem;
+
             margin: 1rem 0;
         }
     </style>
@@ -69,9 +70,9 @@
     <!-- ==================== HEADER UTAMA ==================== -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <!-- Kiri: Logo KAMUS DM + Judul + Badge PRO -->
-            <div class="flex items-center gap-3 shrink-0">
-                <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-slate-900 bg-black flex items-center justify-center shrink-0 shadow-xs">
+            <!-- Kiri: Logo KAMUS DM + Judul + Badge PRO (Klik untuk kembali ke Home) -->
+            <button type="button" onclick="goHome()" title="Kembali ke Beranda (Home)" class="flex items-center gap-3 shrink-0 text-left group cursor-pointer focus:outline-none">
+                <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-slate-900 bg-black flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                     <svg viewBox="0 0 120 120" class="w-full h-full block" preserveAspectRatio="xMidYMid meet" aria-label="Logo Kamus DM">
                         <rect width="120" height="120" fill="#000000"/>
                         <text x="60" y="13" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7">KAMUS KAMUS KAMUS</text>
@@ -83,12 +84,12 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
                         <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-extrabold tracking-wider">PRO</span>
                     </div>
-                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Istilah, Rumus, Artikel & Kalkulator untuk Pemula belajar</p>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar</p>
                 </div>
-            </div>
+            </button>
 
             <!-- Kanan: Navigasi Tab, Menu Data, Status Cloud, Mode Admin, Tulis Istilah -->
             <div class="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -824,6 +825,12 @@
         // =====================================================================
         // NAVIGASI TAB UTAMA & MODE ADMIN
         // =====================================================================
+        function goHome() {
+            switchMainTab('kamus');
+            closeTermsList();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function switchMainTab(tabName) {
             currentMainTab = tabName;
             const sections = {
