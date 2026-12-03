@@ -499,11 +499,11 @@
                     <button type="button" id="btnPushArticlesOnly" onclick="pushAllArticlesToGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5">
                         <i class="fa-solid fa-newspaper"></i>
                         <span>Kirim Artikel Saja</span>
-                    </button>
-                    <button type="button" id="btnCancelPushAll" onclick="cancelPushAllToSheets()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold items-center gap-1.5">
-                        <i class="fa-solid fa-stop"></i>
-                        <span>Batalkan</span>
-                    </button>
+            <div class="flex items-center justify-between pt-1">
+                <button type="button" id="btnResetSubscriber" onclick="clearSubscriberData()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600">Hapus Data Lama</button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeSubscriberModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Nanti Saja</button>
+                    <button type="button" id="btnSubmitSubscriber" onclick="submitSubscriberForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Daftar & Buka Kamus</button>
                 </div>
             </div>
         </div>
@@ -2088,9 +2088,9 @@
             const label = document.getElementById('subscriberHeaderBtnText');
             if (!btn || !label) return;
 
-            if (currentSubscriber && currentSubscriber.nama) {
+            if (currentSubscriber && currentSubscriber.nama && currentSubscriber.nama.toLowerCase() !== 'test') {
                 btn.className = 'px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition';
-                label.textContent = currentSubscriber.nama.split(' ')[0];
+                label.textContent = 'Terdaftar';
             } else {
                 btn.className = 'px-3.5 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold flex items-center gap-1.5 transition';
                 label.textContent = 'Daftar';
@@ -2101,6 +2101,7 @@
             pendingAfterSubscribeAction = typeof callbackAfter === 'function' ? callbackAfter : null;
             const desc = document.getElementById('subscriberModalDesc');
             const submitBtn = document.getElementById('btnSubmitSubscriber');
+            const resetBtn = document.getElementById('btnResetSubscriber');
 
             if (requireForKamus) {
                 desc.innerHTML = 'Silakan isi <strong>Nama</strong> dan <strong>Email</strong> terlebih dahulu untuk membuka daftar kamus.';
@@ -2110,10 +2111,30 @@
                 submitBtn.textContent = 'Simpan Pendaftaran';
             }
 
-            document.getElementById('subInputName').value = (currentSubscriber && currentSubscriber.nama) || '';
-            document.getElementById('subInputEmail').value = (currentSubscriber && currentSubscriber.email) || '';
+            const isOldTest = currentSubscriber && String(currentSubscriber.nama || '').toLowerCase() === 'test';
+            document.getElementById('subInputName').value = (!isOldTest && currentSubscriber && currentSubscriber.nama) ? currentSubscriber.nama : '';
+            document.getElementById('subInputEmail').value = (!isOldTest && currentSubscriber && currentSubscriber.email) ? currentSubscriber.email : '';
+
+            if (resetBtn) {
+                if (currentSubscriber) resetBtn.classList.remove('hidden');
+                else resetBtn.classList.add('hidden');
+            }
+
             document.getElementById('subscriberModal').classList.remove('hidden');
             setTimeout(() => document.getElementById('subInputName').focus(), 50);
+        }
+
+        function clearSubscriberData() {
+            currentSubscriber = null;
+            try {
+                localStorage.removeItem(STORAGE_KEYS.SUBSCRIBER);
+            } catch (e) {}
+            document.getElementById('subInputName').value = '';
+            document.getElementById('subInputEmail').value = '';
+            const resetBtn = document.getElementById('btnResetSubscriber');
+            if (resetBtn) resetBtn.classList.add('hidden');
+            updateSubscriberUI();
+            showToast('Data pendaftaran lama di browser dihapus.', 'info');
         }
 
         function closeSubscriberModal() {
@@ -2125,9 +2146,16 @@
             const nama = document.getElementById('subInputName').value.trim();
             const email = document.getElementById('subInputEmail').value.trim();
 
-            if (!nama || !email || !email.includes('@')) {
-                showToast('Mohon masukkan Nama dan alamat Email yang valid.', 'error');
+            if (!nama || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showToast('Mohon masukkan Nama dan format Email yang benar (contoh: nama@gmail.com).', 'error');
                 return;
+            }
+
+            const submitBtn = document.getElementById('btnSubmitSubscriber');
+            const prevBtnText = submitBtn ? submitBtn.textContent : 'Simpan Pendaftaran';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Menyimpan...';
             }
 
             const subscriberData = {
@@ -2143,15 +2171,21 @@
             } catch (e) {}
 
             updateSubscriberUI();
-            const nextAction = pendingAfterSubscribeAction;
-            closeSubscriberModal();
 
             const targetUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
             if (targetUrl) {
                 await postActionToGoogleSheets({ action: 'create_subscriber', subscriber: subscriberData });
             }
 
-            showToast(`Terima kasih, ${nama}! Data pendaftaran tersimpan.`, 'success');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = prevBtnText;
+            }
+
+            const nextAction = pendingAfterSubscribeAction;
+            closeSubscriberModal();
+
+            showToast(`Terima kasih, ${nama}! Data pendaftaran tersimpan ke Google Sheets.`, 'success');
             if (nextAction) nextAction();
         }
 
