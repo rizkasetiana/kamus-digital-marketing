@@ -660,12 +660,8 @@
                     <input type="email" id="subInputEmail" onkeydown="if(event.key==='Enter') submitSubscriberForm()" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-medium outline-none focus:border-indigo-500">
                 </div>
             </div>
-            <div class="flex items-center justify-between pt-1">
-                <button type="button" id="btnResetSubscriber" onclick="clearSubscriberData()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600">Hapus Data Lama</button>
-                <div class="flex items-center gap-2 ml-auto">
-                    <button type="button" onclick="closeSubscriberModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Nanti Saja</button>
-                    <button type="button" id="btnSubmitSubscriber" onclick="submitSubscriberForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Daftar & Buka Kamus</button>
-                </div>
+            <div class="pt-1">
+                <button type="button" id="btnSubmitSubscriber" onclick="submitSubscriberForm()" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white transition">Daftar</button>
             </div>
         </div>
     </div>
@@ -866,38 +862,22 @@
         }
 
         function updateSubscriberButtonUI() {
-            const sub = getSavedSubscriber();
             const label = document.getElementById('subscriberBtnLabel');
             const btn = document.getElementById('btnOpenSubscriber');
             if (!label || !btn) return;
-            if (sub) {
-                label.textContent = 'Terdaftar';
-                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5 transition';
-            } else {
-                label.textContent = 'Daftar';
-                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/80 flex items-center gap-1.5 transition';
-            }
+            label.textContent = 'Daftar';
+            btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/80 flex items-center gap-1.5 transition';
         }
 
         function openSubscriberModal(requireForKamus = false) {
             pendingOpenAfterSubscribe = requireForKamus;
-            const existing = getSavedSubscriber();
             const nameInput = document.getElementById('subInputName');
             const emailInput = document.getElementById('subInputEmail');
-            const resetBtn = document.getElementById('btnResetSubscriber');
             const submitBtn = document.getElementById('btnSubmitSubscriber');
 
-            if (existing) {
-                nameInput.value = existing.nama;
-                emailInput.value = existing.email;
-                resetBtn.classList.remove('hidden');
-                submitBtn.textContent = 'Perbarui Pendaftaran';
-            } else {
-                nameInput.value = '';
-                emailInput.value = '';
-                resetBtn.classList.add('hidden');
-                submitBtn.textContent = requireForKamus ? 'Daftar & Buka Kamus' : 'Simpan Pendaftaran';
-            }
+            nameInput.value = '';
+            emailInput.value = '';
+            submitBtn.textContent = 'Daftar';
 
             document.getElementById('subscriberModal').classList.remove('hidden');
             setTimeout(() => nameInput.focus(), 60);
@@ -908,63 +888,69 @@
             pendingOpenAfterSubscribe = false;
         }
 
-        function clearSubscriberData() {
-            try { localStorage.removeItem(STORAGE_KEYS.SUBSCRIBER); } catch (e) {}
-            document.getElementById('subInputName').value = '';
-            document.getElementById('subInputEmail').value = '';
-            document.getElementById('btnResetSubscriber').classList.add('hidden');
-            document.getElementById('btnSubmitSubscriber').textContent = 'Simpan Pendaftaran';
-            updateSubscriberButtonUI();
-            showToast('Data pendaftaran lokal dihapus.', 'info');
-        }
-
         async function submitSubscriberForm() {
-            const nama = document.getElementById('subInputName').value.trim();
-            const email = document.getElementById('subInputEmail').value.trim();
+            const nameInput = document.getElementById('subInputName');
+            const emailInput = document.getElementById('subInputEmail');
+            const submitBtn = document.getElementById('btnSubmitSubscriber');
 
-            if (!nama || !email) {
-                showToast('Nama dan Email wajib diisi!', 'error');
+            const nama = String(nameInput.value || '').trim();
+            const email = String(emailInput.value || '').trim();
+
+            if (!nama) {
+                showToast('Masukkan nama lengkap Anda terlebih dahulu.', 'error');
+                nameInput.focus();
                 return;
             }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                showToast('Format alamat email belum valid (contoh: nama@gmail.com).', 'error');
+            if (!email || !email.includes('@') || !email.includes('.')) {
+                showToast('Masukkan alamat email yang valid.', 'error');
+                emailInput.focus();
                 return;
             }
 
-            const btn = document.getElementById('btnSubmitSubscriber');
-            const prevText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Menyimpan...';
-
-            const subPayload = {
+            const subscriberPayload = {
                 id: 'sub-' + Date.now(),
                 nama: nama,
                 email: email,
                 tanggal: new Date().toISOString()
             };
 
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Menyimpan...';
+
             try {
-                localStorage.setItem(STORAGE_KEYS.SUBSCRIBER, JSON.stringify(subPayload));
+                localStorage.setItem(STORAGE_KEYS.SUBSCRIBER, JSON.stringify(subscriberPayload));
             } catch (e) {}
 
             updateSubscriberButtonUI();
 
             const activeUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
             if (activeUrl) {
-                await postActionToGoogleSheets({
-                    action: 'create_subscriber',
-                    subscriber: subPayload
-                });
+                try {
+                    await fetch(activeUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: 'create_subscriber',
+                            subscriber: subscriberPayload
+                        })
+                    });
+                    showToast('Terima kasih! Pendaftaran Anda berhasil disimpan.', 'success');
+                } catch (err) {
+                    console.warn('Gagal mengirim subscriber ke Sheets:', err);
+                    showToast('Pendaftaran tersimpan.', 'success');
+                }
+            } else {
+                showToast('Terima kasih! Pendaftaran Anda berhasil.', 'success');
             }
 
-            btn.disabled = false;
-            btn.textContent = prevText;
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Daftar';
 
-            const shouldOpen = pendingOpenAfterSubscribe;
+            const shouldOpenKamus = pendingOpenAfterSubscribe;
             closeSubscriberModal();
-            showToast(`Terima kasih ${nama}! Pendaftaran berhasil disimpan.`, 'success');
 
-            if (shouldOpen) {
+            if (shouldOpenKamus) {
                 isTermsListOpen = true;
                 renderTermsSection();
             }
@@ -972,191 +958,169 @@
 
         function ensureSubscriberBeforeOpeningKamus() {
             if (isAdminMode) return true;
-            if (getSavedSubscriber()) return true;
+            const sub = getSavedSubscriber();
+            if (sub) return true;
             openSubscriberModal(true);
             return false;
         }
 
         // =====================================================================
-        // NAVIGASI TAB & TAMPILAN UTAMA
+        // NAVIGASI UTAMA & DROPDOWN DATA (TERPROTEKSI PIN ADMIN)
         // =====================================================================
         function switchMainTab(tabName) {
             currentMainTab = tabName;
-            const secKamus = document.getElementById('sectionKamus');
-            const secArtikel = document.getElementById('sectionArtikel');
-            const secKalkulator = document.getElementById('sectionKalkulator');
+            const sections = {
+                kamus: document.getElementById('sectionKamus'),
+                artikel: document.getElementById('sectionArtikel'),
+                kalkulator: document.getElementById('sectionKalkulator')
+            };
+            const buttons = {
+                kamus: document.getElementById('tabBtnKamus'),
+                artikel: document.getElementById('tabBtnArtikel'),
+                kalkulator: document.getElementById('tabBtnKalkulator')
+            };
 
-            const btnKamus = document.getElementById('tabBtnKamus');
-            const btnArtikel = document.getElementById('tabBtnArtikel');
-            const btnKalkulator = document.getElementById('tabBtnKalkulator');
+            Object.keys(sections).forEach(key => {
+                if (key === tabName) {
+                    sections[key].classList.remove('hidden');
+                    buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-white text-indigo-600 shadow-xs';
+                } else {
+                    sections[key].classList.add('hidden');
+                    buttons[key].className = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+                }
+            });
 
-            const activeCls = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-white text-indigo-600 shadow-xs';
-            const inactiveCls = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+            if (tabName === 'artikel') renderArticlesSection();
+            if (tabName === 'kalkulator') calculateMarketingMetrics();
+        }
 
-            secKamus.classList.add('hidden');
-            secArtikel.classList.add('hidden');
-            secKalkulator.classList.add('hidden');
-
-            btnKamus.className = inactiveCls;
-            btnArtikel.className = inactiveCls;
-            btnKalkulator.className = inactiveCls;
-
-            if (tabName === 'kamus') {
-                secKamus.classList.remove('hidden');
-                btnKamus.className = activeCls;
-                renderTermsSection();
-            } else if (tabName === 'artikel') {
-                secArtikel.classList.remove('hidden');
-                btnArtikel.className = activeCls;
-                renderArticlesSection();
-            } else if (tabName === 'kalkulator') {
-                secKalkulator.classList.remove('hidden');
-                btnKalkulator.className = activeCls;
-                calculateMarketingMetrics();
+        function handleDataMenuClick() {
+            const menu = document.getElementById('dataDropdownMenu');
+            if (!menu.classList.contains('hidden')) {
+                menu.classList.add('hidden');
+                return;
             }
+            if (!isAdminMode) {
+                openPinModal(() => {
+                    document.getElementById('dataDropdownMenu').classList.remove('hidden');
+                });
+                return;
+            }
+            menu.classList.remove('hidden');
         }
 
-        function resetToHeroLanding() {
-            currentMainTab = 'kamus';
-            isTermsListOpen = false;
-            searchQuery = '';
-            selectedCategory = 'ALL';
-            formulaOnlyFilter = false;
-
-            document.getElementById('searchInput').value = '';
-            document.getElementById('clearSearchBtn').classList.add('hidden');
-            document.getElementById('categorySelect').value = 'ALL';
-            updateFormulaFilterButtonUI();
-            switchMainTab('kamus');
+        function closeDataDropdown() {
+            document.getElementById('dataDropdownMenu').classList.add('hidden');
         }
 
-        function refreshAllViews() {
-            const approvedTerms = getApprovedTerms();
-            const approvedArticles = getApprovedArticles();
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('dataMenuWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeDataDropdown();
+            }
+        });
 
-            document.getElementById('headerTermsCount').textContent = approvedTerms.length;
-            document.getElementById('headerArticlesCount').textContent = approvedArticles.length;
-            document.getElementById('heroTermsTotal').textContent = `${approvedTerms.length} istilah & rumus`;
-
-            populateCategoryDropdown();
-            updateSpotlightCards();
-            renderPendingApprovalUI();
-
-            if (currentMainTab === 'kamus') {
-                renderTermsSection();
-            } else if (currentMainTab === 'artikel') {
-                renderArticlesSection();
+        function handleCloudStatusClick() {
+            if (!isAdminMode) {
+                openPinModal(() => openCloudSettingsModal());
+            } else {
+                openCloudSettingsModal();
             }
         }
 
         // =====================================================================
-        // SOROTAN 1 RUMUS & 1 ARTIKEL PILIHAN (KOLOM KANAN)
+        // MODE ADMIN & VERIFIKASI PIN
         // =====================================================================
-        function rotateSpotlights(silent = false) {
-            const formulaTerms = getApprovedTerms().filter(t => t.formula && t.formula.trim() !== '');
-            const approvedArticles = getApprovedArticles();
-
-            if (formulaTerms.length > 0) {
-                spotlightTermIndex = Math.floor(Math.random() * formulaTerms.length);
-            }
-            if (approvedArticles.length > 0) {
-                spotlightArticleIndex = Math.floor(Math.random() * approvedArticles.length);
-            }
-            updateSpotlightCards();
-            if (!silent) showToast('Sorotan rumus & artikel diperbarui.', 'info');
-        }
-
-        function updateSpotlightCards() {
-            const formulaTerms = getApprovedTerms().filter(t => t.formula && t.formula.trim() !== '');
-            const termPool = formulaTerms.length > 0 ? formulaTerms : getApprovedTerms();
-            if (termPool.length > 0) {
-                const t = termPool[spotlightTermIndex % termPool.length];
-                document.getElementById('spotTermTitle').textContent = t.fullName ? `${t.term} (${t.fullName})` : t.term;
-                document.getElementById('spotTermDef').textContent = t.definition;
-                document.getElementById('spotTermFormula').textContent = t.formula || t.example || t.category;
-            }
-
-            const approvedArticles = getApprovedArticles();
-            if (approvedArticles.length > 0) {
-                const a = approvedArticles[spotlightArticleIndex % approvedArticles.length];
-                document.getElementById('spotArticleTitle').textContent = a.title;
-                document.getElementById('spotArticleSummary').textContent = a.summary;
-                document.getElementById('spotArticleReadTime').textContent = a.readTime || '5 menit baca';
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                updateAdminModeUI();
+                refreshAllViews();
+                showToast('Kembali ke Mode Baca.', 'info');
+            } else {
+                openPinModal();
             }
         }
 
-        function openSpotlightTerm() {
-            if (!ensureSubscriberBeforeOpeningKamus()) return;
-            const formulaTerms = getApprovedTerms().filter(t => t.formula && t.formula.trim() !== '');
-            const termPool = formulaTerms.length > 0 ? formulaTerms : getApprovedTerms();
-            if (termPool.length === 0) return;
-            const t = termPool[spotlightTermIndex % termPool.length];
-            document.getElementById('searchInput').value = t.term;
-            searchQuery = t.term.toLowerCase();
-            document.getElementById('clearSearchBtn').classList.remove('hidden');
-            isTermsListOpen = true;
-            renderTermsSection();
+        function openPinModal(callback = null) {
+            pendingPinCallback = typeof callback === 'function' ? callback : null;
+            const input = document.getElementById('pinInputField');
+            input.value = '';
+            document.getElementById('pinModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 60);
         }
 
-        function copySpotlightFormula() {
-            const text = document.getElementById('spotTermFormula').textContent.trim();
-            copyTextToClipboard(text);
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+            pendingPinCallback = null;
         }
 
-        function openSpotlightArticle() {
-            const approvedArticles = getApprovedArticles();
-            if (approvedArticles.length === 0) return;
-            const a = approvedArticles[spotlightArticleIndex % approvedArticles.length];
-            openArticleReader(a.id);
+        function verifyAdminPin() {
+            const input = document.getElementById('pinInputField').value.trim();
+            if (input === String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN)) {
+                isAdminMode = true;
+                updateAdminModeUI();
+                refreshAllViews();
+                const cb = pendingPinCallback;
+                closePinModal();
+                showToast('Mode Admin aktif.', 'success');
+                if (cb) cb();
+            } else {
+                showToast('PIN Admin salah. Silakan coba lagi.', 'error');
+            }
+        }
+
+        function updateAdminModeUI() {
+            const btn = document.getElementById('adminToggleBtn');
+            const icon = document.getElementById('adminToggleIcon');
+            const text = document.getElementById('adminToggleText');
+
+            if (isAdminMode) {
+                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-lock-open text-emerald-600';
+                text.textContent = 'Mode Admin';
+            } else {
+                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-700 border border-slate-200/80 flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-lock text-slate-500';
+                text.textContent = 'Mode Baca';
+            }
         }
 
         // =====================================================================
-        // PENCARIAN, FILTER KATEGORI & DAFTAR ISTILAH
+        // RENDER & FILTER KAMUS ISTILAH
         // =====================================================================
         function populateCategoryDropdown() {
             const select = document.getElementById('categorySelect');
-            if (!select) return;
-            const approved = getApprovedTerms();
+            const approvedTerms = getApprovedTerms();
             const counts = {};
-            approved.forEach(t => {
-                const cat = t.category || 'Lainnya';
+
+            approvedTerms.forEach(item => {
+                const cat = item.category || 'Fundamental & Strategi';
                 counts[cat] = (counts[cat] || 0) + 1;
             });
 
-            const categories = Object.keys(counts).sort();
+            const sortedCats = Object.keys(counts).sort();
             const currentVal = select.value || 'ALL';
-            select.innerHTML = `<option value="ALL">Semua (${approved.length})</option>` +
-                categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${counts[cat]})</option>`).join('');
-            if ([...select.options].some(o => o.value === currentVal)) {
+
+            select.innerHTML = `<option value="ALL">Semua (${approvedTerms.length})</option>` +
+                sortedCats.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${counts[cat]})</option>`).join('');
+
+            if (currentVal === 'ALL' || counts[currentVal]) {
                 select.value = currentVal;
+            } else {
+                select.value = 'ALL';
+                selectedCategory = 'ALL';
             }
-        }
-
-        function focusSearchInput() {
-            if (!ensureSubscriberBeforeOpeningKamus()) return;
-            document.getElementById('searchInput').focus();
-        }
-
-        function openAllTermsList() {
-            if (!ensureSubscriberBeforeOpeningKamus()) return;
-            isTermsListOpen = true;
-            renderTermsSection();
         }
 
         function handleSearchInput() {
-            const input = document.getElementById('searchInput');
-            const val = input.value.trim();
-            if (val && !ensureSubscriberBeforeOpeningKamus()) {
-                input.value = '';
-                return;
-            }
-            searchQuery = val.toLowerCase();
-            const clearBtn = document.getElementById('clearSearchBtn');
-            if (searchQuery) {
-                clearBtn.classList.remove('hidden');
+            const val = document.getElementById('searchInput').value;
+            searchQuery = val.trim().toLowerCase();
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', !val);
+
+            if (searchQuery.length > 0) {
+                if (!ensureSubscriberBeforeOpeningKamus()) return;
                 isTermsListOpen = true;
-            } else {
-                clearBtn.classList.add('hidden');
             }
             renderTermsSection();
         }
@@ -1168,10 +1132,25 @@
             renderTermsSection();
         }
 
+        function toggleFormulaFilter() {
+            if (!formulaOnlyFilter && !ensureSubscriberBeforeOpeningKamus()) return;
+            formulaOnlyFilter = !formulaOnlyFilter;
+            const btn = document.getElementById('formulaOnlyBtn');
+            if (formulaOnlyFilter) {
+                btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-xs font-bold text-white flex items-center justify-center gap-2 transition shrink-0 shadow-xs';
+                btn.querySelector('i').className = 'fa-solid fa-square-root-variable text-white';
+                isTermsListOpen = true;
+            } else {
+                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition shrink-0';
+                btn.querySelector('i').className = 'fa-solid fa-square-root-variable text-indigo-600';
+            }
+            renderTermsSection();
+        }
+
         function handleCategoryChange() {
             const val = document.getElementById('categorySelect').value;
             if (val !== 'ALL' && !ensureSubscriberBeforeOpeningKamus()) {
-                document.getElementById('categorySelect').value = 'ALL';
+                document.getElementById('categorySelect').value = selectedCategory;
                 return;
             }
             selectedCategory = val;
@@ -1181,35 +1160,41 @@
             renderTermsSection();
         }
 
-        function toggleFormulaFilter() {
-            if (!formulaOnlyFilter && !ensureSubscriberBeforeOpeningKamus()) return;
-            formulaOnlyFilter = !formulaOnlyFilter;
-            updateFormulaFilterButtonUI();
-            if (formulaOnlyFilter) {
-                isTermsListOpen = true;
-            }
+        function focusSearchInput() {
+            document.getElementById('searchInput').focus();
+        }
+
+        function openAllTermsList() {
+            if (!ensureSubscriberBeforeOpeningKamus()) return;
+            isTermsListOpen = true;
             renderTermsSection();
         }
 
-        function updateFormulaFilterButtonUI() {
+        function resetToHeroLanding() {
+            switchMainTab('kamus');
+            isTermsListOpen = false;
+            searchQuery = '';
+            selectedCategory = 'ALL';
+            formulaOnlyFilter = false;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('categorySelect').value = 'ALL';
             const btn = document.getElementById('formulaOnlyBtn');
-            if (!btn) return;
-            if (formulaOnlyFilter) {
-                btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-xs font-bold text-white flex items-center justify-center gap-2 transition shrink-0 shadow-xs';
-                btn.innerHTML = `<i class="fa-solid fa-square-root-variable"></i><span>Hanya Yang Berumus (Aktif)</span>`;
-            } else {
-                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition shrink-0';
-                btn.innerHTML = `<i class="fa-solid fa-square-root-variable text-indigo-600"></i><span>Hanya Yang Berumus</span>`;
-            }
+            btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 transition shrink-0';
+            btn.querySelector('i').className = 'fa-solid fa-square-root-variable text-indigo-600';
+            renderTermsSection();
         }
 
         function renderTermsSection() {
+            const approvedTerms = getApprovedTerms();
+            document.getElementById('headerTermsCount').textContent = approvedTerms.length;
+            document.getElementById('heroTermsTotal').textContent = `${approvedTerms.length} istilah & rumus`;
+            populateCategoryDropdown();
+
             const heroCard = document.getElementById('heroLandingCard');
             const resultsContainer = document.getElementById('termsResultsContainer');
-            const grid = document.getElementById('termsGrid');
 
-            const hasActiveFilter = searchQuery !== '' || selectedCategory !== 'ALL' || formulaOnlyFilter;
-            const shouldShowList = isTermsListOpen || hasActiveFilter;
+            const shouldShowList = isTermsListOpen || searchQuery.length > 0 || selectedCategory !== 'ALL' || formulaOnlyFilter;
 
             if (!shouldShowList) {
                 heroCard.classList.remove('hidden');
@@ -1220,143 +1205,153 @@
             heroCard.classList.add('hidden');
             resultsContainer.classList.remove('hidden');
 
-            const filtered = getApprovedTerms().filter(item => {
-                if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
-                if (formulaOnlyFilter && (!item.formula || item.formula.trim() === '')) return false;
-                if (searchQuery) {
-                    const haystack = `${item.term} ${item.fullName || ''} ${item.category} ${item.module || ''} ${item.definition} ${item.formula || ''} ${item.example || ''}`.toLowerCase();
-                    if (!haystack.includes(searchQuery)) return false;
-                }
-                return true;
+            const filtered = approvedTerms.filter(item => {
+                const matchCat = selectedCategory === 'ALL' || item.category === selectedCategory;
+                const matchFormula = !formulaOnlyFilter || (item.formula && String(item.formula).trim() !== '');
+                const matchQuery = !searchQuery ||
+                    String(item.term || '').toLowerCase().includes(searchQuery) ||
+                    String(item.fullName || '').toLowerCase().includes(searchQuery) ||
+                    String(item.definition || '').toLowerCase().includes(searchQuery) ||
+                    String(item.formula || '').toLowerCase().includes(searchQuery) ||
+                    String(item.category || '').toLowerCase().includes(searchQuery);
+                return matchCat && matchFormula && matchQuery;
             });
 
             document.getElementById('visibleTermsCount').textContent = filtered.length;
+            const grid = document.getElementById('termsGrid');
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-2">
+                    <div class="col-span-full bg-white rounded-3xl border border-slate-200/90 p-10 text-center space-y-2">
+                        <div class="text-slate-400 text-2xl"><i class="fa-regular fa-folder-open"></i></div>
                         <div class="text-sm font-extrabold text-slate-800">Istilah tidak ditemukan</div>
-                        <p class="text-xs text-slate-500">Coba gunakan kata kunci lain atau tambahkan istilah baru lewat tombol <strong>+ Tulis Istilah</strong>.</p>
+                        <p class="text-xs text-slate-500">Coba kata kunci lain atau usulkan istilah baru melalui tombol <strong>+ Tulis Istilah</strong>.</p>
                     </div>
                 `;
                 return;
             }
 
             grid.innerHTML = filtered.map(item => `
-                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-3">
-                    <div class="space-y-2">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-600 text-[10px] font-bold">${escapeHtml(item.category)}</span>
-                            ${item.module ? `<span class="text-[10px] font-semibold text-slate-400">${escapeHtml(item.module)}</span>` : ''}
+                <article class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between gap-3 hover:border-indigo-200 transition">
+                    <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-600 text-[10px] font-bold">${escapeHtml(item.category || 'Umum')}</span>
+                                    ${item.module ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">${escapeHtml(item.module)}</span>` : ''}
+                                </div>
+                                <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHtml(item.term)}</h3>
+                                ${item.fullName ? `<div class="text-xs font-semibold text-indigo-600">${escapeHtml(item.fullName)}</div>` : ''}
+                            </div>
+                            ${isAdminMode ? `
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" title="Edit istilah" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-xs flex items-center justify-center">
+                                        <i class="fa-solid fa-pen"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteTerm('${escapeHtml(item.id)}')" title="Hapus istilah" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs flex items-center justify-center">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            ` : ''}
                         </div>
-                        <div>
-                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(item.term)}</h3>
-                            ${item.fullName ? `<div class="text-xs font-medium text-slate-500">${escapeHtml(item.fullName)}</div>` : ''}
-                        </div>
+
                         <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
+
                         ${item.formula ? `
                             <div class="p-3 rounded-2xl bg-slate-900 text-emerald-300 font-mono-code text-xs flex items-center justify-between gap-2">
                                 <span class="overflow-x-auto">${escapeHtml(item.formula)}</span>
-                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(item.formula).replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-white shrink-0" title="Salin rumus">
+                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(item.formula).replace(/'/g, "\\'")}')" title="Salin rumus" class="text-slate-400 hover:text-white shrink-0">
                                     <i class="fa-regular fa-copy"></i>
                                 </button>
                             </div>
                         ` : ''}
+
                         ${item.example ? `
-                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600">
+                            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 text-[11px] text-slate-600 leading-relaxed">
                                 <strong class="text-slate-800">Contoh:</strong> ${escapeHtml(item.example)}
                             </div>
                         ` : ''}
                     </div>
-                    ${isAdminMode ? `
-                        <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
-                            <button type="button" onclick="deleteTermItem('${item.id}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">
-                                <i class="fa-solid fa-trash mr-1"></i> Hapus
-                            </button>
-                        </div>
-                    ` : ''}
                 </article>
             `).join('');
         }
 
         // =====================================================================
-        // ARTIKEL & PANDUAN PRAKTIS
+        // SOROTAN 1 RUMUS PILIHAN & 1 ARTIKEL PILIHAN DI KOLOM KANAN
         // =====================================================================
-        function renderArticlesSection() {
-            const approved = getApprovedArticles();
-            const categories = ['ALL', ...new Set(approved.map(a => a.category || 'Umum'))];
+        function rotateSpotlights(isInitial = false) {
+            const formulaTerms = getApprovedTerms().filter(t => t.formula && String(t.formula).trim() !== '');
+            const articles = getApprovedArticles();
 
-            const pillsContainer = document.getElementById('articleCategoryPills');
-            pillsContainer.innerHTML = categories.map(cat => {
-                const isActive = cat === selectedArticleCategory;
-                const label = cat === 'ALL' ? `Semua Artikel (${approved.length})` : cat;
-                return `
-                    <button type="button" onclick="selectArticleCategory('${escapeHtml(cat)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${isActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                        ${escapeHtml(label)}
-                    </button>
-                `;
-            }).join('');
+            if (formulaTerms.length > 0) {
+                spotlightTermIndex = isInitial ? 0 : (spotlightTermIndex + 1) % formulaTerms.length;
+                const t = formulaTerms[spotlightTermIndex];
+                document.getElementById('spotTermTitle').textContent = t.fullName ? `${t.term} (${t.fullName})` : t.term;
+                document.getElementById('spotTermDef').textContent = t.definition;
+                document.getElementById('spotTermFormula').textContent = t.formula;
+            }
 
-            const filtered = approved.filter(a => selectedArticleCategory === 'ALL' || a.category === selectedArticleCategory);
-            const grid = document.getElementById('articlesGrid');
-
-            grid.innerHTML = filtered.map(art => `
-                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-4">
-                    <div class="space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[10px] font-bold">${escapeHtml(art.category)}</span>
-                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
-                        </div>
-                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
-                        <p class="text-xs text-slate-500 line-clamp-3 leading-relaxed">${escapeHtml(art.summary)}</p>
-                    </div>
-                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span class="text-[11px] text-slate-400">Oleh ${escapeHtml(art.author || 'Tim Redaksi')}</span>
-                        <div class="flex items-center gap-2">
-                            ${isAdminMode ? `
-                                <button type="button" onclick="deleteArticleItem('${art.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Hapus</button>
-                            ` : ''}
-                            <button type="button" onclick="openArticleReader('${art.id}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
-                                Baca Panduan
-                            </button>
-                        </div>
-                    </div>
-                </article>
-            `).join('');
+            if (articles.length > 0) {
+                spotlightArticleIndex = isInitial ? 0 : (spotlightArticleIndex + 1) % articles.length;
+                const a = articles[spotlightArticleIndex];
+                document.getElementById('spotArticleTitle').textContent = a.title;
+                document.getElementById('spotArticleSummary').textContent = a.summary;
+                document.getElementById('spotArticleReadTime').textContent = a.readTime || '5 menit baca';
+            }
         }
 
-        function selectArticleCategory(cat) {
-            selectedArticleCategory = cat;
-            renderArticlesSection();
+        function openSpotlightTerm() {
+            const formulaTerms = getApprovedTerms().filter(t => t.formula && String(t.formula).trim() !== '');
+            if (formulaTerms.length === 0) return;
+            const t = formulaTerms[spotlightTermIndex % formulaTerms.length];
+            if (!ensureSubscriberBeforeOpeningKamus()) return;
+            document.getElementById('searchInput').value = t.term;
+            searchQuery = t.term.toLowerCase();
+            document.getElementById('clearSearchBtn').classList.remove('hidden');
+            isTermsListOpen = true;
+            renderTermsSection();
         }
 
-        function openArticleReader(id) {
-            const art = articlesData.find(a => a.id === id);
-            if (!art) return;
-            document.getElementById('readerCategoryBadge').textContent = art.category || 'Panduan';
-            document.getElementById('readerReadTime').textContent = art.readTime || '5 menit baca';
-            document.getElementById('readerTitle').textContent = art.title;
-            document.getElementById('readerAuthor').textContent = art.author || 'Tim Redaksi Kamus DM';
-            document.getElementById('readerSource').textContent = art.source || 'Referensi Digital Marketing';
-            document.getElementById('readerBody').innerHTML = art.content || `<p>${escapeHtml(art.summary)}</p>`;
-            document.getElementById('articleReaderModal').classList.remove('hidden');
+        function copySpotlightFormula() {
+            const text = document.getElementById('spotTermFormula').textContent;
+            copyTextToClipboard(text);
         }
 
-        function closeArticleReaderModal() {
-            document.getElementById('articleReaderModal').classList.add('hidden');
+        function openSpotlightArticle() {
+            const articles = getApprovedArticles();
+            if (articles.length === 0) return;
+            const a = articles[spotlightArticleIndex % articles.length];
+            openArticleReader(a.id);
         }
 
         // =====================================================================
-        // FORM TULIS ISTILAH & ARTIKEL + ANTREAN APPROVAL ADMIN
+        // FORMULIR TULIS / EDIT ISTILAH & APPROVAL ADMIN
         // =====================================================================
         function openTermModal() {
+            document.getElementById('termModalTitle').textContent = 'Tulis Istilah / Rumus Baru';
             document.getElementById('editTermId').value = '';
             document.getElementById('termInputName').value = '';
             document.getElementById('termInputFullName').value = '';
+            document.getElementById('termInputCategory').value = 'Fundamental & Strategi';
             document.getElementById('termInputModule').value = '';
             document.getElementById('termInputDefinition').value = '';
             document.getElementById('termInputFormula').value = '';
             document.getElementById('termInputExample').value = '';
+            document.getElementById('termFormModal').classList.remove('hidden');
+        }
+
+        function openEditTermModal(id) {
+            const item = termsData.find(t => String(t.id) === String(id));
+            if (!item) return;
+            document.getElementById('termModalTitle').textContent = 'Edit Istilah / Rumus';
+            document.getElementById('editTermId').value = item.id;
+            document.getElementById('termInputName').value = item.term || '';
+            document.getElementById('termInputFullName').value = item.fullName || '';
+            document.getElementById('termInputCategory').value = item.category || 'Fundamental & Strategi';
+            document.getElementById('termInputModule').value = item.module || '';
+            document.getElementById('termInputDefinition').value = item.definition || '';
+            document.getElementById('termInputFormula').value = item.formula || '';
+            document.getElementById('termInputExample').value = item.example || '';
             document.getElementById('termFormModal').classList.remove('hidden');
         }
 
@@ -1365,6 +1360,7 @@
         }
 
         async function saveTermForm() {
+            const editId = document.getElementById('editTermId').value.trim();
             const term = document.getElementById('termInputName').value.trim();
             const fullName = document.getElementById('termInputFullName').value.trim();
             const category = document.getElementById('termInputCategory').value;
@@ -1374,7 +1370,23 @@
             const example = document.getElementById('termInputExample').value.trim();
 
             if (!term || !definition) {
-                showToast('Nama Istilah dan Penjelasan wajib diisi!', 'error');
+                showToast('Nama istilah dan penjelasan wajib diisi.', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = termsData.findIndex(t => String(t.id) === String(editId));
+                if (idx !== -1) {
+                    termsData[idx] = {
+                        ...termsData[idx],
+                        term, fullName, category, module: moduleName, definition, formula, example
+                    };
+                    saveTermsLocal();
+                    refreshAllViews();
+                    closeTermModal();
+                    showToast('Istilah berhasil diperbarui.', 'success');
+                    await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
+                }
                 return;
             }
 
@@ -1393,18 +1405,95 @@
 
             termsData.unshift(newItem);
             saveTermsLocal();
-            closeTermModal();
             refreshAllViews();
-            showToast('Istilah berhasil dikirim dan menunggu persetujuan Admin.', 'success');
+            closeTermModal();
+            showToast('Istilah terkirim dan menunggu persetujuan Admin.', 'success');
+            await postActionToGoogleSheets({ action: 'create', item: newItem });
+        }
 
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'create', item: newItem });
-            }
+        async function deleteTerm(id) {
+            const idx = termsData.findIndex(t => String(t.id) === String(id));
+            if (idx === -1) return;
+            termsData.splice(idx, 1);
+            saveTermsLocal();
+            refreshAllViews();
+            showToast('Istilah dihapus.', 'info');
+            await postActionToGoogleSheets({ action: 'delete', id });
+        }
+
+        // =====================================================================
+        // ARTIKEL & FORMULIR KIRIM ARTIKEL
+        // =====================================================================
+        function renderArticlesSection() {
+            const approvedArticles = getApprovedArticles();
+            document.getElementById('headerArticlesCount').textContent = approvedArticles.length;
+
+            const categories = ['ALL', ...new Set(approvedArticles.map(a => a.category || 'Strategi & Funnel'))];
+            const pillsContainer = document.getElementById('articleCategoryPills');
+            pillsContainer.innerHTML = categories.map(cat => {
+                const active = selectedArticleCategory === cat;
+                const label = cat === 'ALL' ? `Semua Artikel (${approvedArticles.length})` : cat;
+                return `
+                    <button type="button" onclick="selectArticleCategory('${escapeHtml(cat)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                        ${escapeHtml(label)}
+                    </button>
+                `;
+            }).join('');
+
+            const filtered = approvedArticles.filter(a => selectedArticleCategory === 'ALL' || a.category === selectedArticleCategory);
+            const grid = document.getElementById('articlesGrid');
+
+            grid.innerHTML = filtered.map(art => `
+                <article class="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-5 flex flex-col justify-between gap-4 hover:border-indigo-200 transition">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[10px] font-bold">${escapeHtml(art.category || 'Strategi & Funnel')}</span>
+                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
+                        </div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed line-clamp-3">${escapeHtml(art.summary)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <span class="text-[11px] text-slate-400">${escapeHtml(art.author || 'Tim Redaksi')}</span>
+                        <div class="flex items-center gap-2">
+                            ${isAdminMode ? `
+                                <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Hapus</button>
+                            ` : ''}
+                            <button type="button" onclick="openArticleReader('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5 transition">
+                                <span>Baca Selengkapnya</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function selectArticleCategory(cat) {
+            selectedArticleCategory = cat;
+            renderArticlesSection();
+        }
+
+        function openArticleReader(id) {
+            const art = articlesData.find(a => String(a.id) === String(id));
+            if (!art) return;
+            document.getElementById('readerCategoryBadge').textContent = art.category || 'Strategi & Funnel';
+            document.getElementById('readerReadTime').textContent = art.readTime || '5 menit baca';
+            document.getElementById('readerTitle').textContent = art.title;
+            document.getElementById('readerAuthor').textContent = art.author || 'Tim Redaksi Kamus DM';
+            document.getElementById('readerSource').textContent = art.source || 'Referensi Digital Marketing';
+            document.getElementById('readerBody').innerHTML = art.content || `<p>${escapeHtml(art.summary)}</p>`;
+            document.getElementById('articleReaderModal').classList.remove('hidden');
+        }
+
+        function closeArticleReaderModal() {
+            document.getElementById('articleReaderModal').classList.add('hidden');
         }
 
         function openArticleFormModal() {
             document.getElementById('artInputTitle').value = '';
             document.getElementById('artInputAuthor').value = '';
+            document.getElementById('artInputCategory').value = 'Strategi & Funnel';
             document.getElementById('artInputSource').value = '';
             document.getElementById('artInputSummary').value = '';
             document.getElementById('artInputContent').value = '';
@@ -1417,22 +1506,23 @@
 
         async function saveArticleForm() {
             const title = document.getElementById('artInputTitle').value.trim();
-            const author = document.getElementById('artInputAuthor').value.trim() || 'Kontributor Kamus DM';
+            const author = document.getElementById('artInputAuthor').value.trim() || 'Kontributor';
             const category = document.getElementById('artInputCategory').value;
             const source = document.getElementById('artInputSource').value.trim() || 'Kontribusi Komunitas';
             const summary = document.getElementById('artInputSummary').value.trim();
             const rawContent = document.getElementById('artInputContent').value.trim();
 
             if (!title || !summary || !rawContent) {
-                showToast('Judul, Ringkasan, dan Isi Artikel wajib diisi!', 'error');
+                showToast('Judul, ringkasan, dan isi artikel wajib diisi.', 'error');
                 return;
             }
 
-            const htmlContent = rawContent
-                .split('\n')
-                .filter(line => line.trim() !== '')
-                .map(line => `<p>${escapeHtml(line.trim())}</p>`)
-                .join('');
+            const formattedContent = rawContent.includes('<')
+                ? rawContent
+                : rawContent.split('\n').filter(Boolean).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+
+            const wordCount = rawContent.split(/\s+/).length;
+            const readMinutes = Math.max(2, Math.ceil(wordCount / 180));
 
             const newArticle = {
                 id: 'art-' + Date.now(),
@@ -1440,251 +1530,249 @@
                 author,
                 category,
                 source,
-                readTime: '4 menit baca',
+                readTime: `${readMinutes} menit baca`,
                 summary,
-                content: htmlContent,
+                content: formattedContent,
                 status: 'pending'
             };
 
             articlesData.unshift(newArticle);
             saveArticlesLocal();
-            closeArticleFormModal();
             refreshAllViews();
-            showToast('Artikel berhasil dikirim dan menunggu persetujuan Admin.', 'success');
-
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'create_article', article: newArticle });
-            }
+            closeArticleFormModal();
+            showToast('Artikel terkirim dan menunggu persetujuan Admin.', 'success');
+            await postActionToGoogleSheets({ action: 'create_article', article: newArticle });
         }
 
-        function renderPendingApprovalUI() {
-            const pendingItems = getPendingItems();
-            const banner = document.getElementById('pendingNoticeBanner');
-            const adminSec = document.getElementById('adminApprovalSection');
+        async function deleteArticle(id) {
+            const idx = articlesData.findIndex(a => String(a.id) === String(id));
+            if (idx === -1) return;
+            articlesData.splice(idx, 1);
+            saveArticlesLocal();
+            refreshAllViews();
+            showToast('Artikel dihapus.', 'info');
+            await postActionToGoogleSheets({ action: 'delete_article', id });
+        }
 
-            if (pendingItems.length === 0) {
-                banner.classList.add('hidden');
-                adminSec.classList.add('hidden');
+        // =====================================================================
+        // ANTREAN PERSETUJUAN ADMIN (MODERATION QUEUE)
+        // =====================================================================
+        function renderModerationQueue() {
+            const pending = getPendingItems();
+            const noticeBanner = document.getElementById('pendingNoticeBanner');
+            const adminSection = document.getElementById('adminApprovalSection');
+
+            if (pending.length === 0) {
+                noticeBanner.classList.add('hidden');
+                adminSection.classList.add('hidden');
                 return;
             }
 
             if (!isAdminMode) {
-                banner.classList.remove('hidden');
-                document.getElementById('pendingNoticeCount').textContent = pendingItems.length;
-                adminSec.classList.add('hidden');
-            } else {
-                banner.classList.add('hidden');
-                adminSec.classList.remove('hidden');
-                document.getElementById('adminPendingTotalBadge').textContent = `${pendingItems.length} Menunggu`;
+                noticeBanner.classList.remove('hidden');
+                document.getElementById('pendingNoticeCount').textContent = pending.length;
+                adminSection.classList.add('hidden');
+                return;
+            }
 
-                const listEl = document.getElementById('adminPendingList');
-                listEl.innerHTML = pendingItems.map(item => {
-                    const isTerm = item._type === 'term';
+            noticeBanner.classList.add('hidden');
+            adminSection.classList.remove('hidden');
+            document.getElementById('adminPendingTotalBadge').textContent = `${pending.length} Menunggu`;
+
+            const listEl = document.getElementById('adminPendingList');
+            listEl.innerHTML = pending.map(item => {
+                if (item._type === 'term') {
                     return `
-                        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-2xs space-y-2.5">
+                        <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-2xs">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${isTerm ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                                    ${isTerm ? 'Usulan Istilah' : 'Usulan Artikel'}
-                                </span>
-                                <span class="text-[11px] text-slate-400">${escapeHtml(item.category)}</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-extrabold uppercase">Usulan Istilah</span>
+                                <span class="text-[10px] text-slate-400">${escapeHtml(item.category || '')}</span>
                             </div>
-                            <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(isTerm ? item.term : item.title)}</h4>
-                            <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(isTerm ? item.definition : item.summary)}</p>
-                            <div class="flex justify-end gap-2 pt-1">
-                                <button type="button" onclick="rejectPendingItem('${item._type}', '${item.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
-                                    Tolak
-                                </button>
-                                <button type="button" onclick="approvePendingItem('${item._type}', '${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                                    Setujui & Terbitkan
-                                </button>
+                            <div>
+                                <div class="text-sm font-extrabold text-slate-900">${escapeHtml(item.term)}</div>
+                                <p class="text-xs text-slate-600 mt-1">${escapeHtml(item.definition)}</p>
+                                ${item.formula ? `<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-300 font-mono-code text-[11px]">${escapeHtml(item.formula)}</div>` : ''}
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <button type="button" onclick="rejectPendingItem('term', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Tolak</button>
+                                <button type="button" onclick="approvePendingItem('term', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Setujui & Terbitkan</button>
                             </div>
                         </div>
                     `;
-                }).join('');
-            }
+                } else {
+                    return `
+                        <div class="bg-white rounded-2xl border border-amber-200 p-4 space-y-2.5 shadow-2xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase">Usulan Artikel</span>
+                                <span class="text-[10px] text-slate-400">Oleh ${escapeHtml(item.author || 'Kontributor')}</span>
+                            </div>
+                            <div>
+                                <div class="text-sm font-extrabold text-slate-900">${escapeHtml(item.title)}</div>
+                                <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(item.summary)}</p>
+                            </div>
+                            <div class="flex items-center justify-end gap-2 pt-1">
+                                <button type="button" onclick="openArticleReader('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Pratinjau</button>
+                                <button type="button" onclick="rejectPendingItem('article', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Tolak</button>
+                                <button type="button" onclick="approvePendingItem('article', '${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Setujui & Terbitkan</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
         }
 
         async function approvePendingItem(type, id) {
             if (type === 'term') {
-                const idx = termsData.findIndex(t => t.id === id);
+                const idx = termsData.findIndex(t => String(t.id) === String(id));
                 if (idx !== -1) {
                     termsData[idx].status = 'approved';
                     saveTermsLocal();
                     refreshAllViews();
-                    showToast('Istilah disetujui & diterbitkan ke kamus!', 'success');
-                    if (cloudConfig.sheetUrl) {
-                        await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
-                    }
+                    showToast('Istilah disetujui dan diterbitkan ke kamus.', 'success');
+                    await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
                 }
             } else {
-                const idx = articlesData.findIndex(a => a.id === id);
+                const idx = articlesData.findIndex(a => String(a.id) === String(id));
                 if (idx !== -1) {
                     articlesData[idx].status = 'approved';
                     saveArticlesLocal();
                     refreshAllViews();
-                    showToast('Artikel disetujui & diterbitkan!', 'success');
-                    if (cloudConfig.sheetUrl) {
-                        await postActionToGoogleSheets({ action: 'update_article', article: articlesData[idx] });
-                    }
+                    showToast('Artikel disetujui dan diterbitkan.', 'success');
+                    await postActionToGoogleSheets({ action: 'update_article', article: articlesData[idx] });
                 }
             }
         }
 
         async function rejectPendingItem(type, id) {
             if (type === 'term') {
-                termsData = termsData.filter(t => t.id !== id);
-                saveTermsLocal();
-                refreshAllViews();
-                showToast('Usulan istilah ditolak.', 'info');
-                if (cloudConfig.sheetUrl) {
-                    await postActionToGoogleSheets({ action: 'delete', id });
-                }
+                await deleteTerm(id);
             } else {
-                articlesData = articlesData.filter(a => a.id !== id);
-                saveArticlesLocal();
-                refreshAllViews();
-                showToast('Usulan artikel ditolak.', 'info');
-                if (cloudConfig.sheetUrl) {
-                    await postActionToGoogleSheets({ action: 'delete_article', id });
-                }
-            }
-        }
-
-        async function deleteTermItem(id) {
-            termsData = termsData.filter(t => t.id !== id);
-            saveTermsLocal();
-            refreshAllViews();
-            showToast('Istilah dihapus.', 'info');
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'delete', id });
-            }
-        }
-
-        async function deleteArticleItem(id) {
-            articlesData = articlesData.filter(a => a.id !== id);
-            saveArticlesLocal();
-            refreshAllViews();
-            showToast('Artikel dihapus.', 'info');
-            if (cloudConfig.sheetUrl) {
-                await postActionToGoogleSheets({ action: 'delete_article', id });
+                await deleteArticle(id);
             }
         }
 
         // =====================================================================
-        // MODE ADMIN, MENU DATA & PIN VERIFICATION
+        // KALKULATOR METRIK DIGITAL MARKETING (38 RUMUS LENGKAP)
         // =====================================================================
-        function toggleAdminMode() {
-            if (isAdminMode) {
-                isAdminMode = false;
-                updateAdminModeUI();
-                refreshAllViews();
-                showToast('Kembali ke Mode Baca.', 'info');
-            } else {
-                openPinModal();
+        const CALCULATOR_FORMULAS = [
+            { id: 'ctr', label: 'CTR', title: 'CTR (Click-Through Rate)', desc: 'Persentase pengguna yang mengklik iklan dibanding total tayangan.', formula: '(Clicks / Impressions) × 100%', fields: [{ id: 'clicks', label: 'Jumlah Klik (Clicks)', placeholder: '375' }, { id: 'impressions', label: 'Jumlah Tayangan (Impressions)', placeholder: '25000' }], compute: (v) => v.impressions > 0 ? ((v.clicks / v.impressions) * 100).toFixed(2) + '%' : '0%', note: 'CTR di atas 1%–2% umumnya menandakan materi iklan relevan dengan audiens.' },
+            { id: 'cpc', label: 'CPC', title: 'CPC (Cost Per Click)', desc: 'Biaya rata-rata yang dikeluarkan untuk setiap satu kali klik iklan.', formula: 'Ad Spend / Clicks', fields: [{ id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '1500000' }, { id: 'clicks', label: 'Jumlah Klik (Clicks)', placeholder: '750' }], compute: (v) => v.clicks > 0 ? formatRupiah(v.spend / v.clicks) : 'Rp 0', note: 'Bandingkan CPC dengan nilai konversi untuk menjaga profitabilitas.' },
+            { id: 'cpm', label: 'CPM', title: 'CPM (Cost Per 1.000 Impressions)', desc: 'Biaya untuk setiap 1.000 kali tayangan iklan di layar audiens.', formula: '(Ad Spend / Impressions) × 1.000', fields: [{ id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '2500000' }, { id: 'impressions', label: 'Jumlah Tayangan (Impressions)', placeholder: '100000' }], compute: (v) => v.impressions > 0 ? formatRupiah((v.spend / v.impressions) * 1000) : 'Rp 0', note: 'CPM dipengaruhi kompetisi audiens, musim promo, dan kualitas kreatif iklan.' },
+            { id: 'cvr', label: 'CVR', title: 'CVR (Conversion Rate)', desc: 'Persentase pengunjung atau klik yang berhasil melakukan konversi.', formula: '(Conversions / Visitors atau Clicks) × 100%', fields: [{ id: 'conversions', label: 'Jumlah Konversi / Order', placeholder: '45' }, { id: 'visitors', label: 'Jumlah Pengunjung / Klik', placeholder: '1500' }], compute: (v) => v.visitors > 0 ? ((v.conversions / v.visitors) * 100).toFixed(2) + '%' : '0%', note: 'Optimasi landing page dan penawaran dapat menaikkan CVR secara signifikan.' },
+            { id: 'cpa', label: 'CPA / CAC', title: 'CPA / CAC (Cost Per Acquisition)', desc: 'Rata-rata biaya untuk mendapatkan satu transaksi atau pelanggan baru.', formula: 'Total Ad Spend / Total Conversions', fields: [{ id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '5000000' }, { id: 'conversions', label: 'Jumlah Pelanggan / Konversi', placeholder: '100' }], compute: (v) => v.conversions > 0 ? formatRupiah(v.spend / v.conversions) : 'Rp 0', note: 'Pastikan CPA/CAC lebih rendah dari margin keuntungan bersih per transaksi.' },
+            { id: 'roas', label: 'ROAS', title: 'ROAS (Return on Ad Spend)', desc: 'Rasio pendapatan kotor yang dihasilkan dari setiap rupiah biaya iklan.', formula: 'Total Revenue / Total Ad Spend', fields: [{ id: 'revenue', label: 'Total Omzet Iklan (Rp)', placeholder: '22500000' }, { id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '5000000' }], compute: (v) => v.spend > 0 ? (v.revenue / v.spend).toFixed(2) + 'x (' + ((v.revenue / v.spend) * 100).toFixed(0) + '%)' : '0x', note: 'Bandingkan hasil ROAS dengan Break-Even ROAS bisnis Anda.' },
+            { id: 'ber_roas', label: 'Break-Even ROAS', title: 'Break-Even ROAS (Titik Impas Iklan)', desc: 'Batas minimal ROAS agar biaya iklan tertutup penuh oleh margin produk.', formula: '1 / Profit Margin (%)', fields: [{ id: 'margin', label: 'Margin Keuntungan Produk (%)', placeholder: '40' }], compute: (v) => v.margin > 0 ? (100 / v.margin).toFixed(2) + 'x' : '0x', note: 'Jika ROAS aktual di atas angka ini, kampanye iklan menghasilkan laba bersih.' },
+            { id: 'mer', label: 'MER', title: 'MER (Marketing Efficiency Ratio)', desc: 'Perbandingan total seluruh omzet bisnis terhadap total biaya semua iklan.', formula: 'Total Blended Revenue / Total Ad Spend', fields: [{ id: 'totalRevenue', label: 'Total Seluruh Omzet Bisnis (Rp)', placeholder: '100000000' }, { id: 'totalSpend', label: 'Total Biaya Semua Iklan (Rp)', placeholder: '20000000' }], compute: (v) => v.totalSpend > 0 ? (v.totalRevenue / v.totalSpend).toFixed(2) + 'x' : '0x', note: 'MER membantu melihat dampak iklan secara menyeluruh lintas kanal.' },
+            { id: 'aov', label: 'AOV', title: 'AOV (Average Order Value)', desc: 'Rata-rata nilai belanja pelanggan dalam satu kali transaksi.', formula: 'Total Revenue / Total Orders', fields: [{ id: 'revenue', label: 'Total Omzet (Rp)', placeholder: '30000000' }, { id: 'orders', label: 'Total Jumlah Pesanan', placeholder: '150' }], compute: (v) => v.orders > 0 ? formatRupiah(v.revenue / v.orders) : 'Rp 0', note: 'Gunakan strategi bundling dan minimum belanja gratis ongkir untuk menaikkan AOV.' },
+            { id: 'ltv', label: 'LTV / CLV', title: 'LTV / CLV (Customer Lifetime Value)', desc: 'Estimasi total nilai transaksi satu pelanggan selama berlangganan.', formula: 'AOV × Frekuensi Beli/Tahun × Lama Bertahan (Tahun)', fields: [{ id: 'aov', label: 'Rata-rata Nilai Order / AOV (Rp)', placeholder: '200000' }, { id: 'freq', label: 'Frekuensi Beli per Tahun', placeholder: '4' }, { id: 'years', label: 'Rata-rata Lama Bertahan (Tahun)', placeholder: '2' }], compute: (v) => formatRupiah(v.aov * v.freq * v.years), note: 'Rasio ideal LTV dibanding CAC adalah minimal 3 : 1.' },
+            { id: 'ltv_cac', label: 'Rasio LTV:CAC', title: 'Rasio LTV : CAC', desc: 'Perbandingan nilai seumur hidup pelanggan dengan biaya akuisisinya.', formula: 'LTV / CAC', fields: [{ id: 'ltv', label: 'Customer Lifetime Value / LTV (Rp)', placeholder: '1600000' }, { id: 'cac', label: 'Customer Acquisition Cost / CAC (Rp)', placeholder: '400000' }], compute: (v) => v.cac > 0 ? (v.ltv / v.cac).toFixed(2) + ' : 1' : '0 : 1', note: 'Skor 3:1 atau lebih menunjukkan model akuisisi yang sehat dan berkelanjutan.' },
+            { id: 'cac_payback', label: 'CAC Payback', title: 'CAC Payback Period (Bulan)', desc: 'Waktu dalam bulan yang dibutuhkan untuk menutup biaya akuisisi pelanggan.', formula: 'CAC / (ARPU Bulanan × Gross Margin %)', fields: [{ id: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', placeholder: '300000' }, { id: 'arpu', label: 'Pendapatan Bulanan per User (Rp)', placeholder: '100000' }, { id: 'margin', label: 'Gross Margin (%)', placeholder: '60' }], compute: (v) => (v.arpu > 0 && v.margin > 0) ? (v.cac / (v.arpu * (v.margin / 100))).toFixed(1) + ' Bulan' : '0 Bulan', note: 'Semakin singkat periode balik modal CAC, semakin cepat arus kas bisnis berputar.' },
+            { id: 'roi', label: 'ROI Marketing', title: 'ROI (Return on Investment)', desc: 'Persentase keuntungan bersih dibanding total biaya investasi pemasaran.', formula: '((Revenue - Cost) / Cost) × 100%', fields: [{ id: 'revenue', label: 'Total Pendapatan / Laba Kotor (Rp)', placeholder: '15000000' }, { id: 'cost', label: 'Total Biaya Pemasaran (Rp)', placeholder: '5000000' }], compute: (v) => v.cost > 0 ? (((v.revenue - v.cost) / v.cost) * 100).toFixed(1) + '%' : '0%', note: 'ROI positif berarti pendapatan melebihi biaya yang diinvestasikan.' },
+            { id: 'gross_margin', label: 'Gross Margin', title: 'Gross Profit Margin (%)', desc: 'Persentase laba kotor setelah dikurangi harga pokok penjualan (HPP).', formula: '((Harga Jual - HPP) / Harga Jual) × 100%', fields: [{ id: 'price', label: 'Harga Jual / Omzet (Rp)', placeholder: '250000' }, { id: 'cogs', label: 'HPP / Biaya Produksi (Rp)', placeholder: '100000' }], compute: (v) => v.price > 0 ? (((v.price - v.cogs) / v.price) * 100).toFixed(1) + '%' : '0%', note: 'Angka ini digunakan sebagai dasar menghitung Break-Even ROAS.' },
+            { id: 'net_ad_profit', label: 'Net Profit Iklan', title: 'Net Profit Setelah Biaya Iklan', desc: 'Estimasi laba bersih setelah dikurangi HPP produk dan biaya iklan.', formula: '(Omzet × Margin %) - Ad Spend', fields: [{ id: 'revenue', label: 'Total Omzet Iklan (Rp)', placeholder: '20000000' }, { id: 'margin', label: 'Margin Produk (%)', placeholder: '45' }, { id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '5000000' }], compute: (v) => formatRupiah((v.revenue * (v.margin / 100)) - v.spend), note: 'Pastikan hasil bernilai positif agar bisnis benar-benar menghasilkan kas.' },
+            { id: 'cpl', label: 'CPL', title: 'CPL (Cost Per Lead)', desc: 'Biaya rata-rata untuk mendapatkan satu prospek/kontak calon pembeli.', formula: 'Total Ad Spend / Total Leads', fields: [{ id: 'spend', label: 'Total Biaya Iklan (Rp)', placeholder: '3000000' }, { id: 'leads', label: 'Jumlah Leads Masuk', placeholder: '120' }], compute: (v) => v.leads > 0 ? formatRupiah(v.spend / v.leads) : 'Rp 0', note: 'Pantau bersama tingkat penutupan penjualan (closing rate) tim sales.' },
+            { id: 'lead_to_cust', label: 'Lead-to-Customer', title: 'Lead-to-Customer Conversion Rate', desc: 'Persentase prospek (leads) yang berhasil closing menjadi pembeli.', formula: '(Total Customers / Total Leads) × 100%', fields: [{ id: 'customers', label: 'Jumlah Leads Closing', placeholder: '24' }, { id: 'leads', label: 'Total Leads Masuk', placeholder: '120' }], compute: (v) => v.leads > 0 ? ((v.customers / v.leads) * 100).toFixed(2) + '%' : '0%', note: 'Kecepatan follow-up tim sales sangat memengaruhi angka konversi ini.' },
+            { id: 'hook_rate', label: 'Hook Rate', title: 'Video Hook Rate (3-Second View Rate)', desc: 'Persentase penonton yang menonton 3 detik pertama iklan video Anda.', formula: '(3-Second Video Views / Impressions) × 100%', fields: [{ id: 'views3s', label: 'Tayangan Video 3 Detik', placeholder: '18000' }, { id: 'impressions', label: 'Total Impressions', placeholder: '50000' }], compute: (v) => v.impressions > 0 ? ((v.views3s / v.impressions) * 100).toFixed(2) + '%' : '0%', note: 'Hook Rate di atas 25%–35% menandakan pembuka video sangat menarik perhatian.' },
+            { id: 'hold_rate', label: 'Hold Rate', title: 'Video Hold Rate (ThruPlay Ratio)', desc: 'Persentase penonton yang bertahan menonton video hingga 15 detik/selesai.', formula: '(ThruPlays / 3-Second Video Views) × 100%', fields: [{ id: 'thruplays', label: 'Jumlah ThruPlays (15 Detik)', placeholder: '5400' }, { id: 'views3s', label: 'Tayangan Video 3 Detik', placeholder: '18000' }], compute: (v) => v.views3s > 0 ? ((v.thruplays / v.views3s) * 100).toFixed(2) + '%' : '0%', note: 'Mengukur kekuatan alur cerita video setelah 3 detik pertama.' },
+            { id: 'vtr', label: 'VTR', title: 'VTR (View-Through Rate)', desc: 'Persentase penonton yang menonton iklan video hingga tuntas.', formula: '(Completed Views / Impressions) × 100%', fields: [{ id: 'completed', label: 'Jumlah Tayangan Tuntas', placeholder: '7500' }, { id: 'impressions', label: 'Total Impressions', placeholder: '50000' }], compute: (v) => v.impressions > 0 ? ((v.completed / v.impressions) * 100).toFixed(2) + '%' : '0%', note: 'Berguna mengevaluasi durasi dan relevansi video kampanye awareness.' },
+            { id: 'frequency', label: 'Ad Frequency', title: 'Ad Frequency (Frekuensi Tayang)', desc: 'Rata-rata berapa kali satu orang melihat iklan yang sama.', formula: 'Total Impressions / Reach', fields: [{ id: 'impressions', label: 'Total Impressions', placeholder: '90000' }, { id: 'reach', label: 'Total Reach (Jangkauan Unik)', placeholder: '30000' }], compute: (v) => v.reach > 0 ? (v.impressions / v.reach).toFixed(2) + 'x' : '0x', note: 'Jika frekuensi terlalu tinggi dan CTR turun, saatnya mengganti materi iklan (ad fatigue).' },
+            { id: 'er_reach', label: 'Engagement Rate', title: 'Engagement Rate by Reach (ERR)', desc: 'Persentase audiens yang berinteraksi dibanding total jangkauan konten.', formula: '(Total Engagements / Reach) × 100%', fields: [{ id: 'engagements', label: 'Total Likes, Komen, Share, Save', placeholder: '650' }, { id: 'reach', label: 'Total Reach Konten', placeholder: '10000' }], compute: (v) => v.reach > 0 ? ((v.engagements / v.reach) * 100).toFixed(2) + '%' : '0%', note: 'Mengukur daya tarik konten organik di Instagram, TikTok, maupun LinkedIn.' },
+            { id: 'er_followers', label: 'ER by Followers', title: 'Engagement Rate by Followers', desc: 'Persentase interaksi konten dibandingkan total jumlah pengikut akun.', formula: '(Total Engagements / Total Followers) × 100%', fields: [{ id: 'engagements', label: 'Total Interaksi Postingan', placeholder: '450' }, { id: 'followers', label: 'Jumlah Followers Akun', placeholder: '15000' }], compute: (v) => v.followers > 0 ? ((v.engagements / v.followers) * 100).toFixed(2) + '%' : '0%', note: 'Membantu membandingkan performa antar akun kreator atau kompetitor.' },
+            { id: 'email_open', label: 'Email Open Rate', title: 'Email Open Rate', desc: 'Persentase penerima email yang membuka pesan newsletter Anda.', formula: '(Emails Opened / Emails Delivered) × 100%', fields: [{ id: 'opened', label: 'Jumlah Email Dibuka', placeholder: '2400' }, { id: 'delivered', label: 'Jumlah Email Terkirim', placeholder: '10000' }], compute: (v) => v.delivered > 0 ? ((v.opened / v.delivered) * 100).toFixed(2) + '%' : '0%', note: 'Dipengaruhi kualitas Subject Line, nama pengirim, dan waktu pengiriman.' },
+            { id: 'email_ctr', label: 'Email CTR', title: 'Email Click-Through Rate', desc: 'Persentase penerima yang mengklik tautan di dalam email dari total terkirim.', formula: '(Total Clicks / Emails Delivered) × 100%', fields: [{ id: 'clicks', label: 'Jumlah Klik Tautan', placeholder: '320' }, { id: 'delivered', label: 'Jumlah Email Terkirim', placeholder: '10000' }], compute: (v) => v.delivered > 0 ? ((v.clicks / v.delivered) * 100).toFixed(2) + '%' : '0%', note: 'Mengukur efektivitas isi pesan dan tombol CTA di dalam email.' },
+            { id: 'ctor', label: 'CTOR', title: 'CTOR (Click-to-Open Rate)', desc: 'Persentase pembuka email yang akhirnya mengklik tautan di dalamnya.', formula: '(Unique Clicks / Unique Opens) × 100%', fields: [{ id: 'clicks', label: 'Jumlah Klik Unik', placeholder: '320' }, { id: 'opens', label: 'Jumlah Pembuka Unik', placeholder: '2400' }], compute: (v) => v.opens > 0 ? ((v.clicks / v.opens) * 100).toFixed(2) + '%' : '0%', note: 'CTOR mengukur relevansi isi email terhadap janji judul (subject line).' },
+            { id: 'email_bounce', label: 'Email Bounce Rate', title: 'Email Bounce Rate', desc: 'Persentase email yang gagal terkirim ke kotak masuk penerima.', formula: '(Bounced Emails / Total Sent) × 100%', fields: [{ id: 'bounced', label: 'Jumlah Email Gagal (Bounce)', placeholder: '150' }, { id: 'sent', label: 'Total Email Dikirim', placeholder: '10000' }], compute: (v) => v.sent > 0 ? ((v.bounced / v.sent) * 100).toFixed(2) + '%' : '0%', note: 'Jaga agar Bounce Rate di bawah 2% dengan rutin membersihkan daftar email.' },
+            { id: 'cart_abandon', label: 'Cart Abandonment', title: 'Cart Abandonment Rate', desc: 'Persentase pembeli yang mengisi keranjang tetapi batal checkout.', formula: '(1 - (Completed Purchases / Carts Created)) × 100%', fields: [{ id: 'purchases', label: 'Transaksi Selesai', placeholder: '120' }, { id: 'carts', label: 'Total Keranjang Dibuat', placeholder: '400' }], compute: (v) => v.carts > 0 ? ((1 - (v.purchases / v.carts)) * 100).toFixed(2) + '%' : '0%', note: 'Kirim pengingat WhatsApp/Email otomatis untuk menyelamatkan keranjang tertunda.' },
+            { id: 'repeat_rate', label: 'Repeat Purchase', title: 'Repeat Purchase Rate', desc: 'Persentase pelanggan yang melakukan pembelian lebih dari satu kali.', formula: '(Repeat Customers / Total Customers) × 100%', fields: [{ id: 'repeat', label: 'Pelanggan Beli > 1x', placeholder: '180' }, { id: 'total', label: 'Total Pelanggan', placeholder: '600' }], compute: (v) => v.total > 0 ? ((v.repeat / v.total) * 100).toFixed(2) + '%' : '0%', note: 'Indikator utama kepuasan produk dan kekuatan program retensi.' },
+            { id: 'churn_rate', label: 'Churn Rate', title: 'Customer Churn Rate', desc: 'Persentase pelanggan yang berhenti berlangganan dalam periode tertentu.', formula: '(Pelanggan Berhenti / Total Pelanggan Awal) × 100%', fields: [{ id: 'lost', label: 'Pelanggan Berhenti', placeholder: '25' }, { id: 'start', label: 'Total Pelanggan Awal Periode', placeholder: '500' }], compute: (v) => v.start > 0 ? ((v.lost / v.start) * 100).toFixed(2) + '%' : '0%', note: 'Menurunkan churn rate 5% saja dapat meningkatkan profit bisnis secara drastis.' },
+            { id: 'retention_rate', label: 'Retention Rate', title: 'Customer Retention Rate', desc: 'Persentase pelanggan yang tetap bertahan di akhir periode.', formula: '((Pelanggan Akhir - Pelanggan Baru) / Pelanggan Awal) × 100%', fields: [{ id: 'end', label: 'Total Pelanggan Akhir', placeholder: '550' }, { id: 'newCust', label: 'Pelanggan Baru Masuk', placeholder: '75' }, { id: 'start', label: 'Total Pelanggan Awal', placeholder: '500' }], compute: (v) => v.start > 0 ? (((v.end - v.newCust) / v.start) * 100).toFixed(2) + '%' : '0%', note: 'Kebalikan dari Churn Rate; semakin mendekati 100% semakin baik.' },
+            { id: 'nps', label: 'NPS', title: 'NPS (Net Promoter Score)', desc: 'Skor loyalitas pelanggan berdasarkan selisih Promoters dan Detractors.', formula: '% Promoters (Skor 9–10) - % Detractors (Skor 0–6)', fields: [{ id: 'promoters', label: 'Jumlah Promoters (Skor 9–10)', placeholder: '140' }, { id: 'detractors', label: 'Jumlah Detractors (Skor 0–6)', placeholder: '20' }, { id: 'respondents', label: 'Total Responden Survei', placeholder: '200' }], compute: (v) => v.respondents > 0 ? Math.round(((v.promoters - v.detractors) / v.respondents) * 100) + ' Poin' : '0 Poin', note: 'Skor NPS di atas +30 tergolong sangat baik, dan di atas +50 luar biasa.' },
+            { id: 'web_bounce', label: 'Web Bounce Rate', title: 'Website Bounce Rate', desc: 'Persentase sesi kunjungan satu halaman tanpa interaksi lanjutan.', formula: '(Single-Page Sessions / Total Sessions) × 100%', fields: [{ id: 'single', label: 'Sesi Tanpa Interaksi', placeholder: '1800' }, { id: 'sessions', label: 'Total Sesi Kunjungan', placeholder: '5000' }], compute: (v) => v.sessions > 0 ? ((v.single / v.sessions) * 100).toFixed(2) + '%' : '0%', note: 'Percepat loading halaman dan perjelas navigasi untuk menurunkan bounce rate.' },
+            { id: 'seo_ctr', label: 'SEO Organic CTR', title: 'SEO Organic CTR (Search Console)', desc: 'Persentase klik organik dari total kemunculan website di hasil pencarian.', formula: '(Organic Clicks / Search Impressions) × 100%', fields: [{ id: 'clicks', label: 'Klik Organik', placeholder: '1250' }, { id: 'impressions', label: 'Impresi Pencarian', placeholder: '40000' }], compute: (v) => v.impressions > 0 ? ((v.clicks / v.impressions) * 100).toFixed(2) + '%' : '0%', note: 'Perbaiki Title Tag dan Meta Description untuk meningkatkan klik organik.' },
+            { id: 'sov', label: 'Share of Voice', title: 'Share of Voice (SOV)', desc: 'Persentase porsi tayangan atau penyebutan merek Anda dibanding pasar.', formula: '(Impresi Merek Anda / Total Impresi Pasar) × 100%', fields: [{ id: 'brand', label: 'Impresi / Penyebutan Merek Anda', placeholder: '35000' }, { id: 'market', label: 'Total Impresi Kategori Pasar', placeholder: '140000' }], compute: (v) => v.market > 0 ? ((v.brand / v.market) * 100).toFixed(2) + '%' : '0%', note: 'Mengukur kekuatan dominasi merek Anda di tengah kompetitor.' },
+            { id: 'rps', label: 'RPS', title: 'RPS (Revenue Per Session)', desc: 'Rata-rata pendapatan yang dihasilkan dari setiap satu kunjungan website.', formula: 'Total Revenue / Total Sessions', fields: [{ id: 'revenue', label: 'Total Omzet Website (Rp)', placeholder: '45000000' }, { id: 'sessions', label: 'Total Sesi Kunjungan', placeholder: '9000' }], compute: (v) => v.sessions > 0 ? formatRupiah(v.revenue / v.sessions) : 'Rp 0', note: 'Gunakan RPS sebagai batas maksimal biaya per klik (CPC) yang aman.' },
+            { id: 'target_budget', label: 'Estimasi Budget', title: 'Estimasi Budget Iklan dari Target Order', desc: 'Perkiraan anggaran iklan yang dibutuhkan untuk mencapai target penjualan.', formula: '(Target Order / CVR %) × Rata-rata CPC', fields: [{ id: 'targetOrders', label: 'Target Jumlah Order', placeholder: '100' }, { id: 'cvr', label: 'Estimasi Conversion Rate (%)', placeholder: '2.5' }, { id: 'cpc', label: 'Estimasi Rata-rata CPC (Rp)', placeholder: '1500' }], compute: (v) => v.cvr > 0 ? formatRupiah((v.targetOrders / (v.cvr / 100)) * v.cpc) : 'Rp 0', note: 'Membantu menyusun rencana anggaran kampanye sebelum iklan dijalankan.' },
+            { id: 'roas_to_cpa', label: 'Max CPA Target', title: 'Batas Maksimal CPA Aman', desc: 'Biaya per konversi tertinggi yang masih aman berdasarkan harga jual & margin.', formula: 'Harga Produk × Margin Keuntungan (%)', fields: [{ id: 'price', label: 'Harga Jual Produk / AOV (Rp)', placeholder: '300000' }, { id: 'margin', label: 'Margin Keuntungan (%)', placeholder: '35' }], compute: (v) => formatRupiah(v.price * (v.margin / 100)), note: 'Jangan biarkan CPA iklan melewati angka ini agar kampanye tetap untung.' }
+        ];
+
+        let activeCalcId = 'ctr';
+
+        function renderCalculatorPills() {
+            const container = document.getElementById('calculatorFormulaPills');
+            if (!container) return;
+            container.innerHTML = CALCULATOR_FORMULAS.map(f => {
+                const active = f.id === activeCalcId;
+                return `
+                    <button type="button" onclick="selectCalculatorFormula('${f.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-slate-200/80 text-slate-700'}">
+                        ${escapeHtml(f.label)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCalculatorFormula(id) {
+            activeCalcId = id;
+            renderCalculatorPills();
+            renderActiveCalculatorFields();
+            calculateMarketingMetrics();
+        }
+
+        function renderActiveCalculatorFields() {
+            const item = CALCULATOR_FORMULAS.find(f => f.id === activeCalcId) || CALCULATOR_FORMULAS[0];
+            document.getElementById('activeCalcTitle').textContent = item.title;
+            document.getElementById('activeCalcDesc').textContent = item.desc;
+            document.getElementById('activeCalcFormulaBadge').textContent = item.formula;
+            document.getElementById('activeCalcNote').textContent = item.note;
+
+            const inputsContainer = document.getElementById('activeCalcInputs');
+            inputsContainer.innerHTML = item.fields.map(field => `
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(field.label)}</label>
+                    <input type="number" step="any" data-calc-field="${field.id}" oninput="calculateMarketingMetrics()" placeholder="${escapeHtml(field.placeholder || '0')}" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-bold outline-none focus:border-indigo-500">
+                </div>
+            `).join('');
+        }
+
+        function calculateMarketingMetrics() {
+            const container = document.getElementById('calculatorFormulaPills');
+            if (container && container.children.length === 0) {
+                renderCalculatorPills();
+                renderActiveCalculatorFields();
             }
+            const item = CALCULATOR_FORMULAS.find(f => f.id === activeCalcId) || CALCULATOR_FORMULAS[0];
+            const values = {};
+            item.fields.forEach(field => {
+                const el = document.querySelector(`[data-calc-field="${field.id}"]`);
+                values[field.id] = el && el.value !== '' ? parseFloat(el.value) || 0 : 0;
+            });
+            document.getElementById('activeCalcResult').textContent = item.compute(values);
         }
 
-        function openPinModal(callback = null) {
-            pendingPinCallback = callback;
-            const input = document.getElementById('pinInputField');
-            input.value = '';
-            document.getElementById('pinModal').classList.remove('hidden');
-            setTimeout(() => input.focus(), 60);
+        function formatRupiah(num) {
+            if (!isFinite(num) || isNaN(num)) return 'Rp 0';
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
         }
-
-        function closePinModal() {
-            document.getElementById('pinModal').classList.add('hidden');
-            pendingPinCallback = null;
-        }
-
-        function verifyAdminPin() {
-            const entered = document.getElementById('pinInputField').value.trim();
-            if (entered === String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN)) {
-                isAdminMode = true;
-                const cb = pendingPinCallback;
-                closePinModal();
-                updateAdminModeUI();
-                refreshAllViews();
-                showToast('Mode Admin aktif.', 'success');
-                if (typeof cb === 'function') cb();
-            } else {
-                showToast('PIN Admin salah!', 'error');
-            }
-        }
-
-        function updateAdminModeUI() {
-            const btn = document.getElementById('adminToggleBtn');
-            const icon = document.getElementById('adminToggleIcon');
-            const text = document.getElementById('adminToggleText');
-            if (isAdminMode) {
-                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 transition';
-                icon.className = 'fa-solid fa-lock-open text-emerald-600';
-                text.textContent = 'Mode Admin';
-            } else {
-                btn.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-slate-100 hover:bg-slate-200/70 text-slate-700 border border-slate-200/80 flex items-center gap-1.5 transition';
-                icon.className = 'fa-solid fa-lock text-slate-500';
-                text.textContent = 'Mode Baca';
-            }
-        }
-
-        function handleDataMenuClick() {
-            const menu = document.getElementById('dataDropdownMenu');
-            if (!isAdminMode) {
-                openPinModal(() => {
-                    menu.classList.remove('hidden');
-                });
-                return;
-            }
-            menu.classList.toggle('hidden');
-        }
-
-        function closeDataDropdown() {
-            document.getElementById('dataDropdownMenu').classList.add('hidden');
-        }
-
-        function handleCloudStatusClick() {
-            if (!isAdminMode) {
-                openPinModal(() => openCloudSettingsModal());
-            } else {
-                openCloudSettingsModal();
-            }
-        }
-
-        document.addEventListener('click', function (e) {
-            const wrapper = document.getElementById('dataMenuWrapper');
-            if (wrapper && !wrapper.contains(e.target)) {
-                closeDataDropdown();
-            }
-        });
 
         // =====================================================================
         // KONEKSI GOOGLE SHEETS, SINKRONISASI, MIGRASI & BACKUP JSON
         // =====================================================================
-        function updateCloudStatusUI(isLoading = false) {
-            const badge = document.getElementById('cloudStatusBadge');
+        function updateCloudStatusUI() {
             const dot = document.getElementById('cloudStatusDot');
             const text = document.getElementById('cloudStatusText');
+            const hasUrl = Boolean((cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim());
 
-            if (isLoading) {
-                text.textContent = 'Menyinkronkan...';
-                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-ping';
-                return;
-            }
-
-            if (cloudConfig.sheetUrl) {
-                badge.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center gap-1.5 transition hover:bg-emerald-100/70';
+            if (hasUrl) {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 text.textContent = 'Sheets Aktif';
             } else {
-                badge.className = 'px-3 py-2 rounded-2xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 flex items-center gap-1.5 transition hover:bg-slate-200/70';
-                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
                 text.textContent = 'Mode Lokal';
             }
         }
 
         function openCloudSettingsModal() {
-            document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || '';
-            document.getElementById('inputAdminPin').value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
+            document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '';
+            document.getElementById('inputAdminPin').value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN || '';
             document.getElementById('localCountForSync').textContent = termsData.length;
             document.getElementById('localArticlesCountForSync').textContent = articlesData.length;
             document.getElementById('cloudSettingsModal').classList.remove('hidden');
@@ -1694,226 +1782,236 @@
             document.getElementById('cloudSettingsModal').classList.add('hidden');
         }
 
-        function saveCloudSettings() {
-            const url = document.getElementById('inputSheetUrl').value.trim();
-            const pin = document.getElementById('inputAdminPin').value.trim() || DEFAULT_ADMIN_PIN;
-            cloudConfig.sheetUrl = url;
-            cloudConfig.adminPin = pin;
+        async function saveCloudSettings() {
+            const urlVal = document.getElementById('inputSheetUrl').value.trim();
+            const pinVal = document.getElementById('inputAdminPin').value.trim();
+
+            if (pinVal) {
+                cloudConfig.adminPin = pinVal;
+            }
+            cloudConfig.sheetUrl = urlVal;
             saveCloudConfigLocal();
             updateCloudStatusUI();
-            if (url) {
-                syncFromGoogleSheets(true);
+            closeCloudSettingsModal();
+
+            if (urlVal) {
+                await syncFromGoogleSheets(true);
             } else {
-                showToast('Pengaturan disimpan (Mode Lokal).', 'info');
+                showToast('Pengaturan disimpan dalam Mode Lokal.', 'success');
             }
         }
 
         function disconnectGoogleSheets() {
             cloudConfig.sheetUrl = '';
-            document.getElementById('inputSheetUrl').value = '';
             saveCloudConfigLocal();
             updateCloudStatusUI();
+            closeCloudSettingsModal();
             showToast('Koneksi Google Sheets diputuskan.', 'info');
         }
 
-        async function syncFromGoogleSheets(notify = true) {
-            if (!cloudConfig.sheetUrl) return;
-            updateCloudStatusUI(true);
+        async function syncFromGoogleSheets(showNotif = true) {
+            const activeUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (!activeUrl) {
+                if (showNotif) showToast('URL Google Sheets belum diatur.', 'error');
+                return;
+            }
+
+            const textEl = document.getElementById('cloudStatusText');
+            const prevText = textEl.textContent;
+            textEl.textContent = 'Menyinkronkan...';
+
             try {
-                const res = await fetch(cloudConfig.sheetUrl);
+                const res = await fetch(activeUrl);
                 const json = await res.json();
+
                 if (json && json.status === 'success') {
                     if (Array.isArray(json.data) && json.data.length > 0) {
-                        termsData = json.data.map(item => ({
-                            ...item,
-                            status: item.status || 'approved'
+                        termsData = json.data.map(row => ({
+                            ...row,
+                            status: row.status || 'approved'
                         }));
                         saveTermsLocal();
                     }
                     if (Array.isArray(json.articles) && json.articles.length > 0) {
-                        articlesData = json.articles.map(art => ({
-                            ...art,
-                            status: art.status || 'approved'
+                        articlesData = json.articles.map(row => ({
+                            ...row,
+                            status: row.status || 'approved'
                         }));
                         saveArticlesLocal();
                     }
+                    rotateSpotlights(true);
                     refreshAllViews();
-                    if (notify) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+                    if (showNotif) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+                } else {
+                    if (showNotif) showToast('Gagal membaca respon dari Google Sheets.', 'error');
                 }
             } catch (err) {
-                if (notify) showToast('Gagal menarik data dari Google Sheets. Periksa URL /exec.', 'error');
+                console.warn('Error sync Google Sheets:', err);
+                if (showNotif) showToast('Gagal terhubung ke Google Sheets. Periksa URL /exec.', 'error');
             } finally {
-                updateCloudStatusUI(false);
+                textEl.textContent = activeUrl ? 'Sheets Aktif' : prevText;
             }
         }
 
-        async function postActionToGoogleSheets(payloadObj) {
-            const url = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
-            if (!url) return false;
+        async function postActionToGoogleSheets(payload) {
+            const activeUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (!activeUrl) return false;
+
             try {
-                await fetch(url, {
+                await fetch(activeUrl, {
                     method: 'POST',
                     mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payloadObj)
+                    body: JSON.stringify(payload)
                 });
                 return true;
-            } catch (e) {
-                console.error('Gagal mengirim ke Google Sheets:', e);
+            } catch (err) {
+                console.warn('Gagal mengirim ke Google Sheets:', err);
                 return false;
+            }
+        }
+
+        function setMigrationButtonsState(running) {
+            const btnAll = document.getElementById('btnPushAll');
+            const btnArt = document.getElementById('btnPushArticlesOnly');
+            const btnCancel = document.getElementById('btnCancelPushAll');
+
+            if (running) {
+                btnAll.disabled = true;
+                btnArt.disabled = true;
+                btnCancel.classList.remove('hidden');
+                btnCancel.classList.add('inline-flex');
+            } else {
+                btnAll.disabled = false;
+                btnArt.disabled = false;
+                btnAll.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Istilah & Artikel</span>';
+                btnArt.innerHTML = '<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>';
+                btnCancel.classList.add('hidden');
+                btnCancel.classList.remove('inline-flex');
             }
         }
 
         function cancelPushAllToSheets() {
             if (!isPushAllRunning) return;
             isPushAllCancelled = true;
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            if (cancelBtn) {
-                cancelBtn.disabled = true;
-                cancelBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>';
+            showToast('Membatalkan pengiriman...', 'info');
+        }
+
+        async function pushAllLocalToGoogleSheets() {
+            const activeUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (!activeUrl) {
+                showToast('Masukkan URL Google Sheets terlebih dahulu.', 'error');
+                return;
+            }
+            if (isPushAllRunning) return;
+
+            isPushAllRunning = true;
+            isPushAllCancelled = false;
+            setMigrationButtonsState(true);
+
+            let existingTermNames = new Set();
+            let existingArticleTitles = new Set();
+            try {
+                const res = await fetch(activeUrl);
+                const json = await res.json();
+                if (json && json.status === 'success') {
+                    if (Array.isArray(json.data)) {
+                        json.data.forEach(d => existingTermNames.add(String(d.term || '').trim().toLowerCase()));
+                    }
+                    if (Array.isArray(json.articles)) {
+                        json.articles.forEach(a => existingArticleTitles.add(String(a.title || '').trim().toLowerCase()));
+                    }
+                }
+            } catch (e) {}
+
+            let sentCount = 0;
+            const btnAll = document.getElementById('btnPushAll');
+
+            for (let i = 0; i < termsData.length; i++) {
+                if (isPushAllCancelled) break;
+                const item = termsData[i];
+                if (existingTermNames.has(String(item.term || '').trim().toLowerCase())) continue;
+                btnAll.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Istilah ${i + 1}/${termsData.length}...</span>`;
+                await postActionToGoogleSheets({ action: 'create', item });
+                sentCount++;
+                await new Promise(r => setTimeout(r, 320));
+            }
+
+            for (let j = 0; j < articlesData.length; j++) {
+                if (isPushAllCancelled) break;
+                const art = articlesData[j];
+                if (existingArticleTitles.has(String(art.title || '').trim().toLowerCase())) continue;
+                btnAll.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel ${j + 1}/${articlesData.length}...</span>`;
+                await postActionToGoogleSheets({ action: 'create_article', article: art });
+                sentCount++;
+                await new Promise(r => setTimeout(r, 320));
+            }
+
+            isPushAllRunning = false;
+            setMigrationButtonsState(false);
+
+            if (isPushAllCancelled) {
+                showToast(`Pengiriman dibatalkan (${sentCount} data sempat terkirim).`, 'info');
+            } else {
+                showToast(`Selesai! ${sentCount} data baru dikirim ke Google Sheets.`, 'success');
             }
         }
 
         async function pushAllArticlesToGoogleSheets() {
-            if (!cloudConfig.sheetUrl) {
-                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
+            const activeUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (!activeUrl) {
+                showToast('Masukkan URL Google Sheets terlebih dahulu.', 'error');
                 return;
             }
             if (isPushAllRunning) return;
 
-            const btn = document.getElementById('btnPushArticlesOnly');
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            isPushAllCancelled = false;
             isPushAllRunning = true;
-            btn.disabled = true;
-            if (cancelBtn) {
-                cancelBtn.disabled = false;
-                cancelBtn.classList.remove('hidden');
-                cancelBtn.classList.add('flex');
-                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
-            }
+            isPushAllCancelled = false;
+            setMigrationButtonsState(true);
 
-            let existingIds = new Set();
+            let existingArticleTitles = new Set();
             try {
-                const checkRes = await fetch(cloudConfig.sheetUrl);
-                const checkJson = await checkRes.json();
-                if (checkJson && Array.isArray(checkJson.articles)) {
-                    checkJson.articles.forEach(a => existingIds.add(String(a.id)));
+                const res = await fetch(activeUrl);
+                const json = await res.json();
+                if (json && json.status === 'success' && Array.isArray(json.articles)) {
+                    json.articles.forEach(a => existingArticleTitles.add(String(a.title || '').trim().toLowerCase()));
                 }
             } catch (e) {}
 
-            const pendingArticles = articlesData.filter(a => !existingIds.has(String(a.id)));
-            let sent = 0;
+            let sentCount = 0;
+            const btnArt = document.getElementById('btnPushArticlesOnly');
 
-            try {
-                for (let i = 0; i < pendingArticles.length; i++) {
-                    if (isPushAllCancelled) break;
-                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${i + 1}/${pendingArticles.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: pendingArticles[i] });
-                    sent++;
-                    await new Promise(r => setTimeout(r, 350));
-                }
-
-                if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sent} artikel baru terkirim).`, 'info');
-                } else if (pendingArticles.length === 0) {
-                    showToast('Semua artikel lokal sudah tersimpan di Google Sheets.', 'info');
-                } else {
-                    showToast(`Selesai mengirim ${sent} artikel ke tab Articles!`, 'success');
-                }
-            } finally {
-                isPushAllRunning = false;
-                isPushAllCancelled = false;
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>';
-                if (cancelBtn) {
-                    cancelBtn.classList.add('hidden');
-                    cancelBtn.classList.remove('flex');
-                }
-            }
-        }
-
-        async function pushAllLocalToGoogleSheets() {
-            if (!cloudConfig.sheetUrl) {
-                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
-                return;
-            }
-            if (isPushAllRunning) return;
-
-            const btn = document.getElementById('btnPushAll');
-            const cancelBtn = document.getElementById('btnCancelPushAll');
-            isPushAllCancelled = false;
-            isPushAllRunning = true;
-            btn.disabled = true;
-            if (cancelBtn) {
-                cancelBtn.disabled = false;
-                cancelBtn.classList.remove('hidden');
-                cancelBtn.classList.add('flex');
-                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
+            for (let j = 0; j < articlesData.length; j++) {
+                if (isPushAllCancelled) break;
+                const art = articlesData[j];
+                if (existingArticleTitles.has(String(art.title || '').trim().toLowerCase())) continue;
+                btnArt.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel ${j + 1}/${articlesData.length}...</span>`;
+                await postActionToGoogleSheets({ action: 'create_article', article: art });
+                sentCount++;
+                await new Promise(r => setTimeout(r, 350));
             }
 
-            let existingTermIds = new Set();
-            let existingArtIds = new Set();
-            try {
-                const checkRes = await fetch(cloudConfig.sheetUrl);
-                const checkJson = await checkRes.json();
-                if (checkJson && Array.isArray(checkJson.data)) {
-                    checkJson.data.forEach(t => existingTermIds.add(String(t.id)));
-                }
-                if (checkJson && Array.isArray(checkJson.articles)) {
-                    checkJson.articles.forEach(a => existingArtIds.add(String(a.id)));
-                }
-            } catch (e) {}
+            isPushAllRunning = false;
+            setMigrationButtonsState(false);
 
-            const pendingTerms = termsData.filter(t => !existingTermIds.has(String(t.id)));
-            const pendingArticles = articlesData.filter(a => !existingArtIds.has(String(a.id)));
-            let sentTerms = 0;
-            let sentArts = 0;
-
-            try {
-                for (let i = 0; i < pendingTerms.length; i++) {
-                    if (isPushAllCancelled) break;
-                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Istilah (${i + 1}/${pendingTerms.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create', item: pendingTerms[i] });
-                    sentTerms++;
-                    await new Promise(r => setTimeout(r, 350));
-                }
-                for (let j = 0; j < pendingArticles.length; j++) {
-                    if (isPushAllCancelled) break;
-                    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${j + 1}/${pendingArticles.length})...</span>`;
-                    await postActionToGoogleSheets({ action: 'create_article', article: pendingArticles[j] });
-                    sentArts++;
-                    await new Promise(r => setTimeout(r, 350));
-                }
-
-                if (isPushAllCancelled) {
-                    showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArts} artikel terkirim).`, 'info');
-                } else {
-                    showToast(`Migrasi selesai (${sentTerms} istilah & ${sentArts} artikel baru dikirim)!`, 'success');
-                }
-            } finally {
-                isPushAllRunning = false;
-                isPushAllCancelled = false;
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Istilah & Artikel</span>';
-                if (cancelBtn) {
-                    cancelBtn.classList.add('hidden');
-                    cancelBtn.classList.remove('flex');
-                }
+            if (isPushAllCancelled) {
+                showToast(`Pengiriman dibatalkan (${sentCount} artikel sempat terkirim).`, 'info');
+            } else {
+                showToast(`Selesai! ${sentCount} artikel baru berhasil dikirim ke tab Articles.`, 'success');
             }
         }
 
         function exportBackupJSON() {
-            const payload = {
+            const backup = {
                 exportedAt: new Date().toISOString(),
                 terms: termsData,
                 articles: articlesData
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `backup_kamus_dm_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `backup-kamus-dm-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
             showToast('File backup JSON berhasil diunduh.', 'success');
@@ -1930,10 +2028,14 @@
             reader.onload = function (e) {
                 try {
                     const parsed = JSON.parse(e.target.result);
-                    if (Array.isArray(parsed.terms)) termsData = parsed.terms;
-                    if (Array.isArray(parsed.articles)) articlesData = parsed.articles;
-                    saveTermsLocal();
-                    saveArticlesLocal();
+                    if (Array.isArray(parsed.terms)) {
+                        termsData = parsed.terms;
+                        saveTermsLocal();
+                    }
+                    if (Array.isArray(parsed.articles)) {
+                        articlesData = parsed.articles;
+                        saveArticlesLocal();
+                    }
                     refreshAllViews();
                     showToast('Data backup JSON berhasil dipulihkan!', 'success');
                 } catch (err) {
@@ -1957,506 +2059,19 @@
             articlesData = [...INITIAL_ARTICLES];
             saveTermsLocal();
             saveArticlesLocal();
-            closeResetConfirmModal();
+            rotateSpotlights(true);
             refreshAllViews();
+            closeResetConfirmModal();
             showToast('Data lokal dikembalikan ke bawaan awal (28 artikel).', 'success');
         }
 
         // =====================================================================
-        // KALKULATOR METRIK DIGITAL MARKETING
+        // HELPER UI & UTILITAS
         // =====================================================================
-        const CALCULATOR_FORMULAS = [
-            {
-                id: 'ctr', label: 'CTR', title: 'CTR (Click-Through Rate)',
-                desc: 'Persentase pengguna yang mengklik iklan dibanding total tayangan.',
-                formula: '(Clicks / Impressions) × 100%',
-                fields: [
-                    { id: 'clicks', label: 'Jumlah Klik (Clicks)', defaultVal: 375 },
-                    { id: 'impressions', label: 'Jumlah Tayangan (Impressions)', defaultVal: 25000 }
-                ],
-                compute: (v) => v.impressions > 0 ? ((v.clicks / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'CTR di atas 1%–2% umumnya menandakan materi iklan relevan dengan audiens.'
-            },
-            {
-                id: 'cpc', label: 'CPC', title: 'CPC (Cost Per Click)',
-                desc: 'Biaya rata-rata yang dikeluarkan untuk setiap satu kali klik iklan.',
-                formula: 'Ad Spend / Clicks',
-                fields: [
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 1500000 },
-                    { id: 'clicks', label: 'Total Klik (Clicks)', defaultVal: 750 }
-                ],
-                compute: (v) => v.clicks > 0 ? 'Rp ' + Math.round(v.spend / v.clicks).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Semakin relevan iklan dan tinggi CTR, biaya per klik cenderung lebih efisien.'
-            },
-            {
-                id: 'cpm', label: 'CPM', title: 'CPM (Cost Per 1.000 Impressions)',
-                desc: 'Biaya untuk menampilkan iklan sebanyak 1.000 kali tayangan.',
-                formula: '(Ad Spend / Impressions) × 1.000',
-                fields: [
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 2000000 },
-                    { id: 'impressions', label: 'Total Tayangan (Impressions)', defaultVal: 100000 }
-                ],
-                compute: (v) => v.impressions > 0 ? 'Rp ' + Math.round((v.spend / v.impressions) * 1000).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Digunakan untuk mengukur biaya jangkauan (awareness) di platform iklan.'
-            },
-            {
-                id: 'cvr', label: 'CVR', title: 'CVR (Conversion Rate)',
-                desc: 'Persentase pengunjung/klik yang berhasil melakukan transaksi atau aksi tujuan.',
-                formula: '(Conversions / Clicks) × 100%',
-                fields: [
-                    { id: 'conversions', label: 'Jumlah Konversi / Order', defaultVal: 45 },
-                    { id: 'clicks', label: 'Jumlah Klik / Pengunjung', defaultVal: 1500 }
-                ],
-                compute: (v) => v.clicks > 0 ? ((v.conversions / v.clicks) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Optimasi kecepatan landing page dan penawaran dapat menaikkan CVR secara signifikan.'
-            },
-            {
-                id: 'cpa', label: 'CPA / CAC', title: 'CPA / CAC (Cost Per Acquisition)',
-                desc: 'Rata-rata biaya iklan untuk mendapatkan satu konversi atau pelanggan baru.',
-                formula: 'Ad Spend / Conversions',
-                fields: [
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 5000000 },
-                    { id: 'conversions', label: 'Total Pelanggan / Order', defaultVal: 125 }
-                ],
-                compute: (v) => v.conversions > 0 ? 'Rp ' + Math.round(v.spend / v.conversions).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Pastikan nilai CPA/CAC lebih rendah daripada margin keuntungan per transaksi.'
-            },
-            {
-                id: 'roas', label: 'ROAS', title: 'ROAS (Return on Ad Spend)',
-                desc: 'Rasio pendapatan kotor dari setiap rupiah biaya iklan yang dikeluarkan.',
-                formula: 'Revenue / Ad Spend',
-                fields: [
-                    { id: 'revenue', label: 'Total Omzet dari Iklan (Rp)', defaultVal: 22500000 },
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 5000000 }
-                ],
-                compute: (v) => v.spend > 0 ? (v.revenue / v.spend).toFixed(2) + 'x' : '0.00x',
-                note: 'ROAS 4.50x berarti setiap Rp 1 biaya iklan menghasilkan Rp 4,50 omzet.'
-            },
-            {
-                id: 'be_roas', label: 'Break-Even ROAS', title: 'Break-Even ROAS (Titik Impas Iklan)',
-                desc: 'Batas minimal ROAS agar kampanye iklan tidak mengalami kerugian.',
-                formula: '1 / Profit Margin (%)',
-                fields: [
-                    { id: 'margin', label: 'Margin Keuntungan Produk (%)', defaultVal: 40 }
-                ],
-                compute: (v) => v.margin > 0 ? (1 / (v.margin / 100)).toFixed(2) + 'x' : '0.00x',
-                note: 'Jika ROAS aktual di atas Break-Even ROAS, kampanye menghasilkan laba bersih.'
-            },
-            {
-                id: 'mer', label: 'MER', title: 'MER (Marketing Efficiency Ratio)',
-                desc: 'Perbandingan total seluruh omzet bisnis terhadap total biaya iklan lintas channel.',
-                formula: 'Total Blended Revenue / Total Ad Spend',
-                fields: [
-                    { id: 'totalRev', label: 'Total Omzet Keseluruhan (Rp)', defaultVal: 100000000 },
-                    { id: 'totalSpend', label: 'Total Biaya Semua Iklan (Rp)', defaultVal: 20000000 }
-                ],
-                compute: (v) => v.totalSpend > 0 ? (v.totalRev / v.totalSpend).toFixed(2) + 'x' : '0.00x',
-                note: 'Metrik makro untuk menilai kesehatan pertumbuhan bisnis secara menyeluruh.'
-            },
-            {
-                id: 'aov', label: 'AOV', title: 'AOV (Average Order Value)',
-                desc: 'Rata-rata nilai rupiah setiap kali pelanggan melakukan satu kali transaksi.',
-                formula: 'Total Revenue / Total Orders',
-                fields: [
-                    { id: 'revenue', label: 'Total Pendapatan (Rp)', defaultVal: 30000000 },
-                    { id: 'orders', label: 'Total Jumlah Transaksi', defaultVal: 150 }
-                ],
-                compute: (v) => v.orders > 0 ? 'Rp ' + Math.round(v.revenue / v.orders).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Strategi bundling produk dan gratis ongkir minimal belanja efektif menaikkan AOV.'
-            },
-            {
-                id: 'ltv', label: 'LTV / CLV', title: 'LTV / CLV (Customer Lifetime Value)',
-                desc: 'Estimasi total nilai transaksi satu pelanggan selama berlangganan di bisnis Anda.',
-                formula: 'AOV × Frekuensi Beli/Tahun × Lama Berlangganan (Tahun)',
-                fields: [
-                    { id: 'aov', label: 'Rata-Rata Nilai Order / AOV (Rp)', defaultVal: 200000 },
-                    { id: 'freq', label: 'Frekuensi Beli per Tahun', defaultVal: 4 },
-                    { id: 'years', label: 'Lama Berlangganan (Tahun)', defaultVal: 2 }
-                ],
-                compute: (v) => 'Rp ' + Math.round(v.aov * v.freq * v.years).toLocaleString('id-ID'),
-                note: 'Rasio sehat bisnis umumnya memiliki LTV minimal 3× lebih besar daripada CAC.'
-            },
-            {
-                id: 'er', label: 'Engagement Rate', title: 'ER (Social Media Engagement Rate)',
-                desc: 'Persentase interaksi (Like, Comment, Share, Save) dibanding jumlah pengikut/jangkauan.',
-                formula: '(Total Interactions / Reach atau Followers) × 100%',
-                fields: [
-                    { id: 'interactions', label: 'Total Interaksi (Like+Comment+Share+Save)', defaultVal: 650 },
-                    { id: 'reach', label: 'Total Reach / Followers', defaultVal: 12000 }
-                ],
-                compute: (v) => v.reach > 0 ? ((v.interactions / v.reach) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Mengukur seberapa kuat konten memicu interaksi nyata dari audiens.'
-            },
-            {
-                id: 'email_open', label: 'Email Open Rate', title: 'Email Open Rate',
-                desc: 'Persentase penerima yang membuka email dibanding total email yang terkirim.',
-                formula: '(Emails Opened / Emails Delivered) × 100%',
-                fields: [
-                    { id: 'opened', label: 'Jumlah Email Dibuka', defaultVal: 1200 },
-                    { id: 'delivered', label: 'Total Email Terkirim', defaultVal: 4000 }
-                ],
-                compute: (v) => v.delivered > 0 ? ((v.opened / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Judul email (Subject Line) dan waktu pengiriman sangat memengaruhi Open Rate.'
-            },
-            {
-                id: 'email_ctr', label: 'Email CTR', title: 'Email Click-Through Rate (CTR)',
-                desc: 'Persentase penerima yang mengklik tautan di dalam email dari total email terkirim.',
-                formula: '(Email Clicks / Emails Delivered) × 100%',
-                fields: [
-                    { id: 'clicks', label: 'Jumlah Klik Tautan di Email', defaultVal: 240 },
-                    { id: 'delivered', label: 'Total Email Terkirim', defaultVal: 4000 }
-                ],
-                compute: (v) => v.delivered > 0 ? ((v.clicks / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Mengukur efektivitas isi konten dan tombol Call-To-Action (CTA) email.'
-            },
-            {
-                id: 'ctor', label: 'CTOR', title: 'CTOR (Click-to-Open Rate)',
-                desc: 'Persentase pembaca yang mengklik tautan setelah membuka email.',
-                formula: '(Unique Clicks / Unique Opens) × 100%',
-                fields: [
-                    { id: 'clicks', label: 'Jumlah Klik Unik', defaultVal: 240 },
-                    { id: 'opens', label: 'Jumlah Email Dibuka', defaultVal: 1200 }
-                ],
-                compute: (v) => v.opens > 0 ? ((v.clicks / v.opens) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'CTOR di atas 10%–15% menunjukkan pesan email sangat relevan dengan judulnya.'
-            },
-            {
-                id: 'bounce_rate_email', label: 'Email Bounce Rate', title: 'Email Bounce Rate',
-                desc: 'Persentase email yang gagal terkirim ke kotak masuk penerima.',
-                formula: '(Bounced Emails / Total Emails Sent) × 100%',
-                fields: [
-                    { id: 'bounced', label: 'Jumlah Email Gagal Terkirim (Bounce)', defaultVal: 80 },
-                    { id: 'sent', label: 'Total Email Dikirim', defaultVal: 4000 }
-                ],
-                compute: (v) => v.sent > 0 ? ((v.bounced / v.sent) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Jaga Bounce Rate di bawah 2% agar reputasi domain pengirim tetap aman.'
-            },
-            {
-                id: 'unsubscribe_rate', label: 'Unsubscribe Rate', title: 'Email Unsubscribe Rate',
-                desc: 'Persentase pelanggan yang berhenti berlangganan setelah menerima kampanye email.',
-                formula: '(Unsubscribes / Emails Delivered) × 100%',
-                fields: [
-                    { id: 'unsub', label: 'Jumlah Berhenti Berlangganan', defaultVal: 12 },
-                    { id: 'delivered', label: 'Total Email Terkirim', defaultVal: 4000 }
-                ],
-                compute: (v) => v.delivered > 0 ? ((v.unsub / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Angka wajar umumnya berada di bawah 0,5% per pengiriman.'
-            },
-            {
-                id: 'roi', label: 'ROI', title: 'ROI (Return on Investment)',
-                desc: 'Persentase keuntungan bersih dibandingkan dengan total biaya investasi pemasaran.',
-                formula: '((Revenue - Total Cost) / Total Cost) × 100%',
-                fields: [
-                    { id: 'revenue', label: 'Total Pendapatan (Rp)', defaultVal: 30000000 },
-                    { id: 'cost', label: 'Total Biaya (Produk + Iklan) (Rp)', defaultVal: 15000000 }
-                ],
-                compute: (v) => v.cost > 0 ? (((v.revenue - v.cost) / v.cost) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'ROI positif berarti kampanye menghasilkan laba bersih setelah dikurangi semua biaya.'
-            },
-            {
-                id: 'gross_margin', label: 'Gross Margin', title: 'Gross Profit Margin (%)',
-                desc: 'Persentase laba kotor dari penjualan setelah dikurangi Harga Pokok Penjualan (HPP).',
-                formula: '((Revenue - COGS) / Revenue) × 100%',
-                fields: [
-                    { id: 'revenue', label: 'Harga Jual / Omzet (Rp)', defaultVal: 250000 },
-                    { id: 'cogs', label: 'HPP / Modal Produk (Rp)', defaultVal: 100000 }
-                ],
-                compute: (v) => v.revenue > 0 ? (((v.revenue - v.cogs) / v.revenue) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Digunakan untuk menentukan batas aman Break-Even ROAS dan maksimal CPA.'
-            },
-            {
-                id: 'net_profit_ads', label: 'Net Profit Iklan', title: 'Net Profit Setelah Biaya Iklan',
-                desc: 'Estimasi laba bersih setelah mengurangi HPP dan total biaya iklan.',
-                formula: 'Revenue - COGS - Ad Spend',
-                fields: [
-                    { id: 'revenue', label: 'Total Omzet (Rp)', defaultVal: 25000000 },
-                    { id: 'cogs', label: 'Total HPP Produk (Rp)', defaultVal: 10000000 },
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 5000000 }
-                ],
-                compute: (v) => 'Rp ' + Math.round(v.revenue - v.cogs - v.spend).toLocaleString('id-ID'),
-                note: 'Membantu memastikan kampanye iklan benar-benar menyisakan uang tunai bersih.'
-            },
-            {
-                id: 'ltv_cac_ratio', label: 'Rasio LTV:CAC', title: 'Rasio LTV : CAC',
-                desc: 'Perbandingan nilai seumur hidup pelanggan dengan biaya untuk mendapatkannya.',
-                formula: 'LTV / CAC',
-                fields: [
-                    { id: 'ltv', label: 'Customer Lifetime Value / LTV (Rp)', defaultVal: 1500000 },
-                    { id: 'cac', label: 'Customer Acquisition Cost / CAC (Rp)', defaultVal: 400000 }
-                ],
-                compute: (v) => v.cac > 0 ? (v.ltv / v.cac).toFixed(2) + ' : 1' : '0.00 : 1',
-                note: 'Rasio ideal untuk bisnis berkelanjutan adalah 3:1 atau lebih tinggi.'
-            },
-            {
-                id: 'cac_payback', label: 'CAC Payback', title: 'CAC Payback Period (Bulan)',
-                desc: 'Berapa bulan waktu yang dibutuhkan untuk mengembalikan biaya akuisisi satu pelanggan.',
-                formula: 'CAC / (ARPU × Gross Margin %)',
-                fields: [
-                    { id: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', defaultVal: 300000 },
-                    { id: 'arpu', label: 'Pendapatan Rata-Rata per Bulan (Rp)', defaultVal: 150000 },
-                    { id: 'margin', label: 'Gross Margin (%)', defaultVal: 50 }
-                ],
-                compute: (v) => (v.arpu > 0 && v.margin > 0) ? (v.cac / (v.arpu * (v.margin / 100))).toFixed(1) + ' bulan' : '0 bulan',
-                note: 'Semakin singkat periode balik modal CAC, semakin cepat arus kas bisnis berputar.'
-            },
-            {
-                id: 'cpl', label: 'CPL', title: 'CPL (Cost Per Lead)',
-                desc: 'Biaya rata-rata untuk mendapatkan satu data calon pelanggan potensial (prospek/leads).',
-                formula: 'Total Ad Spend / Total Leads',
-                fields: [
-                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 3000000 },
-                    { id: 'leads', label: 'Jumlah Leads / Kontak Masuk', defaultVal: 150 }
-                ],
-                compute: (v) => v.leads > 0 ? 'Rp ' + Math.round(v.spend / v.leads).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Bandingkan CPL dengan tingkat closing tim sales untuk menghitung biaya per penjualan.'
-            },
-            {
-                id: 'lead_to_cust', label: 'Lead-to-Customer', title: 'Lead-to-Customer Rate (%)',
-                desc: 'Persentase prospek (leads) yang berhasil ditutup menjadi pelanggan berbayar.',
-                formula: '(New Customers / Total Leads) × 100%',
-                fields: [
-                    { id: 'customers', label: 'Jumlah Pelanggan Closing', defaultVal: 30 },
-                    { id: 'leads', label: 'Total Leads Masuk', defaultVal: 150 }
-                ],
-                compute: (v) => v.leads > 0 ? ((v.customers / v.leads) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Mengukur kualitas leads dari iklan sekaligus efektivitas follow-up tim penjualan.'
-            },
-            {
-                id: 'hook_rate', label: 'Hook Rate', title: 'Hook Rate / Thumbstop Ratio (%)',
-                desc: 'Persentase penonton yang menonton 3 detik pertama iklan video dari total tayangan.',
-                formula: '(3-Second Video Plays / Impressions) × 100%',
-                fields: [
-                    { id: 'plays3s', label: 'Jumlah 3-Second Video Plays', defaultVal: 8500 },
-                    { id: 'impressions', label: 'Total Impressions', defaultVal: 25000 }
-                ],
-                compute: (v) => v.impressions > 0 ? ((v.plays3s / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Hook Rate di atas 25%–30% menandakan 3 detik pembuka video sangat menarik perhatian.'
-            },
-            {
-                id: 'hold_rate', label: 'Hold Rate', title: 'Hold Rate Video Ads (%)',
-                desc: 'Persentase penonton yang bertahan menonton video minimal 15 detik (ThruPlay).',
-                formula: '(ThruPlays / Impressions) × 100%',
-                fields: [
-                    { id: 'thruplays', label: 'Jumlah ThruPlays (15 Detik)', defaultVal: 3000 },
-                    { id: 'impressions', label: 'Total Impressions', defaultVal: 25000 }
-                ],
-                compute: (v) => v.impressions > 0 ? ((v.thruplays / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Mengukur kekuatan alur cerita (storytelling) video setelah 3 detik pertama.'
-            },
-            {
-                id: 'vtr', label: 'VTR', title: 'VTR (Video View-Through Rate)',
-                desc: 'Persentase penonton yang menyelesaikan tontonan video iklan hingga tuntas.',
-                formula: '(Completed Views / Impressions) × 100%',
-                fields: [
-                    { id: 'completed', label: 'Jumlah Video Ditonton Penuh', defaultVal: 4500 },
-                    { id: 'impressions', label: 'Total Tayangan (Impressions)', defaultVal: 30000 }
-                ],
-                compute: (v) => v.impressions > 0 ? ((v.completed / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Sangat berguna untuk mengevaluasi iklan YouTube In-Stream dan video pendek.'
-            },
-            {
-                id: 'ad_frequency', label: 'Ad Frequency', title: 'Ad Frequency (Frekuensi Tayang)',
-                desc: 'Rata-rata berapa kali satu orang yang sama melihat iklan Anda.',
-                formula: 'Total Impressions / Total Reach',
-                fields: [
-                    { id: 'impressions', label: 'Total Impressions', defaultVal: 60000 },
-                    { id: 'reach', label: 'Total Reach (Orang Unik)', defaultVal: 20000 }
-                ],
-                compute: (v) => v.reach > 0 ? (v.impressions / v.reach).toFixed(2) + 'x' : '0.00x',
-                note: 'Jika frekuensi terlalu tinggi (>4x) dan CTR turun, saatnya mengganti materi iklan (ad fatigue).'
-            },
-            {
-                id: 'cart_abandon', label: 'Cart Abandonment', title: 'Cart Abandonment Rate (%)',
-                desc: 'Persentase pembeli yang memasukkan barang ke keranjang namun batal membayar.',
-                formula: '(1 - (Completed Purchases / Carts Created)) × 100%',
-                fields: [
-                    { id: 'purchases', label: 'Jumlah Transaksi Selesai', defaultVal: 90 },
-                    { id: 'carts', label: 'Jumlah Add to Cart', defaultVal: 300 }
-                ],
-                compute: (v) => v.carts > 0 ? ((1 - (v.purchases / v.carts)) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Periksa ongkos kirim, metode pembayaran, atau jalankan iklan retargeting keranjang.'
-            },
-            {
-                id: 'repeat_rate', label: 'Repeat Purchase', title: 'Repeat Purchase Rate (%)',
-                desc: 'Persentase pelanggan yang kembali melakukan pembelian lebih dari satu kali.',
-                formula: '(Repeat Customers / Total Customers) × 100%',
-                fields: [
-                    { id: 'repeatCust', label: 'Jumlah Pelanggan Beli >1x', defaultVal: 140 },
-                    { id: 'totalCust', label: 'Total Seluruh Pelanggan', defaultVal: 400 }
-                ],
-                compute: (v) => v.totalCust > 0 ? ((v.repeatCust / v.totalCust) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Indikator utama kepuasan produk dan kekuatan retensi pelanggan.'
-            },
-            {
-                id: 'churn_rate', label: 'Churn Rate', title: 'Customer Churn Rate (%)',
-                desc: 'Persentase pelanggan yang berhenti berlangganan atau tidak aktif dalam periode tertentu.',
-                formula: '(Lost Customers / Customers at Start) × 100%',
-                fields: [
-                    { id: 'lost', label: 'Pelanggan Berhenti / Hilang', defaultVal: 25 },
-                    { id: 'startCust', label: 'Jumlah Pelanggan Awal Periode', defaultVal: 500 }
-                ],
-                compute: (v) => v.startCust > 0 ? ((v.lost / v.startCust) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Menurunkan Churn Rate sebesar 5% dapat meningkatkan profitabilitas bisnis secara drastis.'
-            },
-            {
-                id: 'retention_rate', label: 'Retention Rate', title: 'Customer Retention Rate (%)',
-                desc: 'Persentase pelanggan yang tetap bertahan menggunakan produk Anda selama periode tertentu.',
-                formula: '(((End Customers - New Customers) / Start Customers)) × 100%',
-                fields: [
-                    { id: 'endCust', label: 'Pelanggan Akhir Periode', defaultVal: 550 },
-                    { id: 'newCust', label: 'Pelanggan Baru Masuk', defaultVal: 100 },
-                    { id: 'startCust', label: 'Pelanggan Awal Periode', defaultVal: 500 }
-                ],
-                compute: (v) => v.startCust > 0 ? (((v.endCust - v.newCust) / v.startCust) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Kebalikan dari Churn Rate; semakin mendekati 100% semakin kuat loyalitas pelanggan.'
-            },
-            {
-                id: 'nps', label: 'NPS', title: 'NPS (Net Promoter Score)',
-                desc: 'Skor kepuasan dan loyalitas pelanggan berdasarkan survei kesediaan merekomendasikan merek.',
-                formula: '% Promoters (Skor 9-10) - % Detractors (Skor 0-6)',
-                fields: [
-                    { id: 'promoters', label: 'Jumlah Promoters (Skor 9–10)', defaultVal: 120 },
-                    { id: 'detractors', label: 'Jumlah Detractors (Skor 0–6)', defaultVal: 20 },
-                    { id: 'totalResp', label: 'Total Seluruh Responden', defaultVal: 200 }
-                ],
-                compute: (v) => v.totalResp > 0 ? Math.round(((v.promoters - v.detractors) / v.totalResp) * 100) + ' poin' : '0 poin',
-                note: 'Skor NPS di atas +30 tergolong sangat baik, dan di atas +50 tergolong luar biasa.'
-            },
-            {
-                id: 'web_bounce', label: 'Web Bounce Rate', title: 'Website Bounce Rate (%)',
-                desc: 'Persentase sesi kunjungan yang langsung meninggalkan website tanpa interaksi lanjutan.',
-                formula: '(Single-Page / Unengaged Sessions / Total Sessions) × 100%',
-                fields: [
-                    { id: 'bounced', label: 'Jumlah Sesi Tanpa Interaksi (Bounce)', defaultVal: 1800 },
-                    { id: 'sessions', label: 'Total Sesi Kunjungan', defaultVal: 4500 }
-                ],
-                compute: (v) => v.sessions > 0 ? ((v.bounced / v.sessions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Perbaiki kecepatan halaman dan relevansi konten jika Bounce Rate terlalu tinggi.'
-            },
-            {
-                id: 'organic_ctr', label: 'SEO Organic CTR', title: 'SEO Organic Search CTR (%)',
-                desc: 'Persentase pengguna Google yang mengklik hasil pencarian organik website Anda.',
-                formula: '(Organic Clicks / Search Impressions) × 100%',
-                fields: [
-                    { id: 'clicks', label: 'Klik Organik (Google Search Console)', defaultVal: 840 },
-                    { id: 'impressions', label: 'Impresi Pencarian Organik', defaultVal: 21000 }
-                ],
-                compute: (v) => v.impressions > 0 ? ((v.clicks / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Optimasi Title Tag dan Meta Description membantu mendongkrak CTR organik di GSC.'
-            },
-            {
-                id: 'sov', label: 'Share of Voice', title: 'SOV (Share of Voice %)',
-                desc: 'Persentase visibilitas atau porsi tayangan merek Anda dibanding seluruh pasar/kompetitor.',
-                formula: '(Brand Impressions atau Mentions / Total Market Impressions) × 100%',
-                fields: [
-                    { id: 'brandImp', label: 'Tayangan / Sebutan Merek Anda', defaultVal: 45000 },
-                    { id: 'marketImp', label: 'Total Tayangan / Sebutan Kategori Pasar', defaultVal: 300000 }
-                ],
-                compute: (v) => v.marketImp > 0 ? ((v.brandImp / v.marketImp) * 100).toFixed(2) + '%' : '0.00%',
-                note: 'Kenaikan Share of Voice umumnya berbanding lurus dengan pertumbuhan pangsa pasar.'
-            },
-            {
-                id: 'rps', label: 'RPS', title: 'RPS (Revenue Per Session)',
-                desc: 'Rata-rata nilai penjualan yang dihasilkan dari setiap sesi kunjungan ke website/toko.',
-                formula: 'Total Revenue / Total Sessions',
-                fields: [
-                    { id: 'revenue', label: 'Total Omzet Website (Rp)', defaultVal: 45000000 },
-                    { id: 'sessions', label: 'Total Sesi Pengunjung', defaultVal: 9000 }
-                ],
-                compute: (v) => v.sessions > 0 ? 'Rp ' + Math.round(v.revenue / v.sessions).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Memudahkan penentuan batas maksimal biaya per klik (Max CPC) yang aman untuk traffic berbayar.'
-            },
-            {
-                id: 'target_budget', label: 'Estimasi Budget Iklan', title: 'Estimasi Budget Iklan untuk Target Order',
-                desc: 'Hitung perkiraan biaya iklan yang dibutuhkan untuk mencapai target jumlah transaksi.',
-                formula: '(Target Orders / CVR %) × CPC',
-                fields: [
-                    { id: 'targetOrders', label: 'Target Jumlah Order / Transaksi', defaultVal: 100 },
-                    { id: 'cvr', label: 'Estimasi Conversion Rate (%)', defaultVal: 2.5 },
-                    { id: 'cpc', label: 'Estimasi CPC (Rp)', defaultVal: 1500 }
-                ],
-                compute: (v) => (v.cvr > 0) ? 'Rp ' + Math.round((v.targetOrders / (v.cvr / 100)) * v.cpc).toLocaleString('id-ID') : 'Rp 0',
-                note: 'Gunakan untuk merencanakan anggaran kampanye bulanan berdasarkan data historis.'
-            }
-        ];
-
-        let activeCalculatorId = 'ctr';
-
-        function selectCalculatorFormula(id) {
-            activeCalculatorId = id;
-            calculateMarketingMetrics();
-        }
-
-        function updateActiveCalculatorResult() {
-            const item = CALCULATOR_FORMULAS.find(f => f.id === activeCalculatorId) || CALCULATOR_FORMULAS[0];
-            const values = {};
-            item.fields.forEach(f => {
-                const el = document.getElementById('calc_field_' + f.id);
-                values[f.id] = el ? (parseFloat(el.value) || 0) : 0;
-            });
-            const resEl = document.getElementById('activeCalcResult');
-            if (resEl) resEl.textContent = item.compute(values);
-        }
-
-        function calculateMarketingMetrics() {
-            const pillsContainer = document.getElementById('calculatorFormulaPills');
-            if (!pillsContainer) return;
-
-            pillsContainer.innerHTML = CALCULATOR_FORMULAS.map(f => {
-                const isActive = f.id === activeCalculatorId;
-                return `
-                    <button type="button" onclick="selectCalculatorFormula('${f.id}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${isActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-                        ${escapeHtml(f.label)}
-                    </button>
-                `;
-            }).join('');
-
-            const item = CALCULATOR_FORMULAS.find(f => f.id === activeCalculatorId) || CALCULATOR_FORMULAS[0];
-            document.getElementById('activeCalcTitle').textContent = item.title;
-            document.getElementById('activeCalcDesc').textContent = item.desc;
-            document.getElementById('activeCalcFormulaBadge').textContent = item.formula;
-            document.getElementById('activeCalcNote').textContent = item.note;
-
-            const inputsContainer = document.getElementById('activeCalcInputs');
-            inputsContainer.innerHTML = item.fields.map(f => `
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(f.label)}</label>
-                    <input type="number" id="calc_field_${f.id}" value="" placeholder="Contoh: ${f.defaultVal}" oninput="updateActiveCalculatorResult()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
-                </div>
-            `).join('');
-
-            updateActiveCalculatorResult();
-        }
-
-        // =====================================================================
-        // UTILITAS (TOAST, ESCAPE HTML, COPY CLIPBOARD)
-        // =====================================================================
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-slate-900 text-white'
-            };
-            const el = document.createElement('div');
-            el.className = `px-4 py-2.5 rounded-2xl text-xs font-bold shadow-lg ${colors[type] || colors.info} pointer-events-auto transition`;
-            el.textContent = message;
-            container.appendChild(el);
-            setTimeout(() => {
-                el.style.opacity = '0';
-                setTimeout(() => el.remove(), 250);
-            }, 3000);
-        }
-
-        function escapeHtml(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+        function refreshAllViews() {
+            renderModerationQueue();
+            renderTermsSection();
+            renderArticlesSection();
         }
 
         function copyTextToClipboard(text) {
@@ -2468,11 +2083,37 @@
             textarea.select();
             try {
                 document.execCommand('copy');
-                showToast('Rumus disalin ke clipboard!', 'success');
+                showToast('Teks berhasil disalin!', 'success');
             } catch (e) {
                 showToast('Gagal menyalin teks.', 'error');
             }
             document.body.removeChild(textarea);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            toast.className = `px-4 py-3 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 pointer-events-auto transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
     </script>
 </body>
