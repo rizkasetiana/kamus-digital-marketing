@@ -2392,7 +2392,7 @@
             const values = {};
             item.fields.forEach(f => {
                 const el = document.getElementById('calc_field_' + f.id);
-                values[f.id] = el ? (parseFloat(el.value) || 0) : f.defaultVal;
+                values[f.id] = el ? (parseFloat(el.value) || 0) : 0;
             });
             const resEl = document.getElementById('activeCalcResult');
             if (resEl) resEl.textContent = item.compute(values);
@@ -2421,7 +2421,7 @@
             inputsContainer.innerHTML = item.fields.map(f => `
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(f.label)}</label>
-                    <input type="number" id="calc_field_${f.id}" value="${f.defaultVal}" oninput="updateActiveCalculatorResult()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
+                    <input type="number" id="calc_field_${f.id}" value="" placeholder="Contoh: ${f.defaultVal}" oninput="updateActiveCalculatorResult()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-white text-sm font-semibold focus:border-indigo-500 outline-none">
                 </div>
             `).join('');
 
