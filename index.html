@@ -1,438 +1,2059 @@
-const TERMS_SHEET = 'Sheet1';
-const ARTICLES_SHEET = 'Articles';
-const SUBSCRIBERS_SHEET = 'subscribers';
-const GEMINI_API_KEY = 'TEMPEL_API_KEY_GEMINI_ANDA_DI_SINI';
-const SPREADSHEET_ID = ''; // Opsional: isi ID Google Sheets jika Apps Script berdiri sendiri (standalone)
-
-/**
- * Mengambil objek Spreadsheet aktif atau membuka berdasarkan ID/properti tersimpan.
- * @returns {GoogleAppsScript.Spreadsheet.Spreadsheet}
- */
-function resolveSpreadsheet() {
-  const activeSs = SpreadsheetApp.getActiveSpreadsheet();
-  if (activeSs) {
-    return activeSs;
-  }
-
-  const props = PropertiesService.getScriptProperties();
-  const configuredId = (SPREADSHEET_ID && SPREADSHEET_ID.trim()) || props.getProperty('SPREADSHEET_ID');
-  if (configuredId) {
-    return SpreadsheetApp.openById(configuredId.trim());
-  }
-
-  throw new Error(
-    'Spreadsheet tidak ditemukan (getActiveSpreadsheet() kosong). Buka proyek Apps Script dari menu Extensions > Apps Script di dalam Google Sheets, atau isi SPREADSHEET_ID pada kode.'
-  );
-}
-
-/**
- * Mengambil atau membuat sheet secara otomatis beserta baris header default jika belum ada.
- * @param {GoogleAppsScript.Spreadsheet.Spreadsheet|null} ss
- * @param {string} sheetName
- * @param {string[]} headers
- * @returns {GoogleAppsScript.Spreadsheet.Sheet}
- */
-function getOrCreateSheet(ss, sheetName, headers) {
-  const targetSs = (ss && typeof ss.getSheetByName === 'function') ? ss : resolveSpreadsheet();
-  let sheet = targetSs.getSheetByName(sheetName);
-  if (!sheet) {
-    sheet = targetSs.insertSheet(sheetName);
-    if (Array.isArray(headers) && headers.length > 0) {
-      sheet.appendRow(headers);
-    }
-  } else if (sheet.getLastRow() === 0 && Array.isArray(headers) && headers.length > 0) {
-    sheet.appendRow(headers);
-  }
-  return sheet;
-}
-
-/**
- * Mengonversi data range sheet menjadi array objek berdasarkan baris pertama sebagai header.
- * @param {GoogleAppsScript.Spreadsheet.Sheet|null} sheet
- * @returns {Object[]}
- */
-function sheetToArray(sheet) {
-  if (!sheet) return [];
-  const rows = sheet.getDataRange().getValues();
-  if (rows.length <= 1) return [];
-  const headers = rows[0];
-  const list = [];
-
-  for (let i = 1; i < rows.length; i++) {
-    if (!rows[i][0]) continue;
-    const obj = {};
-    for (let j = 0; j < headers.length; j++) {
-      obj[headers[j]] = rows[i][j];
-    }
-    list.push(obj);
-  }
-  return list;
-}
-
-// ==========================================
-// 1. API WEBSITE KAMUS (GET & POST)
-// ==========================================
-function doGet(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const terms = sheetToArray(ss.getSheetByName(TERMS_SHEET));
-    const articles = sheetToArray(ss.getSheetByName(ARTICLES_SHEET));
-
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        status: 'success',
-        data: terms,
-        articles: articles
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        status: 'error',
-        message: err.toString()
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doPost(e) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (!e || !e.postData || !e.postData.contents) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ status: 'error', message: 'Payload kosong' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
-    const payload = JSON.parse(e.postData.contents);
-    const action = payload.action;
-
-    // === AKSI UNTUK ISTILAH KAMUS (Sheet1) ===
-    if (action === 'create' || action === 'update' || action === 'delete') {
-      const sheet = getOrCreateSheet(ss, TERMS_SHEET, [
-        'id', 'term', 'fullName', 'category', 'module', 'definition', 'formula', 'example', 'createdAt', 'status'
-      ]);
-
-      if (action === 'create') {
-        const item = payload.item || {};
-        sheet.appendRow([
-          item.id || ('term-' + Date.now()),
-          item.term || '',
-          item.fullName || '',
-          item.category || 'Fundamental & Strategi',
-          item.module || 'Umum / Tambahan',
-          item.definition || '',
-          item.formula || '',
-          item.example || '',
-          item.createdAt || Date.now(),
-          item.status || 'approved'
-        ]);
-      } else if (action === 'update') {
-        const item = payload.item || {};
-        const rows = sheet.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          if (String(rows[i][0]) === String(item.id)) {
-            sheet.getRange(i + 1, 1, 1, 10).setValues([[
-              item.id,
-              item.term || '',
-              item.fullName || '',
-              item.category || 'Fundamental & Strategi',
-              item.module || 'Umum / Tambahan',
-              item.definition || '',
-              item.formula || '',
-              item.example || '',
-              item.createdAt || Date.now(),
-              item.status || 'approved'
-            ]]);
-            break;
-          }
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Digital Marketing — Kamus Istilah, Rumus, Artikel & Kalkulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #0f172a;
         }
-      } else if (action === 'delete') {
-        const rows = sheet.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          if (String(rows[i][0]) === String(payload.id)) {
-            sheet.deleteRow(i + 1);
-            break;
-          }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
         }
-      }
-    }
-
-    // === AKSI UNTUK ARTIKEL (Articles) ===
-    if (action === 'create_article' || action === 'update_article' || action === 'delete_article') {
-      const artSheet = getOrCreateSheet(ss, ARTICLES_SHEET, [
-        'id', 'title', 'author', 'category', 'source', 'readTime', 'summary', 'content', 'status'
-      ]);
-
-      if (action === 'create_article') {
-        const art = payload.article || {};
-        artSheet.appendRow([
-          art.id || ('art-' + Date.now()),
-          art.title || '',
-          art.author || 'Kontributor',
-          art.category || 'Strategi & Funnel',
-          art.source || '',
-          art.readTime || '5 menit baca',
-          art.summary || '',
-          art.content || '',
-          art.status || 'approved'
-        ]);
-      } else if (action === 'update_article') {
-        const art = payload.article || {};
-        const rows = artSheet.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          if (String(rows[i][0]) === String(art.id)) {
-            artSheet.getRange(i + 1, 1, 1, 9).setValues([[
-              art.id,
-              art.title || '',
-              art.author || 'Tim Redaksi',
-              art.category || 'Strategi & Funnel',
-              art.source || '',
-              art.readTime || '5 menit baca',
-              art.summary || '',
-              art.content || '',
-              art.status || 'approved'
-            ]]);
-            break;
-          }
+        .article-body h4 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
         }
-      } else if (action === 'delete_article') {
-        const rows = artSheet.getDataRange().getValues();
-        for (let i = 1; i < rows.length; i++) {
-          if (String(rows[i][0]) === String(payload.id)) {
-            artSheet.deleteRow(i + 1);
-            break;
-          }
+        .article-body p {
+            margin-bottom: 0.85rem;
+            line-height: 1.75;
+            color: #334155;
         }
-      }
-    }
-
-    // === AKSI UNTUK PENDAFTARAN SUBSCRIBERS (subscribers) ===
-    if (action === 'create_subscriber') {
-      const subSheet = getOrCreateSheet(ss, SUBSCRIBERS_SHEET, [
-        'id', 'nama', 'email', 'tanggal'
-      ]);
-      const sub = payload.subscriber || {};
-      subSheet.appendRow([
-        sub.id || ('sub-' + Date.now()),
-        sub.nama || '',
-        sub.email || '',
-        sub.tanggal || new Date().toISOString()
-      ]);
-    }
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ status: 'success' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({
-        status: 'error',
-        message: err.toString()
-      }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-// ==========================================
-// 2. OTOMATISASI GEMINI AI (ISTILAH + ARTIKEL)
-// ==========================================
-function runDailyMarketingAutomation() {
-  autoGenerateNewTerms();
-  autoGenerateNewArticle();
-}
-
-function autoGenerateNewTerms() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = getOrCreateSheet(ss, TERMS_SHEET, [
-    'id', 'term', 'fullName', 'category', 'module', 'definition', 'formula', 'example', 'createdAt'
-  ]);
-  const rows = sheet.getDataRange().getValues();
-  const existingTerms = rows.slice(1).map(r => String(r[1]).trim()).filter(Boolean);
-  const recentSample = existingTerms.slice(-50).join(', ');
-
-  const prompt = `
-    Kamu adalah pakar Digital Marketing. Buatkan 3 istilah atau rumus Digital Marketing terbaru dan penting yang BELUM ADA dalam daftar berikut:
-    [${recentSample}]
-
-    Balas HANYA dalam format JSON Array murni tanpa markdown backticks, dengan struktur persis:
-    [
-      {
-        "term": "Nama Istilah",
-        "fullName": "Kepanjangan (kosongkan jika tidak ada)",
-        "category": "Pilih satu: Fundamental & Strategi | Performance & Paid Ads | Metrik & Rumus Bisnis | SEO & Organic Content | E-Commerce & Marketplace | Social Media Marketing | Email & CRM Retention | Analytics & Tag Tracking | Data Analysis & Reporting",
-        "module": "Umum / Tambahan",
-        "definition": "Penjelasan jelas dalam Bahasa Indonesia",
-        "formula": "Rumus jika ada (kosongkan jika tidak ada)",
-        "example": "Contoh penerapan nyata"
-      }
-    ]
-  `;
-
-  const result = callGeminiJSON(prompt);
-  if (!Array.isArray(result)) return;
-
-  result.forEach((item, index) => {
-    if (!item || !item.term || !item.definition) return;
-    const isDuplicate = existingTerms.some(t => t.toLowerCase() === String(item.term).trim().toLowerCase());
-    if (!isDuplicate) {
-      const termClean = String(item.term).trim();
-      sheet.appendRow([
-        'auto-' + Date.now() + '-' + index,
-        termClean,
-        String(item.fullName || '').trim(),
-        String(item.category || 'Fundamental & Strategi').trim(),
-        String(item.module || 'Umum / Tambahan').trim(),
-        String(item.definition).trim(),
-        String(item.formula || '').trim(),
-        String(item.example || '').trim(),
-        Date.now()
-      ]);
-      existingTerms.push(termClean);
-    }
-  });
-}
-
-function autoGenerateNewArticle() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const artSheet = getOrCreateSheet(ss, ARTICLES_SHEET, [
-    'id', 'title', 'author', 'category', 'source', 'readTime', 'summary', 'content', 'status'
-  ]);
-
-  const rows = artSheet.getDataRange().getValues();
-  const existingTitles = rows.slice(1).map(r => String(r[1]).trim()).filter(Boolean);
-
-  const prompt = `
-    Kamu adalah Senior Digital Marketing Strategist. Buatkan 1 artikel panduan praktis Digital Marketing yang mendalam dan berbeda dari judul-judul berikut:
-    [${existingTitles.join(' | ')}]
-
-    Balas HANYA dalam format JSON Object murni tanpa markdown backticks, dengan struktur persis:
-    {
-      "title": "Judul Artikel Menarik",
-      "category": "Pilih satu: Spreadsheet & Data | Performance & Paid Ads | Strategi & Funnel | Analytics & Tracking | SEO & Konten",
-      "source": "Nama Sumber Referensi Resmi (misal: Google Search Central / Meta Business Help / HubSpot)",
-      "readTime": "5 menit baca",
-      "summary": "Ringkasan 2 kalimat yang menarik",
-      "content": "<h4>1. Subjudul Pertama</h4><p>Paragraf penjelasan lengkap dalam HTML bersih (gunakan tag <h4>, <p>, <ul>, <li>, <code>, <blockquote>)...</p>"
-    }
-  `;
-
-  const art = callGeminiJSON(prompt);
-  if (!art || !art.title || !art.content) return;
-
-  const isDuplicate = existingTitles.some(t => t.toLowerCase() === String(art.title).trim().toLowerCase());
-  if (!isDuplicate) {
-    artSheet.appendRow([
-      'art-auto-' + Date.now(),
-      String(art.title).trim(),
-      'Gemini AI Assistant',
-      String(art.category || 'Strategi & Funnel').trim(),
-      String(art.source || 'Referensi Digital Marketing').trim(),
-      String(art.readTime || '5 menit baca').trim(),
-      String(art.summary || '').trim(),
-      String(art.content).trim(),
-      'pending'
-    ]);
-  }
-}
-
-/**
- * Menjeda eksekusi selama beberapa detik dengan variasi acak kecil (jitter).
- * @param {number} baseSeconds
- */
-function sleepWithJitter(baseSeconds) {
-  const jitterMs = Math.floor(Math.random() * 1200);
-  Utilities.sleep((baseSeconds * 1000) + jitterMs);
-}
-
-/**
- * Memanggil Gemini API dengan retry otomatis saat menghadapi status 503 atau 429.
- * @param {string} promptText
- * @returns {Object|Array|null}
- */
-function callGeminiJSON(promptText) {
-  if (!GEMINI_API_KEY || GEMINI_API_KEY === 'TEMPEL_API_KEY_GEMINI_ANDA_DI_SINI') {
-    Logger.log('GEMINI_API_KEY belum diisi.');
-    return null;
-  }
-
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(GEMINI_API_KEY);
-  const options = {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({
-      contents: [{ parts: [{ text: promptText }] }],
-      generationConfig: {
-        temperature: 0.7,
-        responseMimeType: 'application/json'
-      }
-    }),
-    muteHttpExceptions: true
-  };
-
-  const maxAttempts = 3;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const response = UrlFetchApp.fetch(url, options);
-      const code = response.getResponseCode();
-      const bodyText = response.getContentText();
-
-      if (code === 503 || code === 429) {
-        Logger.log('Gemini API sibuk (' + code + '), percobaan ke-' + attempt + ' dari ' + maxAttempts);
-        if (attempt < maxAttempts) {
-          sleepWithJitter(attempt * 3);
-          continue;
+        .article-body ul {
+            list-style-type: disc;
+            padding-left: 1.4rem;
+            margin-bottom: 1rem;
+            color: #334155;
         }
-        Logger.log('Error respon Gemini API (' + code + '): ' + bodyText);
-        return null;
-      }
+        .article-body li {
+            margin-bottom: 0.4rem;
+            line-height: 1.65;
+        }
+        .article-body code {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: #f1f5f9;
+            color: #4f46e5;
+            padding: 0.12rem 0.38rem;
+            border-radius: 0.375rem;
+            font-size: 0.85em;
+        }
+        .article-body blockquote {
+            border-left: 4px solid #6366f1;
+            background-color: #eef2ff;
+            padding: 0.75rem 1rem;
+            border-radius: 0 0.75rem 0.75rem 0;
+            color: #1e1b4b;
+            font-size: 0.9rem;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
-      if (code < 200 || code >= 300) {
-        Logger.log('Error respon Gemini API (' + code + '): ' + bodyText);
-        return null;
-      }
+    <!-- ==================== HEADER UTAMA ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Kiri: Logo KAMUS DM + Judul + Badge PRO -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full overflow-hidden border-2 border-slate-900 bg-black flex items-center justify-center shrink-0 shadow-xs">
+                    <svg viewBox="0 0 120 120" class="w-full h-full block" preserveAspectRatio="xMidYMid meet" aria-label="Logo Kamus DM">
+                        <rect width="120" height="120" fill="#000000"/>
+                        <text x="60" y="13" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7">KAMUS KAMUS KAMUS</text>
+                        <text x="60" y="114" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7">KAMUS KAMUS KAMUS</text>
+                        <text x="11" y="60" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7" transform="rotate(-90 11 60)">KAMUS KAMUS</text>
+                        <text x="109" y="60" fill="#ffffff" font-family="Inter, sans-serif" font-size="6.4" font-weight="800" text-anchor="middle" letter-spacing="0.7" transform="rotate(90 109 60)">KAMUS KAMUS</text>
+                        <text x="60" y="75" fill="#ffffff" font-family="Inter, sans-serif" font-size="44" font-weight="900" text-anchor="middle" letter-spacing="-1.5">DM</text>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight tracking-tight">Perpustakaan Digital Marketing</h1>
+                        <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-extrabold tracking-wider">PRO</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Kamus Saku Istilah, Rumus, Artikel & Kalkulator Belajar</p>
+                </div>
+            </div>
 
-      const json = JSON.parse(bodyText);
-      if (!json.candidates || !json.candidates[0] || !json.candidates[0].content || !json.candidates[0].content.parts || !json.candidates[0].content.parts[0]) {
-        Logger.log('Respon Gemini tidak terduga: ' + bodyText);
-        return null;
-      }
+            <!-- Tengah & Kanan: Navigasi Tab, Menu Data, Status Cloud, Mode Admin, Tulis Istilah -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Pill Tab Navigasi -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80">
+                    <button type="button" id="tabBtnKamus" onclick="switchMainTab('kamus')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition">
+                        <i class="fa-solid fa-book-open"></i>
+                        <span>Rak Buku</span>
+                        <span class="text-slate-400 font-semibold">( <span id="navTermCount">0</span> )</span>
+                    </button>
+                    <button type="button" id="tabBtnArtikel" onclick="switchMainTab('artikel')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-newspaper"></i>
+                        <span>Artikel</span>
+                        <span class="text-slate-400 font-semibold">( <span id="navArticleCount">0</span> )</span>
+                    </button>
+                    <button type="button" id="tabBtnKalkulator" onclick="switchMainTab('kalkulator')" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span>Kalkulator</span>
+                    </button>
+                </div>
 
-      let rawText = String(json.candidates[0].content.parts[0].text || '').trim();
-      rawText = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-      return JSON.parse(rawText);
-    } catch (err) {
-      Logger.log('Error Gemini API (percobaan ' + attempt + '): ' + err.toString());
-      if (attempt < maxAttempts) {
-        sleepWithJitter(attempt * 2);
-      }
-    }
-  }
+                <!-- Dropdown Menu Data (Wajib PIN Admin jika masih Mode Baca) -->
+                <div class="relative" id="dataMenuWrapper">
+                    <button type="button" onclick="handleDataMenuClick(event)" class="px-3 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 shadow-2xs transition">
+                        <i class="fa-solid fa-database text-indigo-600"></i>
+                        <span>Data</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+                    </button>
 
-  return null;
-}
+                    <!-- Isi Dropdown Data (7 Menu Lengkap) -->
+                    <div id="dataDropdownMenu" class="hidden absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+                        <button type="button" onclick="closeDataDropdown(); openCloudSettingsModal();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-link text-emerald-600 w-4 text-center"></i>
+                            <span>Koneksi Google Sheets & PIN</span>
+                        </button>
+                        <button type="button" onclick="closeDataDropdown(); syncFromGoogleSheets(true);" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-rotate text-indigo-600 w-4 text-center"></i>
+                            <span>Tarik Data Terbaru dari Sheets</span>
+                        </button>
+                        <button type="button" onclick="closeDataDropdown(); pushAllLocalToGoogleSheets();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-cloud-arrow-up text-sky-600 w-4 text-center"></i>
+                            <span>Kirim Semua Data ke Sheets</span>
+                        </button>
+                        <button type="button" onclick="closeDataDropdown(); pushAllArticlesToGoogleSheets();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-file-arrow-up text-violet-600 w-4 text-center"></i>
+                            <span>Kirim Artikel Saja ke Sheets</span>
+                        </button>
+                        <div class="my-1 border-t border-slate-100"></div>
+                        <button type="button" onclick="closeDataDropdown(); exportBackupJSON();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-download text-slate-600 w-4 text-center"></i>
+                            <span>Unduh Backup JSON</span>
+                        </button>
+                        <button type="button" onclick="closeDataDropdown(); triggerImportJSON();" class="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700">
+                            <i class="fa-solid fa-upload text-slate-600 w-4 text-center"></i>
+                            <span>Impor / Restore JSON</span>
+                        </button>
+                        <div class="my-1 border-t border-slate-100"></div>
+                        <button type="button" onclick="closeDataDropdown(); openResetConfirmModal();" class="w-full px-4 py-2.5 text-left hover:bg-rose-50 flex items-center gap-2.5 font-semibold text-rose-600">
+                            <i class="fa-solid fa-rotate-left w-4 text-center"></i>
+                            <span>Reset ke Data Bawaan</span>
+                        </button>
+                    </div>
+                </div>
 
-// ==========================================
-// 3. PENGELOLA JADWAL OTOMATIS (TRIGGER)
-// ==========================================
-function setupDailyAutomationTrigger(hourOfDay) {
-  const targetHour = (typeof hourOfDay === 'number' && hourOfDay >= 0 && hourOfDay <= 23) ? hourOfDay : 7;
-  removeAutomationTrigger();
+                <!-- Status Koneksi Google Sheets -->
+                <button type="button" id="cloudStatusBtn" onclick="handleCloudStatusClick()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition">
+                    <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="cloudStatusText">Mode Lokal</span>
+                </button>
 
-  ScriptApp.newTrigger('runDailyMarketingAutomation')
-    .timeBased()
-    .everyDays(1)
-    .atHour(targetHour)
-    .create();
+                <!-- Tombol Mode Baca / Mode Admin -->
+                <button type="button" id="adminToggleBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition">
+                    <i id="adminToggleIcon" class="fa-solid fa-lock text-slate-500"></i>
+                    <span id="adminToggleText">Mode Baca</span>
+                </button>
 
-  Logger.log('Jadwal harian runDailyMarketingAutomation dipasang sekitar jam ' + targetHour + ':00.');
-}
+                <!-- Tombol + Tulis Istilah (Langsung Terbuka Tanpa PIN, Masuk ke Antrean Approval) -->
+                <button type="button" onclick="openAddTermModal()" class="px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-indigo-200 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tulis Istilah</span>
+                </button>
 
-function removeAutomationTrigger() {
-  const triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(trigger => {
-    if (trigger.getHandlerFunction() === 'runDailyMarketingAutomation') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-}
+                <!-- Tombol Daftar / Langganan di Samping Kanan -->
+                <button type="button" id="subscriberHeaderBtn" onclick="openSubscriberModal(false)" class="px-3.5 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span id="subscriberHeaderBtnText">Daftar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Input File Tersembunyi untuk Restore JSON -->
+    <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleImportJSONFile(event)">
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+
+        <!-- ==================== SECTION 1: RAK BUKU / KAMUS ==================== -->
+        <section id="sectionKamus" class="space-y-6">
+            <!-- Kotak Pencarian & Rak Kategori -->
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+                <!-- Banner Info Atas -->
+                <div class="bg-slate-50/90 border border-slate-200/70 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Pusat Referensi & Metrik Digital Marketing</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Cari istilah apa saja di database ini, baca panduan praktis di tab <strong>Artikel</strong>, atau buka tab <strong>Kalkulator</strong> untuk simulasi metrik iklan.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 text-[11px] font-bold shrink-0">Knowledge Base</span>
+                </div>
+
+                <!-- Baris Pencarian & Filter Hanya Yang Berumus -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="searchInput" oninput="handleSearchInput()" placeholder="Cari kata kunci di kamus (misal: CTR, SEO, GEO, ROAS, WhatsApp, IFERROR, QUERY)..." class="w-full pl-11 pr-10 py-3 rounded-2xl border border-slate-200 bg-slate-50/60 focus:bg-white text-xs sm:text-sm font-medium text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition">
+                        <button type="button" id="clearSearchBtn" onclick="clearSearchInput()" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                    <button type="button" id="formulaFilterBtn" onclick="toggleFormulaFilter()" class="px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition">
+                        <i class="fa-solid fa-square-root-variable text-indigo-600"></i>
+                        <span>Hanya Yang Berumus</span>
+                    </button>
+                </div>
+
+                <!-- Dropdown Rak Kategori Topik -->
+                <div class="space-y-2">
+                    <label for="categorySelect" class="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-600">
+                        <i class="fa-solid fa-tag"></i>
+                        <span>RAK KATEGORI TOPIK:</span>
+                    </label>
+                    <select id="categorySelect" onchange="handleCategorySelectChange()" class="w-full px-4 py-3 rounded-2xl border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 cursor-pointer">
+                        <option value="ALL">Semua (0)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Banner Info Kiriman Menunggu Approval (Muncul di Mode Baca jika ada pending) -->
+            <div id="visitorPendingNotice" class="hidden bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-hourglass-half text-amber-600"></i>
+                    <span>Ada <strong id="visitorPendingTotal">0</strong> usulan istilah/artikel baru yang sedang menunggu persetujuan Admin sebelum tampil di kamus.</span>
+                </div>
+                <button type="button" onclick="toggleAdminMode()" class="px-3 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px]">
+                    Tinjau sebagai Admin
+                </button>
+            </div>
+
+            <!-- Antrean Approval Istilah (Khusus Mode Admin) -->
+            <div id="pendingTermsBox" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-amber-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-amber-600"></i>
+                        <span>Antrean Istilah Menunggu Persetujuan Admin (<span id="pendingTermCount">0</span>)</span>
+                    </h3>
+                    <span class="text-[11px] font-semibold text-amber-700">Setujui agar terbit ke daftar kamus publik</span>
+                </div>
+                <div id="pendingTermsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Kartu Hero Awal (Sebelum Pengguna Membuka Daftar / Mencari) -->
+            <div id="landingHeroCard" class="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200/90 shadow-sm p-8 text-center space-y-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-lg">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Mau Cari Istilah atau Rumus Apa Hari Ini?</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                        Tersedia <strong id="heroTermCount" class="text-slate-700">0 istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas atau pilih salah satu <strong>Rak Kategori Topik</strong> untuk membuka referensinya.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <button type="button" onclick="focusSearchInput()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-indigo-200 transition">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Mulai Cari Istilah</span>
+                    </button>
+                    <button type="button" onclick="openAllTermsList()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-layer-group text-indigo-600"></i>
+                        <span>Lihat Semua Daftar</span>
+                    </button>
+                    <button type="button" onclick="switchMainTab('artikel')" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
+                        <i class="fa-solid fa-book-open text-sky-600"></i>
+                        <span>Baca Artikel Panduan</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Hasil Pencarian / Istilah -->
+            <div id="termsResultContainer" class="hidden space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <p class="text-xs font-bold text-slate-600">
+                        Menampilkan <span id="visibleTermsCount" class="text-indigo-600 font-extrabold">0</span> istilah
+                    </p>
+                    <button type="button" onclick="closeTermsList()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-600 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-xmark"></i>
+                        <span>Tutup Daftar</span>
+                    </button>
+                </div>
+                <div id="termsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECTION 2: ARTIKEL PANDUAN ==================== -->
+        <section id="sectionArtikel" class="hidden space-y-6">
+            <!-- Header Tab Artikel -->
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Artikel & Panduan Praktis Digital Marketing</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Kumpulan panduan lengkap seputar Google Sheets, Paid Ads, Tracking GTM, SEO, dan Strategi Funnel.</p>
+                </div>
+                <button type="button" onclick="openArticleFormModal()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-indigo-200 transition">
+                    <i class="fa-solid fa-pen-nib"></i>
+                    <span>Tulis / Kirim Artikel</span>
+                </button>
+            </div>
+
+            <!-- Filter Kategori Artikel -->
+            <div class="flex flex-wrap items-center gap-2" id="articleCategoryPills"></div>
+
+            <!-- Antrean Approval Artikel (Khusus Mode Admin) -->
+            <div id="pendingArticlesBox" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-extrabold text-amber-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clock text-amber-600"></i>
+                        <span>Antrean Artikel Menunggu Persetujuan Admin (<span id="pendingArticleCount">0</span>)</span>
+                    </h3>
+                    <span class="text-[11px] font-semibold text-amber-700">Tinjau isi artikel sebelum diterbitkan</span>
+                </div>
+                <div id="pendingArticlesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Grid Kartu Artikel -->
+            <div id="articlesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- ==================== SECTION 3: KALKULATOR METRIK ==================== -->
+        <section id="sectionKalkulator" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Kalkulator Simulasi Metrik Iklan & Bisnis</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Masukkan angka performa kampanye Anda untuk menghitung CTR, CPC, CPM, CVR, CPA/CAC, dan ROAS secara instan.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Ad Spend / Biaya Iklan (Rp)</label>
+                        <input type="number" id="calcSpend" value="5000000" oninput="calculateMarketingMetrics()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Impressions / Tayangan</label>
+                        <input type="number" id="calcImpressions" value="250000" oninput="calculateMarketingMetrics()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Clicks / Jumlah Klik</label>
+                        <input type="number" id="calcClicks" value="3750" oninput="calculateMarketingMetrics()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Conversions / Order</label>
+                        <input type="number" id="calcConversions" value="125" oninput="calculateMarketingMetrics()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:border-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Revenue / Total Omzet (Rp)</label>
+                        <input type="number" id="calcRevenue" value="22500000" oninput="calculateMarketingMetrics()" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm font-semibold focus:border-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Hasil Perhitungan -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-[11px] font-bold text-slate-500">CTR</div>
+                        <div id="resCTR" class="text-lg font-extrabold text-indigo-600 mt-0.5">1.50%</div>
+                        <div class="text-[10px] text-slate-400">Clicks / Impr</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-[11px] font-bold text-slate-500">CPC</div>
+                        <div id="resCPC" class="text-lg font-extrabold text-slate-900 mt-0.5">Rp 1.333</div>
+                        <div class="text-[10px] text-slate-400">Spend / Clicks</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-[11px] font-bold text-slate-500">CPM</div>
+                        <div id="resCPM" class="text-lg font-extrabold text-slate-900 mt-0.5">Rp 20.000</div>
+                        <div class="text-[10px] text-slate-400">Per 1.000 Impr</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-[11px] font-bold text-slate-500">CVR</div>
+                        <div id="resCVR" class="text-lg font-extrabold text-sky-600 mt-0.5">3.33%</div>
+                        <div class="text-[10px] text-slate-400">Conv / Clicks</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-[11px] font-bold text-slate-500">CPA / CAC</div>
+                        <div id="resCPA" class="text-lg font-extrabold text-amber-600 mt-0.5">Rp 40.000</div>
+                        <div class="text-[10px] text-slate-400">Spend / Conv</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <div class="text-[11px] font-bold text-emerald-700">ROAS</div>
+                        <div id="resROAS" class="text-lg font-extrabold text-emerald-700 mt-0.5">4.50x</div>
+                        <div class="text-[10px] text-emerald-600">Revenue / Spend</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200/80 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div>Perpustakaan Digital Marketing — Kamus Istilah, Rumus, Artikel & Kalkulator</div>
+            <div class="font-semibold text-slate-600">copyright by <span class="text-indigo-600 font-bold">missionR</span></div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL 1: VERIFIKASI PIN ADMIN ==================== -->
+    <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-indigo-600"></i>
+                    <span>Verifikasi PIN Admin</span>
+                </h3>
+                <button type="button" onclick="closePinModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-500">Masukkan PIN Admin untuk mengakses menu <strong>Data</strong>, menyetujui kiriman baru, serta mengelola Google Sheets.</p>
+            <input type="password" id="pinModalInput" onkeydown="if(event.key==='Enter') submitAdminPin()" placeholder="Masukkan PIN Admin" class="w-full px-4 py-3 rounded-2xl border border-slate-200 text-center text-base font-bold tracking-widest outline-none focus:border-indigo-500">
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closePinModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+                <button type="button" onclick="submitAdminPin()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Masuk Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: KONEKSI GOOGLE SHEETS & PIN ==================== -->
+    <div id="cloudSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud text-emerald-600"></i>
+                    <span>Koneksi Google Sheets & PIN Admin</span>
+                </h3>
+                <button type="button" onclick="closeCloudSettingsModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Web App URL Google Apps Script (berakhiran /exec)</label>
+                    <input type="url" id="inputSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-mono-code focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">PIN Admin Baru</label>
+                    <input type="text" id="inputAdminPin" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold focus:border-indigo-500 outline-none">
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" onclick="saveCloudSettings()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan & Hubungkan</span>
+                    </button>
+                    <button type="button" onclick="disconnectGoogleSheets()" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        Putuskan Koneksi
+                    </button>
+                </div>
+            </div>
+
+            <!-- Migrasi Data Awal ke Google Sheets -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="text-xs font-extrabold text-slate-800">Migrasi Data Awal ke Google Sheets</div>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                    Saat ini tersimpan <strong id="localCountForSync">0</strong> istilah (tab <code class="text-indigo-600">Sheet1</code>) dan <strong id="localArticlesCountForSync">0</strong> artikel (tab <code class="text-indigo-600">Articles</code>). Sistem otomatis melewati data yang sudah ada agar tidak duplikat.
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btnPushAll" onclick="pushAllLocalToGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Kirim Semua Istilah & Artikel</span>
+                    </button>
+                    <button type="button" id="btnPushArticlesOnly" onclick="pushAllArticlesToGoogleSheets()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-solid fa-newspaper"></i>
+                        <span>Kirim Artikel Saja</span>
+                    </button>
+                    <button type="button" id="btnCancelPushAll" onclick="cancelPushAllToSheets()" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold items-center gap-1.5">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>Batalkan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: TULIS / EDIT ISTILAH ==================== -->
+    <div id="termFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-8">
+            <div class="flex items-center justify-between">
+                <h3 id="termModalTitle" class="text-base font-extrabold text-slate-900">Tulis / Usulkan Istilah Baru</h3>
+                <button type="button" onclick="closeTermFormModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <i class="fa-solid fa-circle-info mr-1"></i> Istilah baru akan masuk ke <strong>Antrean Persetujuan Admin</strong> terlebih dahulu sebelum tampil di daftar kamus publik.
+            </p>
+            <input type="hidden" id="editTermId">
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Istilah / Singkatan *</label>
+                        <input type="text" id="formTermName" placeholder="Misal: MER atau CAPI" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kepanjangan (Opsional)</label>
+                        <input type="text" id="formTermFullName" placeholder="Misal: Marketing Efficiency Ratio" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Rak Kategori Topik *</label>
+                    <select id="formTermCategory" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold outline-none focus:border-indigo-500 bg-white">
+                        <option value="Fundamental & Strategi">Fundamental & Strategi</option>
+                        <option value="Performance & Paid Ads">Performance & Paid Ads</option>
+                        <option value="Metrik & Rumus Bisnis">Metrik & Rumus Bisnis</option>
+                        <option value="SEO & Organic Content">SEO & Organic Content</option>
+                        <option value="E-Commerce & Marketplace">E-Commerce & Marketplace</option>
+                        <option value="Social Media Marketing">Social Media Marketing</option>
+                        <option value="Email & CRM Retention">Email & CRM Retention</option>
+                        <option value="Analytics & Tag Tracking">Analytics & Tag Tracking</option>
+                        <option value="Data Analysis & Reporting">Data Analysis & Reporting</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Definisi / Penjelasan Lengkap *</label>
+                    <textarea id="formTermDefinition" rows="3" placeholder="Jelaskan arti istilah ini secara ringkas dan mudah dipahami..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Rumus (Opsional)</label>
+                    <input type="text" id="formTermFormula" placeholder="Misal: Total Revenue / Total Ad Spend" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-mono-code outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contoh Penerapan (Opsional)</label>
+                    <textarea id="formTermExample" rows="2" placeholder="Berikan contoh kasus atau perhitungan nyata..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeTermFormModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+                <button type="button" onclick="submitTermForm()" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Kirim Istilah</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 4: TULIS ARTIKEL BARU ==================== -->
+    <div id="articleFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-8">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900">Tulis / Kirim Artikel Panduan Baru</h3>
+                <button type="button" onclick="closeArticleFormModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <i class="fa-solid fa-circle-info mr-1"></i> Artikel baru akan masuk ke <strong>Antrean Persetujuan Admin</strong> terlebih dahulu sebelum diterbitkan di halaman Artikel.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Judul Artikel *</label>
+                    <input type="text" id="formArtTitle" placeholder="Misal: Cara Membaca Metrik ROAS & MER untuk Scale Up Iklan" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penulis</label>
+                        <input type="text" id="formArtAuthor" placeholder="Nama Anda / Kontributor" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Artikel</label>
+                        <select id="formArtCategory" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-bold outline-none focus:border-indigo-500 bg-white">
+                            <option value="Spreadsheet & Data">Spreadsheet & Data</option>
+                            <option value="Performance & Paid Ads">Performance & Paid Ads</option>
+                            <option value="Analytics & Tracking">Analytics & Tracking</option>
+                            <option value="SEO & Konten">SEO & Konten</option>
+                            <option value="Strategi & Funnel">Strategi & Funnel</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Ringkasan Singkat *</label>
+                    <textarea id="formArtSummary" rows="2" placeholder="Ringkasan 1-2 kalimat mengenai inti pembahasan artikel..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Isi Lengkap Artikel *</label>
+                    <textarea id="formArtContent" rows="6" placeholder="Tulis isi panduan lengkap di sini (bisa menggunakan paragraf biasa atau tag HTML seperti <h4>, <p>, <ul>, <li>)..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeArticleFormModal()" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+                <button type="button" onclick="submitArticleForm()" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Kirim Artikel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: BACA DETAIL ARTIKEL ==================== -->
+    <div id="articleReaderModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                <div class="space-y-1.5">
+                    <span id="readerArtCategory" class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[11px] font-bold">Kategori</span>
+                    <h3 id="readerArtTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">Judul Artikel</h3>
+                    <div id="readerArtMeta" class="text-xs text-slate-500">Penulis • Waktu Baca</div>
+                </div>
+                <button type="button" onclick="closeArticleReaderModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="readerArtContent" class="article-body text-sm"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 6: KONFIRMASI RESET / HAPUS ==================== -->
+    <div id="confirmDialogModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 id="confirmDialogTitle" class="text-base font-extrabold text-slate-900">Konfirmasi</h3>
+            <p id="confirmDialogMessage" class="text-xs text-slate-600 leading-relaxed">Apakah Anda yakin?</p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closeConfirmDialog()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+                <button type="button" id="confirmDialogYesBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 7: PENDAFTARAN NAMA & EMAIL (SUBSCRIBERS) ==================== -->
+    <div id="subscriberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-envelope-open-text text-indigo-600"></i>
+                    <span>Daftar Akses Kamus</span>
+                </h3>
+                <button type="button" onclick="closeSubscriberModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="subscriberModalDesc" class="text-xs text-slate-500 leading-relaxed">
+                Isi <strong>Nama</strong> dan <strong>Email</strong> Anda sekali saja untuk membuka daftar istilah & rumus kamus.
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                    <input type="text" id="subInputName" placeholder="Masukkan nama Anda" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-medium outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Email *</label>
+                    <input type="email" id="subInputEmail" onkeydown="if(event.key==='Enter') submitSubscriberForm()" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs font-medium outline-none focus:border-indigo-500">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="closeSubscriberModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Nanti Saja</button>
+                <button type="button" id="btnSubmitSubscriber" onclick="submitSubscriberForm()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white">Daftar & Buka Kamus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toastBox" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2.5">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Pesan notifikasi</span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APLIKASI ==================== -->
+    <script>
+        // Konfigurasi Bawaan (Tempel URL /exec Apps Script di sini sebelum upload ke GitHub Pages)
+        const DEFAULT_SHEET_URL = '';
+        const DEFAULT_ADMIN_PIN = '1234';
+
+        const STORAGE_KEYS = {
+            TERMS: 'kamus_dm_terms_v2',
+            ARTICLES: 'kamus_dm_articles_v2',
+            CLOUD: 'kamus_dm_cloud_v2',
+            SUBSCRIBER: 'kamus_dm_subscriber_v1'
+        };
+
+        const CATEGORIES_ORDER = [
+            'Fundamental & Strategi',
+            'Performance & Paid Ads',
+            'Metrik & Rumus Bisnis',
+            'SEO & Organic Content',
+            'E-Commerce & Marketplace',
+            'Social Media Marketing',
+            'Email & CRM Retention',
+            'Analytics & Tag Tracking',
+            'Data Analysis & Reporting'
+        ];
+
+        // Data Istilah Bawaan (Saat Google Sheets belum terhubung)
+        const INITIAL_TERMS = [
+            { id: 't-1', term: 'CTR', fullName: 'Click-Through Rate', category: 'Metrik & Rumus Bisnis', module: 'Modul 1', definition: 'Persentase perbandingan antara jumlah pengguna yang mengklik iklan/tautan dengan total tayangan (impressions) yang muncul.', formula: '(Clicks / Impressions) × 100%', example: 'Iklan tayang 10.000 kali dan diklik 250 kali, maka CTR = 2,5%.', status: 'approved', createdAt: 1700000001 },
+            { id: 't-2', term: 'ROAS', fullName: 'Return on Ad Spend', category: 'Metrik & Rumus Bisnis', module: 'Modul 1', definition: 'Rasio pendapatan kotor yang dihasilkan dari setiap rupiah biaya iklan yang dikeluarkan pada suatu kampanye.', formula: 'Revenue from Ads / Ad Spend', example: 'Biaya iklan Rp 2.000.000 menghasilkan omzet Rp 8.000.000, maka ROAS = 4,0x.', status: 'approved', createdAt: 1700000002 },
+            { id: 't-3', term: 'CAC', fullName: 'Customer Acquisition Cost', category: 'Metrik & Rumus Bisnis', module: 'Modul 1', definition: 'Total rata-rata biaya pemasaran dan penjualan yang dikeluarkan untuk mendapatkan satu pelanggan baru yang bertransaksi.', formula: 'Total Marketing & Sales Spend / New Customers Acquired', example: 'Pengeluaran Rp 5.000.000 mendatangkan 50 pembeli baru, maka CAC = Rp 100.000.', status: 'approved', createdAt: 1700000003 },
+            { id: 't-4', term: 'CPA', fullName: 'Cost Per Acquisition / Action', category: 'Performance & Paid Ads', module: 'Modul 1', definition: 'Biaya rata-rata yang dibayarkan pengiklan untuk setiap tindakan konversi spesifik (pembelian, isi formulir, atau klik WhatsApp).', formula: 'Total Ad Spend / Total Conversions', example: 'Spend Rp 1.500.000 menghasilkan 30 leads, maka CPA = Rp 50.000 per lead.', status: 'approved', createdAt: 1700000004 },
+            { id: 't-5', term: 'CPC', fullName: 'Cost Per Click', category: 'Performance & Paid Ads', module: 'Modul 1', definition: 'Biaya rata-rata yang harus dibayar pengiklan setiap kali pengguna mengklik iklan.', formula: 'Total Ad Spend / Total Clicks', example: 'Biaya iklan Rp 500.000 menghasilkan 250 klik, maka CPC = Rp 2.000.', status: 'approved', createdAt: 1700000005 },
+            { id: 't-6', term: 'CPM', fullName: 'Cost Per Mille (Cost Per 1.000 Impressions)', category: 'Performance & Paid Ads', module: 'Modul 1', definition: 'Biaya yang dikeluarkan untuk setiap 1.000 kali tayangan iklan di layar pengguna.', formula: '(Total Ad Spend / Total Impressions) × 1000', example: 'Spend Rp 300.000 untuk 15.000 tayangan menghasilkan CPM = Rp 20.000.', status: 'approved', createdAt: 1700000006 },
+            { id: 't-7', term: 'CVR', fullName: 'Conversion Rate', category: 'Metrik & Rumus Bisnis', module: 'Modul 1', definition: 'Persentase pengunjung atau klik yang berhasil menyelesaikan tindakan tujuan (pembelian, registrasi, atau download).', formula: '(Total Conversions / Total Clicks) × 100%', example: 'Dari 500 klik ke landing page, 25 orang membeli produk, maka CVR = 5%.', status: 'approved', createdAt: 1700000007 },
+            { id: 't-8', term: 'AOV', fullName: 'Average Order Value', category: 'E-Commerce & Marketplace', module: 'Modul 2', definition: 'Nilai rata-rata rupiah yang dibelanjakan pelanggan setiap kali melakukan satu kali transaksi pesanan.', formula: 'Total Revenue / Total Number of Orders', example: 'Omzet Rp 15.000.000 dari 100 transaksi berarti AOV = Rp 150.000.', status: 'approved', createdAt: 1700000008 },
+            { id: 't-9', term: 'LTV / CLV', fullName: 'Customer Lifetime Value', category: 'Email & CRM Retention', module: 'Modul 2', definition: 'Estimasi total pendapatan bersih yang dihasilkan satu pelanggan selama ia terus berbelanja di bisnis Anda.', formula: 'AOV × Purchase Frequency × Customer Lifespan', example: 'Pelanggan belanja Rp 200.000 sebanyak 4 kali setahun selama 2 tahun = LTV Rp 1.600.000.', status: 'approved', createdAt: 1700000009 },
+            { id: 't-10', term: 'MER', fullName: 'Marketing Efficiency Ratio', category: 'Metrik & Rumus Bisnis', module: 'Modul 2', definition: 'Rasio kesehatan bisnis menyeluruh yang membandingkan total seluruh omzet perusahaan (organik + berbayar) terhadap total biaya iklan lintas channel.', formula: 'Total Blended Revenue / Total Ad Spend', example: 'Total omzet toko Rp 100 juta dan total biaya semua iklan Rp 20 juta, maka MER = 5,0x.', status: 'approved', createdAt: 1700000010 },
+            { id: 't-11', term: 'SEO', fullName: 'Search Engine Optimization', category: 'SEO & Organic Content', module: 'Modul 2', definition: 'Serangkaian teknik optimasi struktur website, konten, dan otoritas tautan agar halaman muncul di peringkat atas hasil pencarian organik Google.', formula: '', example: 'Menulis artikel panduan mendalam sesuai search intent agar masuk halaman 1 Google tanpa bayar iklan.', status: 'approved', createdAt: 1700000011 },
+            { id: 't-12', term: 'GEO', fullName: 'Generative Engine Optimization', category: 'SEO & Organic Content', module: 'Modul 2', definition: 'Strategi menyusun struktur konten yang kredibel, berbasis data, dan mudah dikutip oleh mesin pencari berbasis AI seperti Google AI Overviews, ChatGPT, dan Perplexity.', formula: '', example: 'Menambahkan ringkasan definisi jelas, tabel perbandingan, dan kutipan sumber tepercaya.', status: 'approved', createdAt: 1700000012 },
+            { id: 't-13', term: 'GTM', fullName: 'Google Tag Manager', category: 'Analytics & Tag Tracking', module: 'Modul 3', definition: 'Sistem manajemen tag gratis dari Google untuk memasang dan mengelola kode pelacakan (GA4, Meta Pixel, TikTok Pixel) tanpa mengubah kode sumber website.', formula: '', example: 'Melacak klik tombol WhatsApp sebagai event konversi melalui Trigger Click URL di GTM.', status: 'approved', createdAt: 1700000013 },
+            { id: 't-14', term: 'UTM Parameters', fullName: 'Urchin Tracking Module', category: 'Analytics & Tag Tracking', module: 'Modul 3', definition: 'Parameter tambahan di ujung URL tautan kampanye (utm_source, utm_medium, utm_campaign) untuk melacak asal sumber traffic secara akurat di GA4.', formula: 'URL + ?utm_source=...&utm_medium=...&utm_campaign=...', example: 'domain.com/promo?utm_source=instagram&utm_medium=paid_social&utm_campaign=ramadan', status: 'approved', createdAt: 1700000014 },
+            { id: 't-15', term: 'IFERROR', fullName: 'Excel & Google Sheets Error Handler', category: 'Data Analysis & Reporting', module: 'Modul 4', definition: 'Fungsi spreadsheet untuk menangkap error perhitungan (seperti #DIV/0! saat klik/konversi masih nol) dan menggantinya dengan angka 0 atau teks rapi.', formula: '=IFERROR(Clicks / Impressions, 0)', example: 'Membungkus rumus ROAS dengan =IFERROR(Revenue/Spend, 0) agar baris tanpa iklan tidak merusak total.', status: 'approved', createdAt: 1700000015 },
+            { id: 't-16', term: 'QUERY', fullName: 'Google Sheets SQL Query Function', category: 'Data Analysis & Reporting', module: 'Modul 4', definition: 'Fungsi super di Google Sheets yang memungkinkan analisis, filter, dan pengelompokan ribuan baris data menggunakan perintah mirip SQL.', formula: '=QUERY(A1:F500, "SELECT B, SUM(D) GROUP BY B")', example: 'Meringkas total Ad Spend dan Revenue per platform iklan secara otomatis dalam satu sel.', status: 'approved', createdAt: 1700000016 }
+        ];
+
+        // 28 Artikel Bawaan Lengkap seputar Digital Marketing
+        const INITIAL_ARTICLES = [
+            { id: 'art-1', title: 'Panduan Lengkap Spreadsheet (Google Sheets) untuk Digital Marketer', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Google Workspace Learning', readTime: '6 menit baca', status: 'approved', summary: 'Kuasai rumus wajib seperti SUMIFS, IFERROR, ARRAYFORMULA, XLOOKUP, dan QUERY untuk mengolah laporan iklan tanpa error.', content: '<h4>1. Mengapa Spreadsheet Wajib Dikuasai?</h4><p>Hampir seluruh perencanaan anggaran (Media Plan), pembersihan data iklan lintas platform, hingga pembuatan link UTM massal dikerjakan di Google Sheets.</p><h4>2. Rumus Wajib Anti-Error</h4><ul><li><code>=IFERROR(Clicks/Impressions, 0)</code> untuk mencegah error pembagian nol.</li><li><code>=SUMIFS(Revenue, Channel, "Meta Ads")</code> untuk menjumlahkan omzet per platform.</li><li><code>=QUERY(A1:H500, "SELECT B, SUM(D), SUM(H) GROUP BY B")</code> untuk ringkasan cepat.</li></ul>' },
+            { id: 'art-2', title: 'Cara Membuat Dashboard Laporan Marketing di Looker Studio', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Looker Studio Help', readTime: '7 menit baca', status: 'approved', summary: 'Susun laporan otomatis yang menggabungkan Google Ads, GA4, Search Console, dan Google Sheets dalam satu tampilan interaktif.', content: '<h4>1. Struktur Piramida Terbalik</h4><p>Letakkan filter tanggal di paling atas, diikuti Scorecard KPI utama (Spend, Clicks, Conversions, CPA, ROAS), grafik tren harian, dan tabel detail kampanye di bawah.</p><h4>2. Rumus Calculated Field</h4><p>Selalu gunakan agregasi <code>SUM(Revenue) / SUM(Ad Spend)</code> saat membuat metrik ROAS di Looker Studio agar rasio total dihitung akurat.</p>' },
+            { id: 'art-3', title: 'Mengenal Google Tag Manager (GTM): Tags, Triggers, dan Variables', author: 'Tim Redaksi Kamus DM', category: 'Analytics & Tracking', source: 'Google Tag Manager Docs', readTime: '6 menit baca', status: 'approved', summary: 'Pahami cara kerja tiga pilar utama GTM agar Anda bisa memasang pixel iklan dan melacak klik tombol tanpa bergantung pada developer.', content: '<h4>1. Tiga Pilar Utama GTM</h4><ul><li><strong>Tags:</strong> Kode pelacakan yang dikirimkan (misal GA4 Event atau Meta Pixel).</li><li><strong>Triggers:</strong> Kondisi kapan tag aktif (misal saat tombol WhatsApp diklik).</li><li><strong>Variables:</strong> Informasi dinamis seperti URL halaman atau teks tombol yang diklik.</li></ul>' },
+            { id: 'art-4', title: 'Struktur Kampanye Full-Funnel: TOFU, MOFU, dan BOFU', author: 'Tim Redaksi Kamus DM', category: 'Strategi & Funnel', source: 'Digital Marketing Playbook', readTime: '5 menit baca', status: 'approved', summary: 'Bedakan pesan iklan dan penawaran untuk audiens baru (Cold), audiens yang sudah tertarik (Warm), dan calon pembeli siap bayar (Hot).', content: '<h4>1. TOFU (Top of Funnel)</h4><p>Fokus pada edukasi masalah dan kesadaran merek menggunakan video pendek atau konten informatif.</p><h4>2. MOFU (Middle of Funnel)</h4><p>Bangun kepercayaan lewat studi kasus, perbandingan produk, dan testimoni pelanggan.</p><h4>3. BOFU (Bottom of Funnel)</h4><p>Dorong transaksi langsung menggunakan iklan retargeting disertai penawaran terbatas atau garansi.</p>' },
+            { id: 'art-5', title: 'Cara Menghitung Break-Even ROAS Sebelum Menjalankan Iklan', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'E-Commerce Unit Economics', readTime: '5 menit baca', status: 'approved', summary: 'Jangan terjebak angka ROAS terlihat tinggi padahal margin tipis. Hitung titik impas iklan Anda berdasarkan HPP (COGS).', content: '<h4>Rumus Break-Even ROAS</h4><p><code>Break-Even ROAS = 1 / Profit Margin (%)</code></p><p>Jika harga jual produk Rp 200.000 dan modal produk Rp 100.000 (margin 50%), maka Break-Even ROAS Anda adalah <code>1 / 0.50 = 2.0x</code>. Iklan baru menghasilkan laba bersih jika ROAS di atas 2.0x.</p>' },
+            { id: 'art-6', title: 'Panduan Penamaan UTM Parameter yang Rapi untuk Tim Marketing', author: 'Tim Redaksi Kamus DM', category: 'Analytics & Tracking', source: 'Google Analytics 4 Guide', readTime: '4 menit baca', status: 'approved', summary: 'Hindari data traffic terpecah di GA4 akibat huruf besar-kecil yang tidak konsisten dengan standar penamaan UTM.', content: '<h4>Aturan Emas Penamaan UTM</h4><ul><li>Selalu gunakan huruf kecil semua (<code>lowercase</code>).</li><li>Ganti spasi dengan garis bawah (<code>_</code>) atau tanda hubung (<code>-</code>).</li><li>Jangan pernah menggunakan UTM untuk tautan internal di dalam website sendiri.</li></ul>' },
+            { id: 'art-7', title: 'Optimasi SEO On-Page Modern: Search Intent & Struktur Heading', author: 'Tim Redaksi Kamus DM', category: 'SEO & Konten', source: 'Google Search Central', readTime: '6 menit baca', status: 'approved', summary: 'Pastikan setiap halaman menjawab maksud pencarian pengguna (Informational, Commercial, Transactional) dengan struktur H1-H3 yang jelas.', content: '<h4>1. Kenali 4 Jenis Search Intent</h4><p>Sebelum menulis artikel, cek hasil halaman 1 Google untuk kata kunci target guna melihat format konten apa yang paling disukai pembaca.</p><h4>2. Struktur Heading & Internal Link</h4><p>Gunakan satu <code>H1</code> utama, pecah subtopik dengan <code>H2/H3</code>, dan hubungkan ke artikel terkait lainnya.</p>' },
+            { id: 'art-8', title: 'Memahami GEO (Generative Engine Optimization) di Era Pencarian AI', author: 'Tim Redaksi Kamus DM', category: 'SEO & Konten', source: 'AI Search Optimization', readTime: '5 menit baca', status: 'approved', summary: 'Strategi agar konten brand Anda dikutip oleh Google AI Overviews, ChatGPT Search, dan Perplexity.', content: '<h4>Cara Konten Dikutip oleh AI</h4><ul><li>Sajikan jawaban langsung dan ringkas di paragraf pembuka.</li><li>Sertakan data statistik, tabel perbandingan, dan definisi istilah yang terstruktur.</li><li>Bangun kredibilitas penulis dan kutipan sumber resmi.</li></ul>' },
+            { id: 'art-9', title: 'Strategi Creative Testing di Meta Ads (Facebook & Instagram)', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'Meta Blueprint', readTime: '6 menit baca', status: 'approved', summary: 'Di era algoritma Advantage+, materi iklan (creative) adalah faktor penentu utama targeting dan efisiensi biaya akuisisi.', content: '<h4>Elemen Visual yang Wajib Diuji</h4><ul><li><strong>3 Detik Pertama (Hook):</strong> Uji variasi pembuka video atau headline gambar yang berbeda.</li><li><strong>Format:</strong> Bandingkan video UGC vertikal (9:16), carousel produk, dan gambar statis perbandingan Before-After.</li></ul>' },
+            { id: 'art-10', title: 'Panduan Google Search Ads: Struktur Ad Group & Negative Keywords', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'Google Ads Help', readTime: '6 menit baca', status: 'approved', summary: 'Hemat anggaran iklan pencarian Google dengan mengelompokkan kata kunci relevan dan memblokir pencarian yang tidak berniat membeli.', content: '<h4>Pentingnya Negative Keywords</h4><p>Rutin periksa laporan <em>Search Terms</em> setiap minggu dan tambahkan kata seperti "gratis", "lowongan", atau "cara memperbaiki" ke daftar Negative Keywords jika Anda menjual produk baru.</p>' },
+            { id: 'art-11', title: 'Meningkatkan Conversion Rate (CVR) Landing Page Tanpa Menambah Budget Iklan', author: 'Tim Redaksi Kamus DM', category: 'Strategi & Funnel', source: 'CRO Best Practices', readTime: '5 menit baca', status: 'approved', summary: 'Perbaikan kecil pada kecepatan loading, kejelasan penawaran di Above the Fold, dan tombol CTA bisa menggandakan hasil konversi.', content: '<h4>Checklist Optimasi Landing Page</h4><ul><li>Kecepatan muat halaman di bawah 3 detik pada perangkat mobile.</li><li>Headline utama langsung menjelaskan manfaat terbesar produk.</li><li>Sertakan bukti sosial (ulasan pembeli asli, jumlah terjual, atau logo klien).</li></ul>' },
+            { id: 'art-12', title: 'Membaca Laporan Google Analytics 4 (GA4): Engagement Rate vs Bounce Rate', author: 'Tim Redaksi Kamus DM', category: 'Analytics & Tracking', source: 'Google Analytics Docs', readTime: '5 menit baca', status: 'approved', summary: 'Pelajari cara GA4 mengukur kualitas kunjungan pengguna berdasarkan Engaged Sessions dan Key Events.', content: '<h4>Apa Itu Engaged Session di GA4?</h4><p>Sesi dianggap terlibat (engaged) jika pengguna berada di halaman minimal 10 detik, memicu minimal 1 conversion event, atau membuka 2 halaman/lebih.</p>' },
+            { id: 'art-13', title: 'Menggunakan XLOOKUP & INDEX-MATCH untuk Menggabungkan Data Kasir & Iklan', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Data Analysis Essentials', readTime: '5 menit baca', status: 'approved', summary: 'Cocokkan data omzet aktual dari tim CS/CRM dengan data biaya iklan harian menggunakan kunci tanggal atau kode kampanye.', content: '<h4>Keunggulan XLOOKUP</h4><p>Rumus <code>=XLOOKUP(A2, SheetKasir!A:A, SheetKasir!D:D, 0)</code> lebih fleksibel daripada VLOOKUP karena tidak rusak saat urutan kolom disisipkan kolom baru.</p>' },
+            { id: 'art-14', title: 'Email Marketing & Automated Flows untuk Meningkatkan Repeat Order', author: 'Tim Redaksi Kamus DM', category: 'Strategi & Funnel', source: 'CRM & Retention Guide', readTime: '5 menit baca', status: 'approved', summary: 'Biaya mempertahankan pelanggan lama jauh lebih murah daripada mencari pelanggan baru. Siapkan alur email otomatis ini.', content: '<h4>3 Alur Otomatis Wajib</h4><ul><li><strong>Welcome Series:</strong> Perkenalan brand dan voucher pembelian pertama.</li><li><strong>Abandoned Cart Flow:</strong> Pengingat otomatis saat checkout tertunda.</li><li><strong>Post-Purchase & Winback:</strong> Edukasi pemakaian produk dan penawaran repeat order.</li></ul>' },
+            { id: 'art-15', title: 'Optimasi Toko & Iklan Marketplace (Shopee & Tokopedia Ads)', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'E-Commerce Growth', readTime: '5 menit baca', status: 'approved', summary: 'Kombinasikan optimasi judul produk berbasis kata kunci pencarian dengan iklan produk serupa untuk memaksimalkan penjualan.', content: '<h4>Pilar Konversi Marketplace</h4><p>Pastikan foto utama produk kontras di layar HP, harga kompetitif, ulasan bintang di atas 4.8, serta aktifkan voucher toko sebelum menaikkan bid iklan.</p>' },
+            { id: 'art-16', title: 'Data Cleaning di Google Sheets: TRIM, PROPER, SUBSTITUTE & Remove Duplicates', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Google Sheets Data Prep', readTime: '4 menit baca', status: 'approved', summary: 'Bersihkan data mentah hasil ekspor CSV sebelum diolah menjadi Pivot Table atau dihubungkan ke Looker Studio.', content: '<h4>Langkah Cepat Membersihkan Data</h4><p>Gunakan <code>=TRIM(LOWER(A2))</code> untuk menyeragamkan nama platform agar <code>"Meta Ads"</code> dan <code>"meta ads "</code> tergabung dalam satu kategori yang sama.</p>' },
+            { id: 'art-17', title: 'Memahami Attribution Window: 7-Day Click vs 1-Day View', author: 'Tim Redaksi Kamus DM', category: 'Analytics & Tracking', source: 'Paid Social Attribution', readTime: '5 menit baca', status: 'approved', summary: 'Ketahui alasan mengapa angka konversi di Ads Manager sering berbeda dengan pencatatan di Google Analytics 4.', content: '<h4>Perbedaan Model Atribusi</h4><p>Platform iklan mencatat konversi berdasarkan jendela klik (misal 7 hari) dan tayangan (1 hari), sedangkan GA4 memakai model <em>Data-Driven Attribution</em> lintas channel.</p>' },
+            { id: 'art-18', title: 'Data Blending di Looker Studio: Menghitung Real ROAS Lintas Platform', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Looker Studio Advanced', readTime: '6 menit baca', status: 'approved', summary: 'Gabungkan tabel pengeluaran Meta Ads, Google Ads, dan omzet bersih dari Google Sheets menggunakan Left Outer Join.', content: '<h4>Menangani Nilai Null Saat Blending</h4><p>Bungkus metrik hasil blend dengan fungsi <code>NARY_MAX(Metric, 0)</code> agar baris tanpa penjualan tetap terbaca angka nol dan tidak merusak penjumlahan.</p>' },
+            { id: 'art-19', title: 'Strategi Retargeting Dinamis untuk Menyelamatkan Abandoned Cart', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'E-Commerce Retention Ads', readTime: '5 menit baca', status: 'approved', summary: 'Tarik kembali pengunjung yang sudah memasukkan produk ke keranjang namun belum menyelesaikan pembayaran.', content: '<h4>Segmentasi Waktu Retargeting</h4><ul><li><strong>Hari 1–3:</strong> Tampilkan pengingat produk beserta ulasan pembeli.</li><li><strong>Hari 4–7:</strong> Berikan insentif gratis ongkir atau voucher terbatas.</li><li><strong>Exclusion Wajib:</strong> Kecualikan audiens yang sudah melakukan Purchase 14 hari terakhir.</li></ul>' },
+            { id: 'art-20', title: 'Pivot Table di Google Sheets: Meringkas Ribuan Baris Data Iklan dalam 10 Detik', author: 'Tim Redaksi Kamus DM', category: 'Spreadsheet & Data', source: 'Data Analysis Essentials', readTime: '5 menit baca', status: 'approved', summary: 'Cara cepat membuat ringkasan performa bulanan per channel, per kampanye, dan per objektif tanpa menulis rumus manual.', content: '<h4>Calculated Field di Pivot Table</h4><p>Tambahkan <em>Calculated Field</em> pada bagian Values dengan rumus <code>=Revenue / \'Ad Spend\'</code> agar rasio ROAS dihitung akurat di setiap subtotal.</p>' },
+            { id: 'art-21', title: 'A/B Testing yang Valid Secara Statistik dalam Kampanye Marketing', author: 'Tim Redaksi Kamus DM', category: 'Strategi & Funnel', source: 'Growth Experimentation', readTime: '5 menit baca', status: 'approved', summary: 'Hindari mengambil keputusan terlalu dini. Uji satu variabel dalam satu waktu dengan ukuran sampel yang memadai.', content: '<h4>Aturan Dasar A/B Testing</h4><p>Uji hanya satu elemen per eksperimen (misal headline atau gambar utama saja) dan biarkan berjalan minimal 7 hari penuh agar mencakup variasi perilaku hari kerja dan akhir pekan.</p>' },
+            { id: 'art-22', title: 'Audit Teknis SEO Dasar: Core Web Vitals, Sitemap & Robots.txt', author: 'Tim Redaksi Kamus DM', category: 'SEO & Konten', source: 'Google Search Console Docs', readTime: '6 menit baca', status: 'approved', summary: 'Pastikan mesin pencari dapat merayapi (crawl) dan mengindeks seluruh halaman penting website Anda tanpa hambatan.', content: '<h4>Pilar Core Web Vitals</h4><ul><li><strong>LCP (Largest Contentful Paint):</strong> Kecepatan muat elemen terbesar (&lt; 2,5 detik).</li><li><strong>INP (Interaction to Next Paint):</strong> Responsivitas interaksi tombol (&lt; 200 ms).</li><li><strong>CLS (Cumulative Layout Shift):</strong> Stabilitas tata letak agar tidak bergeser saat dimuat (&lt; 0,1).</li></ul>' },
+            { id: 'art-23', title: 'TikTok Ads & Spark Ads: Formula Hook Video 3 Detik Pertama', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'TikTok Creative Center', readTime: '5 menit baca', status: 'approved', summary: 'Tingkatkan Thumbstop Ratio dan Hold Rate video TikTok Ads menggunakan pendekatan konten organik ala kreator (Spark Ads).', content: '<h4>3 Formula Hook Terbukti</h4><ul><li><strong>Problem Call-Out:</strong> Langsung sebutkan masalah spesifik audiens di kalimat pertama.</li><li><strong>Visual Kontras / Demo Instan:</strong> Tunjukkan hasil penggunaan produk dalam 2 detik awal.</li><li><strong>Spark Ads:</strong> Gunakan postingan organik dengan interaksi tinggi sebagai materi iklan agar kredibilitas sosial terjaga.</li></ul>' },
+            { id: 'art-24', title: 'Memaksimalkan Google Search Console untuk Menaikkan CTR Organik', author: 'Tim Redaksi Kamus DM', category: 'SEO & Konten', source: 'Google Search Central', readTime: '5 menit baca', status: 'approved', summary: 'Temukan kata kunci yang sudah berada di posisi 4–10 (striking distance) dan optimalkan Title Tag untuk mendongkrak klik.', content: '<h4>Strategi Quick-Win GSC</h4><p>Filter laporan Performance untuk kueri dengan Impressions tinggi namun CTR rendah di posisi 4–10, lalu perbarui Title Tag dan Meta Description agar lebih menarik diklik.</p>' },
+            { id: 'art-25', title: 'Meta Pixel & Conversions API (CAPI): Mengatasi Keterbatasan Pelacakan Browser', author: 'Tim Redaksi Kamus DM', category: 'Analytics & Tracking', source: 'Meta Business Help', readTime: '6 menit baca', status: 'approved', summary: 'Kombinasikan pelacakan sisi browser (Pixel) dan sisi server (CAPI) dengan Event Deduplication agar data konversi tetap akurat.', content: '<h4>Mengapa Perlu CAPI?</h4><p>Pembatasan cookie pihak ketiga dan ad-blocker membuat browser kehilangan sebagian sinyal konversi. CAPI mengirim event langsung dari server dengan <code>event_id</code> yang sama untuk mencegah penghitungan ganda.</p>' },
+            { id: 'art-26', title: 'Lead Generation Ads: Meningkatkan Kualitas Leads (Bukan Sekadar Murah)', author: 'Tim Redaksi Kamus DM', category: 'Performance & Paid Ads', source: 'B2B & High-Ticket Ads', readTime: '5 menit baca', status: 'approved', summary: 'Gunakan pertanyaan kualifikasi (Higher Intent Form) dan konversi offline agar algoritma mencari calon pembeli serius.', content: '<h4>Filter Kualitas Prospek</h4><p>Tambahkan 1–2 pertanyaan spesifik pada Instant Form (misal estimasi kebutuhan atau domisili) untuk menyaring klik iseng sebelum prospek masuk ke tim sales.</p>' },
+            { id: 'art-27', title: 'ROAS vs MER (Marketing Efficiency Ratio): Metrik Mana yang Dipakai CEO?', author: 'Tim Redaksi Kamus DM', category: 'Metrik & Rumus Bisnis', source: 'Modern Ecommerce Finance', readTime: '5 menit baca', status: 'approved', summary: 'Pahami kapan menggunakan ROAS tingkat kampanye untuk optimasi harian dan kapan memakai MER untuk melihat kesehatan profit perusahaan.', content: '<h4>Sinergi ROAS dan MER</h4><p>Media buyer memantau <strong>ROAS</strong> untuk memutuskan kampanye mana yang dinaikkan budget-nya, sementara pemilik bisnis memantau <strong>MER (Total Omzet / Total Ad Spend)</strong> untuk memastikan pertumbuhan tetap menguntungkan secara keseluruhan.</p>' },
+            { id: 'art-28', title: 'Segmentasi RFM (Recency, Frequency, Monetary) untuk Retensi Pelanggan', author: 'Tim Redaksi Kamus DM', category: 'Strategi & Funnel', source: 'Customer Analytics Guide', readTime: '5 menit baca', status: 'approved', summary: 'Kelompokkan database pelanggan berdasarkan kapan terakhir beli, seberapa sering beli, dan total nilai belanjanya.', content: '<h4>Kelompok Utama RFM</h4><ul><li><strong>Champions:</strong> Baru saja belanja, sering membeli, dan nominal besar — beri akses eksklusif/VIP.</li><li><strong>At Risk:</strong> Dulu sering belanja namun sudah lama tidak kembali — kirimkan penawaran reaktivasi khusus.</li></ul>' }
+        ];
+
+        // State Aplikasi
+        let termsData = [];
+        let articlesData = [];
+        let cloudConfig = {
+            sheetUrl: DEFAULT_SHEET_URL,
+            adminPin: DEFAULT_ADMIN_PIN
+        };
+
+        let isAdminMode = false;
+        let currentMainTab = 'kamus';
+        let selectedCategory = 'ALL';
+        let onlyWithFormula = false;
+        let hasUserOpenedTermsList = false;
+        let selectedArticleCategory = 'ALL';
+
+        let isPushAllRunning = false;
+        let isPushAllCancelled = false;
+        let pendingPinCallback = null;
+        let currentSubscriber = null;
+        let pendingAfterSubscribeAction = null;
+
+        // =====================================================================
+        // INISIALISASI & PENYIMPANAN LOKAL
+        // =====================================================================
+        function loadAppState() {
+            try {
+                const savedSub = localStorage.getItem(STORAGE_KEYS.SUBSCRIBER);
+                if (savedSub) {
+                    currentSubscriber = JSON.parse(savedSub);
+                }
+            } catch (e) {}
+
+            try {
+                const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD);
+                if (savedCloud) {
+                    const parsed = JSON.parse(savedCloud);
+                    cloudConfig.sheetUrl = parsed.sheetUrl !== undefined ? parsed.sheetUrl : DEFAULT_SHEET_URL;
+                    cloudConfig.adminPin = parsed.adminPin || DEFAULT_ADMIN_PIN;
+                }
+            } catch (e) {}
+
+            try {
+                const savedTerms = localStorage.getItem(STORAGE_KEYS.TERMS);
+                termsData = savedTerms ? JSON.parse(savedTerms) : JSON.parse(JSON.stringify(INITIAL_TERMS));
+            } catch (e) {
+                termsData = JSON.parse(JSON.stringify(INITIAL_TERMS));
+            }
+
+            try {
+                const savedArticles = localStorage.getItem(STORAGE_KEYS.ARTICLES);
+                articlesData = savedArticles ? JSON.parse(savedArticles) : JSON.parse(JSON.stringify(INITIAL_ARTICLES));
+            } catch (e) {
+                articlesData = JSON.parse(JSON.stringify(INITIAL_ARTICLES));
+            }
+        }
+
+        function saveTermsLocal() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.TERMS, JSON.stringify(termsData));
+            } catch (e) {}
+        }
+
+        function saveArticlesLocal() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(articlesData));
+            } catch (e) {}
+        }
+
+        function saveCloudConfigLocal() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.CLOUD, JSON.stringify(cloudConfig));
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        // NAVIGASI TAB UTAMA
+        // =====================================================================
+        function switchMainTab(tabName) {
+            currentMainTab = tabName;
+            const secKamus = document.getElementById('sectionKamus');
+            const secArtikel = document.getElementById('sectionArtikel');
+            const secKalkulator = document.getElementById('sectionKalkulator');
+
+            const btnKamus = document.getElementById('tabBtnKamus');
+            const btnArtikel = document.getElementById('tabBtnArtikel');
+            const btnKalkulator = document.getElementById('tabBtnKalkulator');
+
+            secKamus.classList.add('hidden');
+            secArtikel.classList.add('hidden');
+            secKalkulator.classList.add('hidden');
+
+            const inactiveClass = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-slate-600 hover:text-slate-900 transition';
+            const activeClass = 'px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-white text-indigo-600 shadow-xs transition';
+
+            btnKamus.className = inactiveClass;
+            btnArtikel.className = inactiveClass;
+            btnKalkulator.className = inactiveClass;
+
+            if (tabName === 'kamus') {
+                secKamus.classList.remove('hidden');
+                btnKamus.className = activeClass;
+                renderCategoryDropdown();
+                renderTermsGrid();
+            } else if (tabName === 'artikel') {
+                secArtikel.classList.remove('hidden');
+                btnArtikel.className = activeClass;
+                renderArticlesSection();
+            } else if (tabName === 'kalkulator') {
+                secKalkulator.classList.remove('hidden');
+                btnKalkulator.className = activeClass;
+                calculateMarketingMetrics();
+            }
+        }
+
+        // =====================================================================
+        // MODE ADMIN & MENU DATA (WAJIB PIN JIKA MODE BACA)
+        // =====================================================================
+        function toggleAdminMode() {
+            if (isAdminMode) {
+                isAdminMode = false;
+                updateAdminModeUI();
+                showToast('Keluar dari Mode Admin (Mode Baca aktif).', 'info');
+            } else {
+                openPinModal(null);
+            }
+        }
+
+        function openPinModal(callbackAfterSuccess) {
+            pendingPinCallback = typeof callbackAfterSuccess === 'function' ? callbackAfterSuccess : null;
+            const input = document.getElementById('pinModalInput');
+            input.value = '';
+            document.getElementById('pinModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closePinModal() {
+            document.getElementById('pinModal').classList.add('hidden');
+            pendingPinCallback = null;
+        }
+
+        function submitAdminPin() {
+            const entered = document.getElementById('pinModalInput').value.trim();
+            const validPin = String(cloudConfig.adminPin || DEFAULT_ADMIN_PIN).trim();
+
+            if (entered === validPin) {
+                isAdminMode = true;
+                updateAdminModeUI();
+                const cb = pendingPinCallback;
+                closePinModal();
+                showToast('Berhasil masuk ke Mode Admin!', 'success');
+                if (cb) cb();
+            } else {
+                showToast('PIN Admin salah! Coba lagi.', 'error');
+                document.getElementById('pinModalInput').focus();
+            }
+        }
+
+        function updateAdminModeUI() {
+            const btn = document.getElementById('adminToggleBtn');
+            const icon = document.getElementById('adminToggleIcon');
+            const text = document.getElementById('adminToggleText');
+
+            if (isAdminMode) {
+                btn.className = 'px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-emerald-700 flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-lock-open text-emerald-600';
+                text.textContent = 'Mode Admin';
+            } else {
+                btn.className = 'px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
+                icon.className = 'fa-solid fa-lock text-slate-500';
+                text.textContent = 'Mode Baca';
+            }
+
+            renderTermsGrid();
+            renderArticlesSection();
+        }
+
+        function handleDataMenuClick(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('dataDropdownMenu');
+            if (!isAdminMode) {
+                openPinModal(() => {
+                    menu.classList.remove('hidden');
+                });
+                return;
+            }
+            menu.classList.toggle('hidden');
+        }
+
+        function closeDataDropdown() {
+            document.getElementById('dataDropdownMenu').classList.add('hidden');
+        }
+
+        function handleCloudStatusClick() {
+            if (!isAdminMode) {
+                openPinModal(() => openCloudSettingsModal());
+            } else {
+                openCloudSettingsModal();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('dataMenuWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeDataDropdown();
+            }
+        });
+
+        // =====================================================================
+        // KONEKSI GOOGLE SHEETS & MIGRASI DATA
+        // =====================================================================
+        function updateCloudStatusUI() {
+            const btn = document.getElementById('cloudStatusBtn');
+            const dot = document.getElementById('cloudStatusDot');
+            const text = document.getElementById('cloudStatusText');
+
+            if (cloudConfig.sheetUrl && cloudConfig.sheetUrl.trim() !== '') {
+                btn.className = 'px-3 py-2 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                text.textContent = 'Sheets Aktif';
+            } else {
+                btn.className = 'px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                text.textContent = 'Mode Lokal';
+            }
+        }
+
+        function openCloudSettingsModal() {
+            document.getElementById('inputSheetUrl').value = cloudConfig.sheetUrl || '';
+            document.getElementById('inputAdminPin').value = cloudConfig.adminPin || DEFAULT_ADMIN_PIN;
+            document.getElementById('localCountForSync').textContent = termsData.length;
+            document.getElementById('localArticlesCountForSync').textContent = articlesData.length;
+            document.getElementById('cloudSettingsModal').classList.remove('hidden');
+        }
+
+        function closeCloudSettingsModal() {
+            document.getElementById('cloudSettingsModal').classList.add('hidden');
+        }
+
+        async function saveCloudSettings() {
+            const url = document.getElementById('inputSheetUrl').value.trim();
+            const pin = document.getElementById('inputAdminPin').value.trim() || DEFAULT_ADMIN_PIN;
+
+            cloudConfig.sheetUrl = url;
+            cloudConfig.adminPin = pin;
+            saveCloudConfigLocal();
+            updateCloudStatusUI();
+            closeCloudSettingsModal();
+
+            if (url) {
+                await syncFromGoogleSheets(true);
+            } else {
+                showToast('Pengaturan disimpan dalam Mode Lokal.', 'info');
+            }
+        }
+
+        function disconnectGoogleSheets() {
+            cloudConfig.sheetUrl = '';
+            saveCloudConfigLocal();
+            updateCloudStatusUI();
+            document.getElementById('inputSheetUrl').value = '';
+            showToast('Koneksi Google Sheets diputuskan.', 'info');
+        }
+
+        async function syncFromGoogleSheets(showNotif = false) {
+            if (!cloudConfig.sheetUrl) {
+                if (showNotif) showToast('URL Google Sheets belum diatur.', 'error');
+                return null;
+            }
+
+            const statusText = document.getElementById('cloudStatusText');
+            const prevText = statusText.textContent;
+            statusText.textContent = 'Menyinkronkan...';
+
+            try {
+                const res = await fetch(cloudConfig.sheetUrl);
+                const json = await res.json();
+
+                if (json && json.status === 'success') {
+                    if (Array.isArray(json.data) && json.data.length > 0) {
+                        termsData = json.data.map(item => ({
+                            ...item,
+                            status: item.status || 'approved'
+                        }));
+                        saveTermsLocal();
+                    }
+                    if (Array.isArray(json.articles) && json.articles.length > 0) {
+                        articlesData = json.articles.map(art => ({
+                            ...art,
+                            status: art.status || 'approved'
+                        }));
+                        saveArticlesLocal();
+                    }
+
+                    renderCategoryDropdown();
+                    renderTermsGrid();
+                    renderArticlesSection();
+                    updateCloudStatusUI();
+
+                    if (showNotif) {
+                        showToast(`Berhasil sinkronisasi (${termsData.length} istilah & ${articlesData.length} artikel)!`, 'success');
+                    }
+                    return json;
+                }
+            } catch (err) {
+                updateCloudStatusUI();
+                if (showNotif) {
+                    showToast('Gagal mengambil data dari Google Sheets. Pastikan akses Web App diatur ke "Anyone".', 'error');
+                }
+            } finally {
+                if (statusText.textContent === 'Menyinkronkan...') {
+                    statusText.textContent = prevText;
+                }
+            }
+            return null;
+        }
+
+        async function postActionToGoogleSheets(payload) {
+            if (!cloudConfig.sheetUrl) return false;
+            try {
+                await fetch(cloudConfig.sheetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function cancelPushAllToSheets() {
+            if (isPushAllRunning) {
+                isPushAllCancelled = true;
+                const cancelBtn = document.getElementById('btnCancelPushAll');
+                if (cancelBtn) {
+                    cancelBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Membatalkan...</span>';
+                }
+            }
+        }
+
+        function sleepMs(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function pushAllArticlesToGoogleSheets() {
+            if (!cloudConfig.sheetUrl) {
+                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
+                openCloudSettingsModal();
+                return;
+            }
+            if (isPushAllRunning) return;
+
+            const btn = document.getElementById('btnPushArticlesOnly');
+            const cancelBtn = document.getElementById('btnCancelPushAll');
+            isPushAllCancelled = false;
+            isPushAllRunning = true;
+            if (btn) btn.disabled = true;
+            if (cancelBtn) {
+                cancelBtn.classList.remove('hidden');
+                cancelBtn.classList.add('inline-flex');
+                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
+            }
+
+            let sentCount = 0;
+            try {
+                // Cek artikel yang sudah ada di Google Sheets agar tidak duplikat
+                let existingIds = new Set();
+                let existingTitles = new Set();
+                try {
+                    const checkRes = await fetch(cloudConfig.sheetUrl);
+                    const checkJson = await checkRes.json();
+                    if (checkJson && Array.isArray(checkJson.articles)) {
+                        checkJson.articles.forEach(a => {
+                            if (a.id) existingIds.add(String(a.id).trim());
+                            if (a.title) existingTitles.add(String(a.title).trim().toLowerCase());
+                        });
+                    }
+                } catch (e) {}
+
+                const toSend = articlesData.filter(a => {
+                    const idMatch = existingIds.has(String(a.id).trim());
+                    const titleMatch = existingTitles.has(String(a.title || '').trim().toLowerCase());
+                    return !idMatch && !titleMatch;
+                });
+
+                if (toSend.length === 0) {
+                    showToast('Seluruh artikel sudah tersimpan di tab Articles Google Sheets!', 'success');
+                    return;
+                }
+
+                for (let i = 0; i < toSend.length; i++) {
+                    if (isPushAllCancelled) break;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${i + 1}/${toSend.length})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create_article', article: toSend[i] });
+                    sentCount++;
+                    await sleepMs(350);
+                }
+
+                if (isPushAllCancelled) {
+                    showToast(`Pengiriman dibatalkan (${sentCount} dari ${toSend.length} artikel baru terkirim).`, 'info');
+                } else {
+                    showToast(`Selesai mengirim ${sentCount} artikel baru ke tab Articles Google Sheets!`, 'success');
+                }
+            } catch (err) {
+                showToast('Terjadi kendala saat mengirim artikel.', 'error');
+            } finally {
+                isPushAllRunning = false;
+                isPushAllCancelled = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-newspaper"></i><span>Kirim Artikel Saja</span>';
+                }
+                if (cancelBtn) {
+                    cancelBtn.classList.add('hidden');
+                    cancelBtn.classList.remove('inline-flex');
+                }
+            }
+        }
+
+        async function pushAllLocalToGoogleSheets() {
+            if (!cloudConfig.sheetUrl) {
+                showToast('Masukkan dan simpan URL Google Sheets terlebih dahulu!', 'error');
+                openCloudSettingsModal();
+                return;
+            }
+            if (isPushAllRunning) return;
+
+            const btn = document.getElementById('btnPushAll');
+            const cancelBtn = document.getElementById('btnCancelPushAll');
+            isPushAllCancelled = false;
+            isPushAllRunning = true;
+            if (btn) btn.disabled = true;
+            if (cancelBtn) {
+                cancelBtn.classList.remove('hidden');
+                cancelBtn.classList.add('inline-flex');
+                cancelBtn.innerHTML = '<i class="fa-solid fa-stop"></i><span>Batalkan</span>';
+            }
+
+            let sentTerms = 0;
+            let sentArticles = 0;
+            try {
+                let existingTermNames = new Set();
+                let existingArtTitles = new Set();
+                try {
+                    const checkRes = await fetch(cloudConfig.sheetUrl);
+                    const checkJson = await checkRes.json();
+                    if (checkJson && Array.isArray(checkJson.data)) {
+                        checkJson.data.forEach(t => {
+                            if (t.term) existingTermNames.add(String(t.term).trim().toLowerCase());
+                        });
+                    }
+                    if (checkJson && Array.isArray(checkJson.articles)) {
+                        checkJson.articles.forEach(a => {
+                            if (a.title) existingArtTitles.add(String(a.title).trim().toLowerCase());
+                        });
+                    }
+                } catch (e) {}
+
+                const termsToSend = termsData.filter(t => !existingTermNames.has(String(t.term || '').trim().toLowerCase()));
+                const articlesToSend = articlesData.filter(a => !existingArtTitles.has(String(a.title || '').trim().toLowerCase()));
+
+                if (termsToSend.length === 0 && articlesToSend.length === 0) {
+                    showToast('Seluruh istilah & artikel sudah tersimpan di Google Sheets!', 'success');
+                    return;
+                }
+
+                for (let i = 0; i < termsToSend.length; i++) {
+                    if (isPushAllCancelled) break;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Istilah (${i + 1}/${termsToSend.length})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create', item: termsToSend[i] });
+                    sentTerms++;
+                    await sleepMs(300);
+                }
+
+                for (let j = 0; j < articlesToSend.length; j++) {
+                    if (isPushAllCancelled) break;
+                    if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Artikel (${j + 1}/${articlesToSend.length})...</span>`;
+                    await postActionToGoogleSheets({ action: 'create_article', article: articlesToSend[j] });
+                    sentArticles++;
+                    await sleepMs(350);
+                }
+
+                if (isPushAllCancelled) {
+                    showToast(`Pengiriman dibatalkan (${sentTerms} istilah & ${sentArticles} artikel terkirim).`, 'info');
+                } else {
+                    showToast(`Selesai mengirim ${sentTerms} istilah & ${sentArticles} artikel ke Google Sheets!`, 'success');
+                }
+            } catch (err) {
+                showToast('Terjadi kendala saat mengirim data ke Google Sheets.', 'error');
+            } finally {
+                isPushAllRunning = false;
+                isPushAllCancelled = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>Kirim Semua Istilah & Artikel</span>';
+                }
+                if (cancelBtn) {
+                    cancelBtn.classList.add('hidden');
+                    cancelBtn.classList.remove('inline-flex');
+                }
+            }
+        }
+
+        // =====================================================================
+        // BACKUP, RESTORE & RESET DATA
+        // =====================================================================
+        function exportBackupJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                terms: termsData,
+                articles: articlesData
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_kamus_dm_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File backup JSON berhasil diunduh.', 'success');
+        }
+
+        function triggerImportJSON() {
+            document.getElementById('importJsonFileInput').click();
+        }
+
+        function handleImportJSONFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed.terms)) termsData = parsed.terms;
+                    if (Array.isArray(parsed.articles)) articlesData = parsed.articles;
+                    saveTermsLocal();
+                    saveArticlesLocal();
+                    renderCategoryDropdown();
+                    renderTermsGrid();
+                    renderArticlesSection();
+                    showToast('Data berhasil dipulihkan dari file JSON!', 'success');
+                } catch (err) {
+                    showToast('Format file JSON tidak valid.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function openResetConfirmModal() {
+            const modal = document.getElementById('confirmDialogModal');
+            document.getElementById('confirmDialogTitle').textContent = 'Reset ke Data Bawaan Awal?';
+            document.getElementById('confirmDialogMessage').textContent = 'Data lokal di browser ini akan dikembalikan ke daftar istilah & 28 artikel bawaan awal. Data di Google Sheets Anda tidak terhapus.';
+            document.getElementById('confirmDialogYesBtn').onclick = () => {
+                termsData = JSON.parse(JSON.stringify(INITIAL_TERMS));
+                articlesData = JSON.parse(JSON.stringify(INITIAL_ARTICLES));
+                saveTermsLocal();
+                saveArticlesLocal();
+                renderCategoryDropdown();
+                renderTermsGrid();
+                renderArticlesSection();
+                closeConfirmDialog();
+                showToast('Data lokal dikembalikan ke bawaan awal.', 'info');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmDialog() {
+            document.getElementById('confirmDialogModal').classList.add('hidden');
+        }
+
+        // =====================================================================
+        // RENDER & FILTER KAMUS + APPROVAL ISTILAH
+        // =====================================================================
+        function renderCategoryDropdown() {
+            const approvedTerms = termsData.filter(t => String(t.status || 'approved').toLowerCase() === 'approved');
+            const select = document.getElementById('categorySelect');
+            if (!select) return;
+
+            const counts = {};
+            approvedTerms.forEach(t => {
+                const cat = t.category || 'Fundamental & Strategi';
+                counts[cat] = (counts[cat] || 0) + 1;
+            });
+
+            const allCats = [...CATEGORIES_ORDER];
+            Object.keys(counts).forEach(c => {
+                if (!allCats.includes(c)) allCats.push(c);
+            });
+
+            let html = `<option value="ALL">Semua (${approvedTerms.length})</option>`;
+            allCats.forEach(cat => {
+                const cCount = counts[cat] || 0;
+                html += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cCount})</option>`;
+            });
+
+            select.innerHTML = html;
+            select.value = selectedCategory;
+            if (select.value !== selectedCategory) {
+                selectedCategory = 'ALL';
+                select.value = 'ALL';
+            }
+
+            document.getElementById('navTermCount').textContent = approvedTerms.length;
+            const heroCount = document.getElementById('heroTermCount');
+            if (heroCount) heroCount.textContent = `${approvedTerms.length} istilah & rumus`;
+        }
+
+        function handleCategorySelectChange() {
+            const nextCat = document.getElementById('categorySelect').value;
+            const willOpen = nextCat !== 'ALL' || document.getElementById('searchInput').value.trim() !== '' || onlyWithFormula;
+            if (willOpen && !hasSubscriberAccess()) {
+                document.getElementById('categorySelect').value = selectedCategory;
+                openSubscriberModal(true, () => {
+                    document.getElementById('categorySelect').value = nextCat;
+                    selectedCategory = nextCat;
+                    hasUserOpenedTermsList = true;
+                    renderTermsGrid();
+                });
+                return;
+            }
+            selectedCategory = nextCat;
+            hasUserOpenedTermsList = willOpen;
+            renderTermsGrid();
+        }
+
+        function handleSearchInput() {
+            const val = document.getElementById('searchInput').value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (val.trim() !== '') {
+                if (!hasSubscriberAccess()) {
+                    document.getElementById('searchInput').value = '';
+                    openSubscriberModal(true, () => {
+                        document.getElementById('searchInput').value = val;
+                        clearBtn.classList.remove('hidden');
+                        hasUserOpenedTermsList = true;
+                        renderTermsGrid();
+                    });
+                    return;
+                }
+                clearBtn.classList.remove('hidden');
+                hasUserOpenedTermsList = true;
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderTermsGrid();
+        }
+
+        function clearSearchInput() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            renderTermsGrid();
+        }
+
+        function toggleFormulaFilter() {
+            if (!onlyWithFormula && !hasSubscriberAccess()) {
+                openSubscriberModal(true, () => {
+                    toggleFormulaFilter();
+                });
+                return;
+            }
+            onlyWithFormula = !onlyWithFormula;
+            const btn = document.getElementById('formulaFilterBtn');
+            if (onlyWithFormula) {
+                btn.className = 'px-4 py-3 rounded-2xl border border-indigo-600 bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-2 shrink-0 transition';
+                hasUserOpenedTermsList = true;
+            } else {
+                btn.className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+            }
+            renderTermsGrid();
+        }
+
+        function focusSearchInput() {
+            if (!hasSubscriberAccess()) {
+                openSubscriberModal(true, () => {
+                    document.getElementById('searchInput').focus();
+                });
+                return;
+            }
+            document.getElementById('searchInput').focus();
+        }
+
+        function openAllTermsList() {
+            if (!hasSubscriberAccess()) {
+                openSubscriberModal(true, () => {
+                    hasUserOpenedTermsList = true;
+                    renderTermsGrid();
+                });
+                return;
+            }
+            hasUserOpenedTermsList = true;
+            renderTermsGrid();
+        }
+
+        function closeTermsList() {
+            hasUserOpenedTermsList = false;
+            selectedCategory = 'ALL';
+            onlyWithFormula = false;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('categorySelect').value = 'ALL';
+            document.getElementById('formulaFilterBtn').className = 'px-4 py-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-2 shrink-0 transition';
+            renderTermsGrid();
+        }
+
+        function renderTermsGrid() {
+            const pendingTerms = termsData.filter(t => String(t.status || '').toLowerCase() === 'pending');
+            const pendingArticles = articlesData.filter(a => String(a.status || '').toLowerCase() === 'pending');
+            const totalPending = pendingTerms.length + pendingArticles.length;
+
+            // Banner pengingat di Mode Baca jika ada kiriman menunggu persetujuan Admin
+            const visitorNotice = document.getElementById('visitorPendingNotice');
+            const visitorTotal = document.getElementById('visitorPendingTotal');
+            if (visitorNotice && visitorTotal) {
+                if (!isAdminMode && totalPending > 0) {
+                    visitorNotice.classList.remove('hidden');
+                    visitorTotal.textContent = totalPending;
+                } else {
+                    visitorNotice.classList.add('hidden');
+                }
+            }
+
+            // Antrean Approval Istilah di Mode Admin
+            const pendingBox = document.getElementById('pendingTermsBox');
+            const pendingList = document.getElementById('pendingTermsList');
+            const pendingCount = document.getElementById('pendingTermCount');
+            if (isAdminMode && pendingTerms.length > 0) {
+                pendingBox.classList.remove('hidden');
+                pendingCount.textContent = pendingTerms.length;
+                pendingList.innerHTML = pendingTerms.map(item => `
+                    <div class="bg-white rounded-2xl border border-amber-300 p-4 space-y-2 shadow-2xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(item.category || 'Umum')}</span>
+                                <h4 class="text-sm font-extrabold text-slate-900 mt-1">${escapeHtml(item.term)} ${item.fullName ? `<span class="text-xs font-medium text-slate-500">(${escapeHtml(item.fullName)})</span>` : ''}</h4>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
+                        ${item.formula ? `<div class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 font-mono-code text-[11px] text-indigo-700">${escapeHtml(item.formula)}</div>` : ''}
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="button" onclick="approveTerm('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> Setujui & Terbitkan
+                            </button>
+                            <button type="button" onclick="rejectTerm('${escapeHtml(item.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-trash"></i> Tolak
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                pendingBox.classList.add('hidden');
+            }
+
+            const approvedTerms = termsData.filter(t => String(t.status || 'approved').toLowerCase() === 'approved');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const filtered = approvedTerms.filter(item => {
+                if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
+                if (onlyWithFormula && (!item.formula || String(item.formula).trim() === '')) return false;
+                if (query) {
+                    const hay = `${item.term} ${item.fullName || ''} ${item.definition || ''} ${item.formula || ''} ${item.example || ''} ${item.category || ''}`.toLowerCase();
+                    if (!hay.includes(query)) return false;
+                }
+                return true;
+            });
+
+            const heroCard = document.getElementById('landingHeroCard');
+            const resultContainer = document.getElementById('termsResultContainer');
+
+            if (!hasUserOpenedTermsList && query === '' && selectedCategory === 'ALL' && !onlyWithFormula) {
+                heroCard.classList.remove('hidden');
+                resultContainer.classList.add('hidden');
+                return;
+            }
+
+            heroCard.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+            document.getElementById('visibleTermsCount').textContent = filtered.length;
+
+            const grid = document.getElementById('termsGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-2">
+                        <div class="text-slate-400 text-2xl"><i class="fa-solid fa-folder-open"></i></div>
+                        <div class="text-sm font-bold text-slate-800">Istilah tidak ditemukan</div>
+                        <p class="text-xs text-slate-500">Coba kata kunci lain atau usulkan istilah baru melalui tombol <strong>+ Tulis Istilah</strong>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-3">
+                    <div class="space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[10px] font-bold">${escapeHtml(item.category || 'Umum')}</span>
+                            ${isAdminMode ? `
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="openEditTermModal('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit Istilah"><i class="fa-solid fa-pen text-xs"></i></button>
+                                    <button type="button" onclick="deleteTerm('${escapeHtml(item.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Istilah"><i class="fa-solid fa-trash text-xs"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(item.term)}</h3>
+                            ${item.fullName ? `<p class="text-xs font-semibold text-indigo-600">${escapeHtml(item.fullName)}</p>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.definition)}</p>
+                    </div>
+
+                    <div class="space-y-2 pt-1">
+                        ${item.formula ? `
+                            <div class="p-3 rounded-2xl bg-slate-900 text-emerald-300 font-mono-code text-xs flex items-center justify-between gap-2">
+                                <span class="break-all">${escapeHtml(item.formula)}</span>
+                                <button type="button" onclick="copyTextToClipboard('${escapeHtml(item.formula).replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-white shrink-0" title="Salin Rumus">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                        ${item.example ? `
+                            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 text-[11px] text-slate-600 leading-relaxed">
+                                <strong class="text-slate-800">Contoh:</strong> ${escapeHtml(item.example)}
+                            </div>
+                        ` : ''}
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function openAddTermModal() {
+            document.getElementById('termModalTitle').textContent = 'Tulis / Usulkan Istilah Baru';
+            document.getElementById('editTermId').value = '';
+            document.getElementById('formTermName').value = '';
+            document.getElementById('formTermFullName').value = '';
+            document.getElementById('formTermCategory').value = 'Fundamental & Strategi';
+            document.getElementById('formTermDefinition').value = '';
+            document.getElementById('formTermFormula').value = '';
+            document.getElementById('formTermExample').value = '';
+            document.getElementById('termFormModal').classList.remove('hidden');
+        }
+
+        function openEditTermModal(id) {
+            const item = termsData.find(t => String(t.id) === String(id));
+            if (!item) return;
+            document.getElementById('termModalTitle').textContent = 'Edit Istilah Kamus';
+            document.getElementById('editTermId').value = item.id;
+            document.getElementById('formTermName').value = item.term || '';
+            document.getElementById('formTermFullName').value = item.fullName || '';
+            document.getElementById('formTermCategory').value = item.category || 'Fundamental & Strategi';
+            document.getElementById('formTermDefinition').value = item.definition || '';
+            document.getElementById('formTermFormula').value = item.formula || '';
+            document.getElementById('formTermExample').value = item.example || '';
+            document.getElementById('termFormModal').classList.remove('hidden');
+        }
+
+        function closeTermFormModal() {
+            document.getElementById('termFormModal').classList.add('hidden');
+        }
+
+        async function submitTermForm() {
+            const editId = document.getElementById('editTermId').value.trim();
+            const term = document.getElementById('formTermName').value.trim();
+            const fullName = document.getElementById('formTermFullName').value.trim();
+            const category = document.getElementById('formTermCategory').value;
+            const definition = document.getElementById('formTermDefinition').value.trim();
+            const formula = document.getElementById('formTermFormula').value.trim();
+            const example = document.getElementById('formTermExample').value.trim();
+
+            if (!term || !definition) {
+                showToast('Nama istilah dan definisi wajib diisi!', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = termsData.findIndex(t => String(t.id) === String(editId));
+                if (idx !== -1) {
+                    termsData[idx] = { ...termsData[idx], term, fullName, category, definition, formula, example };
+                    saveTermsLocal();
+                    renderCategoryDropdown();
+                    renderTermsGrid();
+                    closeTermFormModal();
+                    if (cloudConfig.sheetUrl) {
+                        await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
+                    }
+                    showToast('Perubahan istilah disimpan.', 'success');
+                }
+            } else {
+                // Setiap istilah baru wajib approval admin terlebih dahulu
+                const newItem = {
+                    id: 'term-' + Date.now(),
+                    term,
+                    fullName,
+                    category,
+                    module: 'Umum / Tambahan',
+                    definition,
+                    formula,
+                    example,
+                    status: 'pending',
+                    createdAt: Date.now()
+                };
+                termsData.unshift(newItem);
+                saveTermsLocal();
+                renderCategoryDropdown();
+                renderTermsGrid();
+                closeTermFormModal();
+
+                if (cloudConfig.sheetUrl) {
+                    await postActionToGoogleSheets({ action: 'create', item: newItem });
+                }
+
+                showToast(
+                    isAdminMode
+                        ? 'Istilah masuk ke Antrean Approval. Klik "Setujui & Terbitkan" untuk menayangkannya!'
+                        : 'Istilah terkirim & menunggu persetujuan Admin sebelum masuk ke kamus.',
+                    'info'
+                );
+            }
+        }
+
+        async function approveTerm(id) {
+            const idx = termsData.findIndex(t => String(t.id) === String(id));
+            if (idx === -1) return;
+            termsData[idx].status = 'approved';
+            saveTermsLocal();
+            renderCategoryDropdown();
+            renderTermsGrid();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'update', item: termsData[idx] });
+            }
+            showToast(`Istilah "${termsData[idx].term}" disetujui & masuk ke kamus!`, 'success');
+        }
+
+        async function rejectTerm(id) {
+            termsData = termsData.filter(t => String(t.id) !== String(id));
+            saveTermsLocal();
+            renderCategoryDropdown();
+            renderTermsGrid();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'delete', id });
+            }
+            showToast('Usulan istilah ditolak & dihapus.', 'info');
+        }
+
+        function deleteTerm(id) {
+            const modal = document.getElementById('confirmDialogModal');
+            document.getElementById('confirmDialogTitle').textContent = 'Hapus Istilah Ini?';
+            document.getElementById('confirmDialogMessage').textContent = 'Istilah akan dihapus dari daftar kamus dan Google Sheets.';
+            document.getElementById('confirmDialogYesBtn').onclick = async () => {
+                termsData = termsData.filter(t => String(t.id) !== String(id));
+                saveTermsLocal();
+                renderCategoryDropdown();
+                renderTermsGrid();
+                closeConfirmDialog();
+                if (cloudConfig.sheetUrl) {
+                    await postActionToGoogleSheets({ action: 'delete', id });
+                }
+                showToast('Istilah berhasil dihapus.', 'info');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // RENDER ARTIKEL & APPROVAL ARTIKEL
+        // =====================================================================
+        function renderArticlesSection() {
+            const approvedArticles = articlesData.filter(a => String(a.status || 'approved').toLowerCase() === 'approved');
+            const pendingArticles = articlesData.filter(a => String(a.status || '').toLowerCase() === 'pending');
+
+            document.getElementById('navArticleCount').textContent = approvedArticles.length;
+
+            // Antrean Approval Artikel di Mode Admin
+            const pendingBox = document.getElementById('pendingArticlesBox');
+            const pendingList = document.getElementById('pendingArticlesList');
+            const pendingCount = document.getElementById('pendingArticleCount');
+            if (isAdminMode && pendingArticles.length > 0) {
+                pendingBox.classList.remove('hidden');
+                pendingCount.textContent = pendingArticles.length;
+                pendingList.innerHTML = pendingArticles.map(art => `
+                    <div class="bg-white rounded-2xl border border-amber-300 p-4 space-y-2 shadow-2xs">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(art.category || 'Artikel')}</span>
+                        <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(art.title)}</h4>
+                        <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(art.summary)}</p>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button type="button" onclick="openArticleReader('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                                Baca Isi
+                            </button>
+                            <button type="button" onclick="approveArticle('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-check"></i> Setujui & Terbitkan
+                            </button>
+                            <button type="button" onclick="rejectArticle('${escapeHtml(art.id)}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-trash"></i> Tolak
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                pendingBox.classList.add('hidden');
+            }
+
+            // Filter Kategori Artikel
+            const cats = ['ALL', 'Spreadsheet & Data', 'Performance & Paid Ads', 'Analytics & Tracking', 'SEO & Konten', 'Strategi & Funnel'];
+            const pillsEl = document.getElementById('articleCategoryPills');
+            pillsEl.innerHTML = cats.map(c => {
+                const active = selectedArticleCategory === c;
+                const label = c === 'ALL' ? `Semua Artikel (${approvedArticles.length})` : c;
+                return `
+                    <button type="button" onclick="selectArticleCategory('${escapeHtml(c)}')" class="px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                        ${escapeHtml(label)}
+                    </button>
+                `;
+            }).join('');
+
+            const filtered = selectedArticleCategory === 'ALL'
+                ? approvedArticles
+                : approvedArticles.filter(a => a.category === selectedArticleCategory);
+
+            const grid = document.getElementById('articlesGrid');
+            grid.innerHTML = filtered.map(art => `
+                <article class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-md transition flex flex-col justify-between space-y-4">
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-bold">${escapeHtml(art.category || 'Panduan')}</span>
+                            <span class="text-[11px] text-slate-400 font-medium">${escapeHtml(art.readTime || '5 menit baca')}</span>
+                        </div>
+                        <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(art.title)}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(art.summary)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                        <span class="text-[11px] text-slate-500 font-medium">Oleh ${escapeHtml(art.author || 'Tim Redaksi')}</span>
+                        <div class="flex items-center gap-2">
+                            ${isAdminMode ? `
+                                <button type="button" onclick="deleteArticle('${escapeHtml(art.id)}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Hapus Artikel"><i class="fa-solid fa-trash text-xs"></i></button>
+                            ` : ''}
+                            <button type="button" onclick="openArticleReader('${escapeHtml(art.id)}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold transition">
+                                Baca Panduan <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function selectArticleCategory(cat) {
+            selectedArticleCategory = cat;
+            renderArticlesSection();
+        }
+
+        function openArticleReader(id) {
+            const art = articlesData.find(a => String(a.id) === String(id));
+            if (!art) return;
+            document.getElementById('readerArtCategory').textContent = art.category || 'Panduan';
+            document.getElementById('readerArtTitle').textContent = art.title;
+            document.getElementById('readerArtMeta').textContent = `Oleh ${art.author || 'Tim Redaksi'} • ${art.readTime || '5 menit baca'}`;
+            document.getElementById('readerArtContent').innerHTML = art.content || '';
+            document.getElementById('articleReaderModal').classList.remove('hidden');
+        }
+
+        function closeArticleReaderModal() {
+            document.getElementById('articleReaderModal').classList.add('hidden');
+        }
+
+        function openArticleFormModal() {
+            document.getElementById('formArtTitle').value = '';
+            document.getElementById('formArtAuthor').value = '';
+            document.getElementById('formArtCategory').value = 'Spreadsheet & Data';
+            document.getElementById('formArtSummary').value = '';
+            document.getElementById('formArtContent').value = '';
+            document.getElementById('articleFormModal').classList.remove('hidden');
+        }
+
+        function closeArticleFormModal() {
+            document.getElementById('articleFormModal').classList.add('hidden');
+        }
+
+        async function submitArticleForm() {
+            const title = document.getElementById('formArtTitle').value.trim();
+            const author = document.getElementById('formArtAuthor').value.trim() || 'Kontributor Kamus DM';
+            const category = document.getElementById('formArtCategory').value;
+            const summary = document.getElementById('formArtSummary').value.trim();
+            const rawContent = document.getElementById('formArtContent').value.trim();
+
+            if (!title || !summary || !rawContent) {
+                showToast('Judul, ringkasan, dan isi artikel wajib diisi!', 'error');
+                return;
+            }
+
+            const formattedContent = rawContent.includes('<')
+                ? rawContent
+                : rawContent.split(/\n+/).map(p => `<p>${escapeHtml(p)}</p>`).join('');
+
+            // Setiap artikel baru wajib masuk antrean approval admin terlebih dahulu
+            const newArticle = {
+                id: 'art-' + Date.now(),
+                title,
+                author,
+                category,
+                source: 'Kontribusi Pengguna',
+                readTime: Math.max(2, Math.ceil(rawContent.split(/\s+/).length / 180)) + ' menit baca',
+                summary,
+                content: formattedContent,
+                status: 'pending'
+            };
+
+            articlesData.unshift(newArticle);
+            saveArticlesLocal();
+            renderArticlesSection();
+            renderTermsGrid();
+            closeArticleFormModal();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'create_article', article: newArticle });
+            }
+
+            showToast(
+                isAdminMode
+                    ? 'Artikel masuk ke Antrean Approval. Klik "Setujui & Terbitkan" untuk menayangkannya!'
+                    : 'Artikel terkirim & menunggu persetujuan Admin sebelum tampil di daftar artikel.',
+                'info'
+            );
+        }
+
+        async function approveArticle(id) {
+            const idx = articlesData.findIndex(a => String(a.id) === String(id));
+            if (idx === -1) return;
+            articlesData[idx].status = 'approved';
+            saveArticlesLocal();
+            renderArticlesSection();
+            renderTermsGrid();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'update_article', article: articlesData[idx] });
+            }
+            showToast('Artikel disetujui & diterbitkan!', 'success');
+        }
+
+        async function rejectArticle(id) {
+            articlesData = articlesData.filter(a => String(a.id) !== String(id));
+            saveArticlesLocal();
+            renderArticlesSection();
+            renderTermsGrid();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'delete_article', id });
+            }
+            showToast('Usulan artikel ditolak & dihapus.', 'info');
+        }
+
+        function deleteArticle(id) {
+            const modal = document.getElementById('confirmDialogModal');
+            document.getElementById('confirmDialogTitle').textContent = 'Hapus Artikel Ini?';
+            document.getElementById('confirmDialogMessage').textContent = 'Artikel akan dihapus dari aplikasi dan Google Sheets.';
+            document.getElementById('confirmDialogYesBtn').onclick = async () => {
+                articlesData = articlesData.filter(a => String(a.id) !== String(id));
+                saveArticlesLocal();
+                renderArticlesSection();
+                closeConfirmDialog();
+                if (cloudConfig.sheetUrl) {
+                    await postActionToGoogleSheets({ action: 'delete_article', id });
+                }
+                showToast('Artikel dihapus.', 'info');
+            };
+            modal.classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // KALKULATOR METRIK DIGITAL MARKETING
+        // =====================================================================
+        function calculateMarketingMetrics() {
+            const spend = parseFloat(document.getElementById('calcSpend').value) || 0;
+            const impr = parseFloat(document.getElementById('calcImpressions').value) || 0;
+            const clicks = parseFloat(document.getElementById('calcClicks').value) || 0;
+            const conv = parseFloat(document.getElementById('calcConversions').value) || 0;
+            const rev = parseFloat(document.getElementById('calcRevenue').value) || 0;
+
+            const ctr = impr > 0 ? (clicks / impr) * 100 : 0;
+            const cpc = clicks > 0 ? spend / clicks : 0;
+            const cpm = impr > 0 ? (spend / impr) * 1000 : 0;
+            const cvr = clicks > 0 ? (conv / clicks) * 100 : 0;
+            const cpa = conv > 0 ? spend / conv : 0;
+            const roas = spend > 0 ? rev / spend : 0;
+
+            const fmtRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
+
+            document.getElementById('resCTR').textContent = ctr.toFixed(2) + '%';
+            document.getElementById('resCPC').textContent = fmtRp(cpc);
+            document.getElementById('resCPM').textContent = fmtRp(cpm);
+            document.getElementById('resCVR').textContent = cvr.toFixed(2) + '%';
+            document.getElementById('resCPA').textContent = fmtRp(cpa);
+            document.getElementById('resROAS').textContent = roas.toFixed(2) + 'x';
+        }
+
+        // =====================================================================
+        // UTILITAS (TOAST, ESCAPE HTML, COPY CLIPBOARD)
+        // =====================================================================
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+
+            msg.textContent = message;
+            if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-sky-400';
+            }
+
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3800);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function copyTextToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Rumus disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin rumus.', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // =====================================================================
+        // PENDAFTARAN NAMA & EMAIL (SUBSCRIBERS)
+        // =====================================================================
+        function hasSubscriberAccess() {
+            return Boolean(isAdminMode || (currentSubscriber && currentSubscriber.email));
+        }
+
+        function updateSubscriberUI() {
+            const btn = document.getElementById('subscriberHeaderBtn');
+            const label = document.getElementById('subscriberHeaderBtnText');
+            if (!btn || !label) return;
+
+            if (currentSubscriber && currentSubscriber.nama) {
+                btn.className = 'px-3.5 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5 transition';
+                label.textContent = currentSubscriber.nama.split(' ')[0];
+            } else {
+                btn.className = 'px-3.5 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 text-xs font-bold flex items-center gap-1.5 transition';
+                label.textContent = 'Daftar';
+            }
+        }
+
+        function openSubscriberModal(requireForKamus = false, callbackAfter = null) {
+            pendingAfterSubscribeAction = typeof callbackAfter === 'function' ? callbackAfter : null;
+            const desc = document.getElementById('subscriberModalDesc');
+            const submitBtn = document.getElementById('btnSubmitSubscriber');
+
+            if (requireForKamus) {
+                desc.innerHTML = 'Silakan isi <strong>Nama</strong> dan <strong>Email</strong> terlebih dahulu untuk membuka daftar kamus.';
+                submitBtn.textContent = 'Daftar & Buka Kamus';
+            } else {
+                desc.innerHTML = 'Daftarkan <strong>Nama</strong> dan <strong>Email</strong> Anda untuk mendapatkan pembaruan istilah & panduan Digital Marketing.';
+                submitBtn.textContent = 'Simpan Pendaftaran';
+            }
+
+            document.getElementById('subInputName').value = (currentSubscriber && currentSubscriber.nama) || '';
+            document.getElementById('subInputEmail').value = (currentSubscriber && currentSubscriber.email) || '';
+            document.getElementById('subscriberModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('subInputName').focus(), 50);
+        }
+
+        function closeSubscriberModal() {
+            document.getElementById('subscriberModal').classList.add('hidden');
+            pendingAfterSubscribeAction = null;
+        }
+
+        async function submitSubscriberForm() {
+            const nama = document.getElementById('subInputName').value.trim();
+            const email = document.getElementById('subInputEmail').value.trim();
+
+            if (!nama || !email || !email.includes('@')) {
+                showToast('Mohon masukkan Nama dan alamat Email yang valid.', 'error');
+                return;
+            }
+
+            const subscriberData = {
+                id: 'sub-' + Date.now(),
+                nama,
+                email,
+                tanggal: new Date().toLocaleString('id-ID')
+            };
+
+            currentSubscriber = subscriberData;
+            try {
+                localStorage.setItem(STORAGE_KEYS.SUBSCRIBER, JSON.stringify(subscriberData));
+            } catch (e) {}
+
+            updateSubscriberUI();
+            const nextAction = pendingAfterSubscribeAction;
+            closeSubscriberModal();
+
+            if (cloudConfig.sheetUrl) {
+                await postActionToGoogleSheets({ action: 'create_subscriber', subscriber: subscriberData });
+            }
+
+            showToast(`Terima kasih, ${nama}! Data pendaftaran tersimpan.`, 'success');
+            if (nextAction) nextAction();
+        }
+
+        // Jalankan Saat Halaman Dimuat
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadAppState();
+            updateSubscriberUI();
+            updateCloudStatusUI();
+            updateAdminModeUI();
+            renderCategoryDropdown();
+            renderTermsGrid();
+            renderArticlesSection();
+            calculateMarketingMetrics();
+
+            if (cloudConfig.sheetUrl) {
+                await syncFromGoogleSheets(false);
+            }
+        });
+    </script>
+</body>
+</html>
