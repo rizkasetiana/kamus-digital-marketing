@@ -184,7 +184,11 @@
     <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleImportJSONFile(event)">
 
     <!-- ==================== KONTEN UTAMA ==================== -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- KOLOM KIRI / UTAMA (9 Kolom) -->
+            <div class="lg:col-span-9 space-y-6">
 
         <!-- ==================== SECTION 1: RAK BUKU / KAMUS ==================== -->
         <section id="sectionKamus" class="space-y-6">
@@ -390,6 +394,41 @@
                 </div>
             </div>
         </section>
+            </div>
+
+            <!-- SIDEBAR KANAN: 1 SOROTAN RUMUS & 1 SOROTAN ARTIKEL (3 Kolom) -->
+            <aside class="lg:col-span-3 space-y-4">
+                <!-- Kartu 1: Sorotan Rumus -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                            <i class="fa-solid fa-square-root-variable"></i> Rumus Pilihan
+                        </span>
+                        <button type="button" onclick="refreshSpotlightSidebar()" class="text-slate-400 hover:text-indigo-600 text-xs transition" title="Acak Sorotan">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </button>
+                    </div>
+                    <div id="spotlightFormulaCard" class="space-y-2">
+                        <div class="text-sm font-extrabold text-slate-900">ROAS</div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Rasio pendapatan kotor dari setiap rupiah biaya iklan.</p>
+                    </div>
+                </div>
+
+                <!-- Kartu 2: Sorotan Artikel -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                            <i class="fa-solid fa-newspaper"></i> Artikel Pilihan
+                        </span>
+                    </div>
+                    <div id="spotlightArticleCard" class="space-y-2.5">
+                        <div class="text-sm font-extrabold text-slate-900">Panduan Digital Marketing</div>
+                        <p class="text-xs text-slate-600 leading-relaxed">Baca panduan praktis terkurasi untuk optimasi kampanye.</p>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
     </main>
 
     <!-- ==================== FOOTER ==================== -->
@@ -645,8 +684,8 @@
     <!-- ==================== JAVASCRIPT APLIKASI ==================== -->
     <script>
         // Konfigurasi Bawaan (Tempel URL /exec Apps Script di sini sebelum upload ke GitHub Pages)
-        const DEFAULT_SHEET_URL = '';
-        const DEFAULT_ADMIN_PIN = '1234';
+        const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxJ5OU3vbRm69jk4n-Pl2iqlMwXNmk2crJaX87Z2IYg9PgRkp43wfgAsuDo3n5h1Cm8/exec	';
+        const DEFAULT_ADMIN_PIN = '05050201';
 
         const STORAGE_KEYS = {
             TERMS: 'kamus_dm_terms_v2',
@@ -1015,6 +1054,7 @@
                     renderCategoryDropdown();
                     renderTermsGrid();
                     renderArticlesSection();
+                    renderSpotlightSidebar();
                     updateCloudStatusUI();
 
                     if (showNotif) {
@@ -1260,6 +1300,7 @@
                     renderCategoryDropdown();
                     renderTermsGrid();
                     renderArticlesSection();
+                    renderSpotlightSidebar();
                     showToast('Data berhasil dipulihkan dari file JSON!', 'success');
                 } catch (err) {
                     showToast('Format file JSON tidak valid.', 'error');
@@ -1281,6 +1322,7 @@
                 renderCategoryDropdown();
                 renderTermsGrid();
                 renderArticlesSection();
+                renderSpotlightSidebar();
                 closeConfirmDialog();
                 showToast('Data lokal dikembalikan ke bawaan awal.', 'info');
             };
@@ -1962,6 +2004,82 @@
         }
 
         // =====================================================================
+        // SIDEBAR KANAN: 1 RUMUS PILIHAN & 1 ARTIKEL PILIHAN
+        // =====================================================================
+        let spotlightFormulaIdx = null;
+        let spotlightArticleIdx = null;
+
+        function refreshSpotlightSidebar() {
+            spotlightFormulaIdx = null;
+            spotlightArticleIdx = null;
+            renderSpotlightSidebar();
+        }
+
+        function renderSpotlightSidebar() {
+            const formulaBox = document.getElementById('spotlightFormulaCard');
+            const articleBox = document.getElementById('spotlightArticleCard');
+            if (!formulaBox || !articleBox) return;
+
+            const approvedFormulas = termsData.filter(
+                t => String(t.status || 'approved').toLowerCase() === 'approved' && t.formula && String(t.formula).trim() !== ''
+            );
+            const approvedArticles = articlesData.filter(
+                a => String(a.status || 'approved').toLowerCase() === 'approved'
+            );
+
+            if (approvedFormulas.length > 0) {
+                if (spotlightFormulaIdx === null || spotlightFormulaIdx >= approvedFormulas.length) {
+                    spotlightFormulaIdx = Math.floor(Math.random() * approvedFormulas.length);
+                }
+                const fItem = approvedFormulas[spotlightFormulaIdx];
+                formulaBox.innerHTML = `
+                    <div>
+                        <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(fItem.term)}</h4>
+                        ${fItem.fullName ? `<p class="text-[11px] font-semibold text-indigo-600">${escapeHtml(fItem.fullName)}</p>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">${escapeHtml(fItem.definition)}</p>
+                    <div class="p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono-code text-[11px] flex items-center justify-between gap-2">
+                        <span class="break-all">${escapeHtml(fItem.formula)}</span>
+                        <button type="button" onclick="copyTextToClipboard('${escapeHtml(fItem.formula).replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-white shrink-0" title="Salin Rumus">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                    <button type="button" onclick="openSpotlightTerm('${escapeHtml(fItem.term).replace(/'/g, "\\'")}')" class="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold transition">
+                        Lihat Detail Rumus
+                    </button>
+                `;
+            }
+
+            if (approvedArticles.length > 0) {
+                if (spotlightArticleIdx === null || spotlightArticleIdx >= approvedArticles.length) {
+                    spotlightArticleIdx = Math.floor(Math.random() * approvedArticles.length);
+                }
+                const aItem = approvedArticles[spotlightArticleIdx];
+                articleBox.innerHTML = `
+                    <span class="inline-block text-[10px] font-semibold text-slate-400">${escapeHtml(aItem.category || 'Panduan')} • ${escapeHtml(aItem.readTime || '5 menit baca')}</span>
+                    <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(aItem.title)}</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed line-clamp-3">${escapeHtml(aItem.summary)}</p>
+                    <button type="button" onclick="openArticleReader('${escapeHtml(aItem.id)}')" class="w-full py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold transition">
+                        Baca Artikel <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                `;
+            }
+        }
+
+        function openSpotlightTerm(termName) {
+            if (!hasSubscriberAccess()) {
+                openSubscriberModal(true, () => openSpotlightTerm(termName));
+                return;
+            }
+            switchMainTab('kamus');
+            const input = document.getElementById('searchInput');
+            input.value = termName;
+            document.getElementById('clearSearchBtn').classList.remove('hidden');
+            hasUserOpenedTermsList = true;
+            renderTermsGrid();
+        }
+
+        // =====================================================================
         // PENDAFTARAN NAMA & EMAIL (SUBSCRIBERS)
         // =====================================================================
         function hasSubscriberAccess() {
@@ -2048,6 +2166,7 @@
             renderCategoryDropdown();
             renderTermsGrid();
             renderArticlesSection();
+            renderSpotlightSidebar();
             calculateMarketingMetrics();
 
             if (cloudConfig.sheetUrl) {
