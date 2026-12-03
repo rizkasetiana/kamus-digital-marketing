@@ -184,15 +184,11 @@
     <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleImportJSONFile(event)">
 
     <!-- ==================== KONTEN UTAMA ==================== -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-            <!-- KOLOM KIRI / UTAMA (9 Kolom) -->
-            <div class="lg:col-span-9 space-y-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
 
         <!-- ==================== SECTION 1: RAK BUKU / KAMUS ==================== -->
         <section id="sectionKamus" class="space-y-6">
-            <!-- Kotak Pencarian & Rak Kategori -->
+            <!-- Kotak Pencarian & Rak Kategori (Lebar Penuh) -->
             <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-5">
                 <!-- Banner Info Atas -->
                 <div class="bg-slate-50/90 border border-slate-200/70 rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -253,30 +249,65 @@
                 <div id="pendingTermsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </div>
 
-            <!-- Kartu Hero Awal (Sebelum Pengguna Membuka Daftar / Mencari) -->
-            <div id="landingHeroCard" class="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200/90 shadow-sm p-8 text-center space-y-5">
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-lg">
-                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+            <!-- Baris 2 Kolom Sejajar: Kiri (Mau Cari Istilah) & Kanan (1 Rumus + 1 Artikel Pilihan) -->
+            <div id="landingTwoColumnRow" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Kolom Kiri (7 Kolom): Kartu Hero Awal -->
+                <div id="landingHeroCard" class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/90 shadow-sm p-8 text-center flex flex-col justify-center space-y-5">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-lg">
+                        <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    </div>
+                    <div class="space-y-2 max-w-md mx-auto">
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Mau Cari Istilah atau Rumus Apa Hari Ini?</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                            Tersedia <strong id="heroTermCount" class="text-slate-700">0 istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas atau pilih salah satu <strong>Rak Kategori Topik</strong> untuk membuka referensinya.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                        <button type="button" onclick="focusSearchInput()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-indigo-200 transition">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Mulai Cari Istilah</span>
+                        </button>
+                        <button type="button" onclick="openAllTermsList()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-layer-group text-indigo-600"></i>
+                            <span>Lihat Semua Daftar</span>
+                        </button>
+                        <button type="button" onclick="switchMainTab('artikel')" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-book-open text-sky-600"></i>
+                            <span>Baca Artikel Panduan</span>
+                        </button>
+                    </div>
                 </div>
-                <div class="space-y-2">
-                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Mau Cari Istilah atau Rumus Apa Hari Ini?</h3>
-                    <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                        Tersedia <strong id="heroTermCount" class="text-slate-700">0 istilah & rumus</strong> terkurasi. Ketik kata kunci pada kolom pencarian di atas atau pilih salah satu <strong>Rak Kategori Topik</strong> untuk membuka referensinya.
-                    </p>
-                </div>
-                <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                    <button type="button" onclick="focusSearchInput()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-indigo-200 transition">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <span>Mulai Cari Istilah</span>
-                    </button>
-                    <button type="button" onclick="openAllTermsList()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
-                        <i class="fa-solid fa-layer-group text-indigo-600"></i>
-                        <span>Lihat Semua Daftar</span>
-                    </button>
-                    <button type="button" onclick="switchMainTab('artikel')" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition">
-                        <i class="fa-solid fa-book-open text-sky-600"></i>
-                        <span>Baca Artikel Panduan</span>
-                    </button>
+
+                <!-- Kolom Kanan (5 Kolom): 1 Rumus Pilihan & 1 Artikel Pilihan -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <!-- Kartu 1: Sorotan Rumus -->
+                    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 flex-1">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                                <i class="fa-solid fa-square-root-variable"></i> Rumus Pilihan
+                            </span>
+                            <button type="button" onclick="refreshSpotlightSidebar()" class="text-slate-400 hover:text-indigo-600 text-xs transition" title="Acak Sorotan">
+                                <i class="fa-solid fa-shuffle"></i>
+                            </button>
+                        </div>
+                        <div id="spotlightFormulaCard" class="space-y-2">
+                            <div class="text-sm font-extrabold text-slate-900">ROAS</div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Rasio pendapatan kotor dari setiap rupiah biaya iklan.</p>
+                        </div>
+                    </div>
+
+                    <!-- Kartu 2: Sorotan Artikel -->
+                    <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3 flex-1">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
+                                <i class="fa-solid fa-newspaper"></i> Artikel Pilihan
+                            </span>
+                        </div>
+                        <div id="spotlightArticleCard" class="space-y-2.5">
+                            <div class="text-sm font-extrabold text-slate-900">Panduan Digital Marketing</div>
+                            <p class="text-xs text-slate-600 leading-relaxed">Baca panduan praktis terkurasi untuk optimasi kampanye.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -394,41 +425,6 @@
                 </div>
             </div>
         </section>
-            </div>
-
-            <!-- SIDEBAR KANAN: 1 SOROTAN RUMUS & 1 SOROTAN ARTIKEL (3 Kolom) -->
-            <aside class="lg:col-span-3 space-y-4">
-                <!-- Kartu 1: Sorotan Rumus -->
-                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                            <i class="fa-solid fa-square-root-variable"></i> Rumus Pilihan
-                        </span>
-                        <button type="button" onclick="refreshSpotlightSidebar()" class="text-slate-400 hover:text-indigo-600 text-xs transition" title="Acak Sorotan">
-                            <i class="fa-solid fa-shuffle"></i>
-                        </button>
-                    </div>
-                    <div id="spotlightFormulaCard" class="space-y-2">
-                        <div class="text-sm font-extrabold text-slate-900">ROAS</div>
-                        <p class="text-xs text-slate-600 leading-relaxed">Rasio pendapatan kotor dari setiap rupiah biaya iklan.</p>
-                    </div>
-                </div>
-
-                <!-- Kartu 2: Sorotan Artikel -->
-                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1">
-                            <i class="fa-solid fa-newspaper"></i> Artikel Pilihan
-                        </span>
-                    </div>
-                    <div id="spotlightArticleCard" class="space-y-2.5">
-                        <div class="text-sm font-extrabold text-slate-900">Panduan Digital Marketing</div>
-                        <p class="text-xs text-slate-600 leading-relaxed">Baca panduan praktis terkurasi untuk optimasi kampanye.</p>
-                    </div>
-                </div>
-            </aside>
-
-        </div>
     </main>
 
     <!-- ==================== FOOTER ==================== -->
@@ -684,8 +680,8 @@
     <!-- ==================== JAVASCRIPT APLIKASI ==================== -->
     <script>
         // Konfigurasi Bawaan (Tempel URL /exec Apps Script di sini sebelum upload ke GitHub Pages)
-        const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxJ5OU3vbRm69jk4n-Pl2iqlMwXNmk2crJaX87Z2IYg9PgRkp43wfgAsuDo3n5h1Cm8/exec	';
-        const DEFAULT_ADMIN_PIN = '05050201';
+        const DEFAULT_SHEET_URL = '';
+        const DEFAULT_ADMIN_PIN = '1234';
 
         const STORAGE_KEYS = {
             TERMS: 'kamus_dm_terms_v2',
@@ -1076,9 +1072,10 @@
         }
 
         async function postActionToGoogleSheets(payload) {
-            if (!cloudConfig.sheetUrl) return false;
+            const targetUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (!targetUrl) return false;
             try {
-                await fetch(cloudConfig.sheetUrl, {
+                await fetch(targetUrl, {
                     method: 'POST',
                     mode: 'no-cors',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1528,16 +1525,16 @@
                 return true;
             });
 
-            const heroCard = document.getElementById('landingHeroCard');
+            const landingRow = document.getElementById('landingTwoColumnRow');
             const resultContainer = document.getElementById('termsResultContainer');
 
             if (!hasUserOpenedTermsList && query === '' && selectedCategory === 'ALL' && !onlyWithFormula) {
-                heroCard.classList.remove('hidden');
+                if (landingRow) landingRow.classList.remove('hidden');
                 resultContainer.classList.add('hidden');
                 return;
             }
 
-            heroCard.classList.add('hidden');
+            if (landingRow) landingRow.classList.add('hidden');
             resultContainer.classList.remove('hidden');
             document.getElementById('visibleTermsCount').textContent = filtered.length;
 
@@ -2149,7 +2146,8 @@
             const nextAction = pendingAfterSubscribeAction;
             closeSubscriberModal();
 
-            if (cloudConfig.sheetUrl) {
+            const targetUrl = (cloudConfig.sheetUrl || DEFAULT_SHEET_URL || '').trim();
+            if (targetUrl) {
                 await postActionToGoogleSheets({ action: 'create_subscriber', subscriber: subscriberData });
             }
 
