@@ -2097,6 +2097,286 @@
                 ],
                 compute: (v) => v.delivered > 0 ? ((v.opened / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
                 note: 'Judul email (Subject Line) dan waktu pengiriman sangat memengaruhi Open Rate.'
+            },
+            {
+                id: 'email_ctr', label: 'Email CTR', title: 'Email Click-Through Rate (CTR)',
+                desc: 'Persentase penerima yang mengklik tautan di dalam email dari total email terkirim.',
+                formula: '(Email Clicks / Emails Delivered) × 100%',
+                fields: [
+                    { id: 'clicks', label: 'Jumlah Klik Tautan di Email', defaultVal: 240 },
+                    { id: 'delivered', label: 'Total Email Terkirim', defaultVal: 4000 }
+                ],
+                compute: (v) => v.delivered > 0 ? ((v.clicks / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Mengukur efektivitas isi konten dan tombol Call-To-Action (CTA) email.'
+            },
+            {
+                id: 'ctor', label: 'CTOR', title: 'CTOR (Click-to-Open Rate)',
+                desc: 'Persentase pembaca yang mengklik tautan setelah membuka email.',
+                formula: '(Unique Clicks / Unique Opens) × 100%',
+                fields: [
+                    { id: 'clicks', label: 'Jumlah Klik Unik', defaultVal: 240 },
+                    { id: 'opens', label: 'Jumlah Email Dibuka', defaultVal: 1200 }
+                ],
+                compute: (v) => v.opens > 0 ? ((v.clicks / v.opens) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'CTOR di atas 10%–15% menunjukkan pesan email sangat relevan dengan judulnya.'
+            },
+            {
+                id: 'bounce_rate_email', label: 'Email Bounce Rate', title: 'Email Bounce Rate',
+                desc: 'Persentase email yang gagal terkirim ke kotak masuk penerima.',
+                formula: '(Bounced Emails / Total Emails Sent) × 100%',
+                fields: [
+                    { id: 'bounced', label: 'Jumlah Email Gagal Terkirim (Bounce)', defaultVal: 80 },
+                    { id: 'sent', label: 'Total Email Dikirim', defaultVal: 4000 }
+                ],
+                compute: (v) => v.sent > 0 ? ((v.bounced / v.sent) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Jaga Bounce Rate di bawah 2% agar reputasi domain pengirim tetap aman.'
+            },
+            {
+                id: 'unsubscribe_rate', label: 'Unsubscribe Rate', title: 'Email Unsubscribe Rate',
+                desc: 'Persentase pelanggan yang berhenti berlangganan setelah menerima kampanye email.',
+                formula: '(Unsubscribes / Emails Delivered) × 100%',
+                fields: [
+                    { id: 'unsub', label: 'Jumlah Berhenti Berlangganan', defaultVal: 12 },
+                    { id: 'delivered', label: 'Total Email Terkirim', defaultVal: 4000 }
+                ],
+                compute: (v) => v.delivered > 0 ? ((v.unsub / v.delivered) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Angka wajar umumnya berada di bawah 0,5% per pengiriman.'
+            },
+            {
+                id: 'roi', label: 'ROI', title: 'ROI (Return on Investment)',
+                desc: 'Persentase keuntungan bersih dibandingkan dengan total biaya investasi pemasaran.',
+                formula: '((Revenue - Total Cost) / Total Cost) × 100%',
+                fields: [
+                    { id: 'revenue', label: 'Total Pendapatan (Rp)', defaultVal: 30000000 },
+                    { id: 'cost', label: 'Total Biaya (Produk + Iklan) (Rp)', defaultVal: 15000000 }
+                ],
+                compute: (v) => v.cost > 0 ? (((v.revenue - v.cost) / v.cost) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'ROI positif berarti kampanye menghasilkan laba bersih setelah dikurangi semua biaya.'
+            },
+            {
+                id: 'gross_margin', label: 'Gross Margin', title: 'Gross Profit Margin (%)',
+                desc: 'Persentase laba kotor dari penjualan setelah dikurangi Harga Pokok Penjualan (HPP).',
+                formula: '((Revenue - COGS) / Revenue) × 100%',
+                fields: [
+                    { id: 'revenue', label: 'Harga Jual / Omzet (Rp)', defaultVal: 250000 },
+                    { id: 'cogs', label: 'HPP / Modal Produk (Rp)', defaultVal: 100000 }
+                ],
+                compute: (v) => v.revenue > 0 ? (((v.revenue - v.cogs) / v.revenue) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Digunakan untuk menentukan batas aman Break-Even ROAS dan maksimal CPA.'
+            },
+            {
+                id: 'net_profit_ads', label: 'Net Profit Iklan', title: 'Net Profit Setelah Biaya Iklan',
+                desc: 'Estimasi laba bersih setelah mengurangi HPP dan total biaya iklan.',
+                formula: 'Revenue - COGS - Ad Spend',
+                fields: [
+                    { id: 'revenue', label: 'Total Omzet (Rp)', defaultVal: 25000000 },
+                    { id: 'cogs', label: 'Total HPP Produk (Rp)', defaultVal: 10000000 },
+                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 5000000 }
+                ],
+                compute: (v) => 'Rp ' + Math.round(v.revenue - v.cogs - v.spend).toLocaleString('id-ID'),
+                note: 'Membantu memastikan kampanye iklan benar-benar menyisakan uang tunai bersih.'
+            },
+            {
+                id: 'ltv_cac_ratio', label: 'Rasio LTV:CAC', title: 'Rasio LTV : CAC',
+                desc: 'Perbandingan nilai seumur hidup pelanggan dengan biaya untuk mendapatkannya.',
+                formula: 'LTV / CAC',
+                fields: [
+                    { id: 'ltv', label: 'Customer Lifetime Value / LTV (Rp)', defaultVal: 1500000 },
+                    { id: 'cac', label: 'Customer Acquisition Cost / CAC (Rp)', defaultVal: 400000 }
+                ],
+                compute: (v) => v.cac > 0 ? (v.ltv / v.cac).toFixed(2) + ' : 1' : '0.00 : 1',
+                note: 'Rasio ideal untuk bisnis berkelanjutan adalah 3:1 atau lebih tinggi.'
+            },
+            {
+                id: 'cac_payback', label: 'CAC Payback', title: 'CAC Payback Period (Bulan)',
+                desc: 'Berapa bulan waktu yang dibutuhkan untuk mengembalikan biaya akuisisi satu pelanggan.',
+                formula: 'CAC / (ARPU × Gross Margin %)',
+                fields: [
+                    { id: 'cac', label: 'Biaya Akuisisi / CAC (Rp)', defaultVal: 300000 },
+                    { id: 'arpu', label: 'Pendapatan Rata-Rata per Bulan (Rp)', defaultVal: 150000 },
+                    { id: 'margin', label: 'Gross Margin (%)', defaultVal: 50 }
+                ],
+                compute: (v) => (v.arpu > 0 && v.margin > 0) ? (v.cac / (v.arpu * (v.margin / 100))).toFixed(1) + ' bulan' : '0 bulan',
+                note: 'Semakin singkat periode balik modal CAC, semakin cepat arus kas bisnis berputar.'
+            },
+            {
+                id: 'cpl', label: 'CPL', title: 'CPL (Cost Per Lead)',
+                desc: 'Biaya rata-rata untuk mendapatkan satu data calon pelanggan potensial (prospek/leads).',
+                formula: 'Total Ad Spend / Total Leads',
+                fields: [
+                    { id: 'spend', label: 'Total Biaya Iklan (Rp)', defaultVal: 3000000 },
+                    { id: 'leads', label: 'Jumlah Leads / Kontak Masuk', defaultVal: 150 }
+                ],
+                compute: (v) => v.leads > 0 ? 'Rp ' + Math.round(v.spend / v.leads).toLocaleString('id-ID') : 'Rp 0',
+                note: 'Bandingkan CPL dengan tingkat closing tim sales untuk menghitung biaya per penjualan.'
+            },
+            {
+                id: 'lead_to_cust', label: 'Lead-to-Customer', title: 'Lead-to-Customer Rate (%)',
+                desc: 'Persentase prospek (leads) yang berhasil ditutup menjadi pelanggan berbayar.',
+                formula: '(New Customers / Total Leads) × 100%',
+                fields: [
+                    { id: 'customers', label: 'Jumlah Pelanggan Closing', defaultVal: 30 },
+                    { id: 'leads', label: 'Total Leads Masuk', defaultVal: 150 }
+                ],
+                compute: (v) => v.leads > 0 ? ((v.customers / v.leads) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Mengukur kualitas leads dari iklan sekaligus efektivitas follow-up tim penjualan.'
+            },
+            {
+                id: 'hook_rate', label: 'Hook Rate', title: 'Hook Rate / Thumbstop Ratio (%)',
+                desc: 'Persentase penonton yang menonton 3 detik pertama iklan video dari total tayangan.',
+                formula: '(3-Second Video Plays / Impressions) × 100%',
+                fields: [
+                    { id: 'plays3s', label: 'Jumlah 3-Second Video Plays', defaultVal: 8500 },
+                    { id: 'impressions', label: 'Total Impressions', defaultVal: 25000 }
+                ],
+                compute: (v) => v.impressions > 0 ? ((v.plays3s / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Hook Rate di atas 25%–30% menandakan 3 detik pembuka video sangat menarik perhatian.'
+            },
+            {
+                id: 'hold_rate', label: 'Hold Rate', title: 'Hold Rate Video Ads (%)',
+                desc: 'Persentase penonton yang bertahan menonton video minimal 15 detik (ThruPlay).',
+                formula: '(ThruPlays / Impressions) × 100%',
+                fields: [
+                    { id: 'thruplays', label: 'Jumlah ThruPlays (15 Detik)', defaultVal: 3000 },
+                    { id: 'impressions', label: 'Total Impressions', defaultVal: 25000 }
+                ],
+                compute: (v) => v.impressions > 0 ? ((v.thruplays / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Mengukur kekuatan alur cerita (storytelling) video setelah 3 detik pertama.'
+            },
+            {
+                id: 'vtr', label: 'VTR', title: 'VTR (Video View-Through Rate)',
+                desc: 'Persentase penonton yang menyelesaikan tontonan video iklan hingga tuntas.',
+                formula: '(Completed Views / Impressions) × 100%',
+                fields: [
+                    { id: 'completed', label: 'Jumlah Video Ditonton Penuh', defaultVal: 4500 },
+                    { id: 'impressions', label: 'Total Tayangan (Impressions)', defaultVal: 30000 }
+                ],
+                compute: (v) => v.impressions > 0 ? ((v.completed / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Sangat berguna untuk mengevaluasi iklan YouTube In-Stream dan video pendek.'
+            },
+            {
+                id: 'ad_frequency', label: 'Ad Frequency', title: 'Ad Frequency (Frekuensi Tayang)',
+                desc: 'Rata-rata berapa kali satu orang yang sama melihat iklan Anda.',
+                formula: 'Total Impressions / Total Reach',
+                fields: [
+                    { id: 'impressions', label: 'Total Impressions', defaultVal: 60000 },
+                    { id: 'reach', label: 'Total Reach (Orang Unik)', defaultVal: 20000 }
+                ],
+                compute: (v) => v.reach > 0 ? (v.impressions / v.reach).toFixed(2) + 'x' : '0.00x',
+                note: 'Jika frekuensi terlalu tinggi (>4x) dan CTR turun, saatnya mengganti materi iklan (ad fatigue).'
+            },
+            {
+                id: 'cart_abandon', label: 'Cart Abandonment', title: 'Cart Abandonment Rate (%)',
+                desc: 'Persentase pembeli yang memasukkan barang ke keranjang namun batal membayar.',
+                formula: '(1 - (Completed Purchases / Carts Created)) × 100%',
+                fields: [
+                    { id: 'purchases', label: 'Jumlah Transaksi Selesai', defaultVal: 90 },
+                    { id: 'carts', label: 'Jumlah Add to Cart', defaultVal: 300 }
+                ],
+                compute: (v) => v.carts > 0 ? ((1 - (v.purchases / v.carts)) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Periksa ongkos kirim, metode pembayaran, atau jalankan iklan retargeting keranjang.'
+            },
+            {
+                id: 'repeat_rate', label: 'Repeat Purchase', title: 'Repeat Purchase Rate (%)',
+                desc: 'Persentase pelanggan yang kembali melakukan pembelian lebih dari satu kali.',
+                formula: '(Repeat Customers / Total Customers) × 100%',
+                fields: [
+                    { id: 'repeatCust', label: 'Jumlah Pelanggan Beli >1x', defaultVal: 140 },
+                    { id: 'totalCust', label: 'Total Seluruh Pelanggan', defaultVal: 400 }
+                ],
+                compute: (v) => v.totalCust > 0 ? ((v.repeatCust / v.totalCust) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Indikator utama kepuasan produk dan kekuatan retensi pelanggan.'
+            },
+            {
+                id: 'churn_rate', label: 'Churn Rate', title: 'Customer Churn Rate (%)',
+                desc: 'Persentase pelanggan yang berhenti berlangganan atau tidak aktif dalam periode tertentu.',
+                formula: '(Lost Customers / Customers at Start) × 100%',
+                fields: [
+                    { id: 'lost', label: 'Pelanggan Berhenti / Hilang', defaultVal: 25 },
+                    { id: 'startCust', label: 'Jumlah Pelanggan Awal Periode', defaultVal: 500 }
+                ],
+                compute: (v) => v.startCust > 0 ? ((v.lost / v.startCust) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Menurunkan Churn Rate sebesar 5% dapat meningkatkan profitabilitas bisnis secara drastis.'
+            },
+            {
+                id: 'retention_rate', label: 'Retention Rate', title: 'Customer Retention Rate (%)',
+                desc: 'Persentase pelanggan yang tetap bertahan menggunakan produk Anda selama periode tertentu.',
+                formula: '(((End Customers - New Customers) / Start Customers)) × 100%',
+                fields: [
+                    { id: 'endCust', label: 'Pelanggan Akhir Periode', defaultVal: 550 },
+                    { id: 'newCust', label: 'Pelanggan Baru Masuk', defaultVal: 100 },
+                    { id: 'startCust', label: 'Pelanggan Awal Periode', defaultVal: 500 }
+                ],
+                compute: (v) => v.startCust > 0 ? (((v.endCust - v.newCust) / v.startCust) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Kebalikan dari Churn Rate; semakin mendekati 100% semakin kuat loyalitas pelanggan.'
+            },
+            {
+                id: 'nps', label: 'NPS', title: 'NPS (Net Promoter Score)',
+                desc: 'Skor kepuasan dan loyalitas pelanggan berdasarkan survei kesediaan merekomendasikan merek.',
+                formula: '% Promoters (Skor 9-10) - % Detractors (Skor 0-6)',
+                fields: [
+                    { id: 'promoters', label: 'Jumlah Promoters (Skor 9–10)', defaultVal: 120 },
+                    { id: 'detractors', label: 'Jumlah Detractors (Skor 0–6)', defaultVal: 20 },
+                    { id: 'totalResp', label: 'Total Seluruh Responden', defaultVal: 200 }
+                ],
+                compute: (v) => v.totalResp > 0 ? Math.round(((v.promoters - v.detractors) / v.totalResp) * 100) + ' poin' : '0 poin',
+                note: 'Skor NPS di atas +30 tergolong sangat baik, dan di atas +50 tergolong luar biasa.'
+            },
+            {
+                id: 'web_bounce', label: 'Web Bounce Rate', title: 'Website Bounce Rate (%)',
+                desc: 'Persentase sesi kunjungan yang langsung meninggalkan website tanpa interaksi lanjutan.',
+                formula: '(Single-Page / Unengaged Sessions / Total Sessions) × 100%',
+                fields: [
+                    { id: 'bounced', label: 'Jumlah Sesi Tanpa Interaksi (Bounce)', defaultVal: 1800 },
+                    { id: 'sessions', label: 'Total Sesi Kunjungan', defaultVal: 4500 }
+                ],
+                compute: (v) => v.sessions > 0 ? ((v.bounced / v.sessions) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Perbaiki kecepatan halaman dan relevansi konten jika Bounce Rate terlalu tinggi.'
+            },
+            {
+                id: 'organic_ctr', label: 'SEO Organic CTR', title: 'SEO Organic Search CTR (%)',
+                desc: 'Persentase pengguna Google yang mengklik hasil pencarian organik website Anda.',
+                formula: '(Organic Clicks / Search Impressions) × 100%',
+                fields: [
+                    { id: 'clicks', label: 'Klik Organik (Google Search Console)', defaultVal: 840 },
+                    { id: 'impressions', label: 'Impresi Pencarian Organik', defaultVal: 21000 }
+                ],
+                compute: (v) => v.impressions > 0 ? ((v.clicks / v.impressions) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Optimasi Title Tag dan Meta Description membantu mendongkrak CTR organik di GSC.'
+            },
+            {
+                id: 'sov', label: 'Share of Voice', title: 'SOV (Share of Voice %)',
+                desc: 'Persentase visibilitas atau porsi tayangan merek Anda dibanding seluruh pasar/kompetitor.',
+                formula: '(Brand Impressions atau Mentions / Total Market Impressions) × 100%',
+                fields: [
+                    { id: 'brandImp', label: 'Tayangan / Sebutan Merek Anda', defaultVal: 45000 },
+                    { id: 'marketImp', label: 'Total Tayangan / Sebutan Kategori Pasar', defaultVal: 300000 }
+                ],
+                compute: (v) => v.marketImp > 0 ? ((v.brandImp / v.marketImp) * 100).toFixed(2) + '%' : '0.00%',
+                note: 'Kenaikan Share of Voice umumnya berbanding lurus dengan pertumbuhan pangsa pasar.'
+            },
+            {
+                id: 'rps', label: 'RPS', title: 'RPS (Revenue Per Session)',
+                desc: 'Rata-rata nilai penjualan yang dihasilkan dari setiap sesi kunjungan ke website/toko.',
+                formula: 'Total Revenue / Total Sessions',
+                fields: [
+                    { id: 'revenue', label: 'Total Omzet Website (Rp)', defaultVal: 45000000 },
+                    { id: 'sessions', label: 'Total Sesi Pengunjung', defaultVal: 9000 }
+                ],
+                compute: (v) => v.sessions > 0 ? 'Rp ' + Math.round(v.revenue / v.sessions).toLocaleString('id-ID') : 'Rp 0',
+                note: 'Memudahkan penentuan batas maksimal biaya per klik (Max CPC) yang aman untuk traffic berbayar.'
+            },
+            {
+                id: 'target_budget', label: 'Estimasi Budget Iklan', title: 'Estimasi Budget Iklan untuk Target Order',
+                desc: 'Hitung perkiraan biaya iklan yang dibutuhkan untuk mencapai target jumlah transaksi.',
+                formula: '(Target Orders / CVR %) × CPC',
+                fields: [
+                    { id: 'targetOrders', label: 'Target Jumlah Order / Transaksi', defaultVal: 100 },
+                    { id: 'cvr', label: 'Estimasi Conversion Rate (%)', defaultVal: 2.5 },
+                    { id: 'cpc', label: 'Estimasi CPC (Rp)', defaultVal: 1500 }
+                ],
+                compute: (v) => (v.cvr > 0) ? 'Rp ' + Math.round((v.targetOrders / (v.cvr / 100)) * v.cpc).toLocaleString('id-ID') : 'Rp 0',
+                note: 'Gunakan untuk merencanakan anggaran kampanye bulanan berdasarkan data historis.'
             }
         ];
 
